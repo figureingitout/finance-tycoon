@@ -20,8 +20,24 @@ namespace Tycoon.App.Editor
 
             // The folder city and, for the map that turns, city1 to city3.
             if (assetPath.StartsWith("Assets/Resources/Art/city", System.StringComparison.Ordinal)) Soften(picture);
-            EditorUtility.CompressTexture(picture, TextureFormat.ASTC_6x6, 100);
+            EditorUtility.CompressTexture(picture, IsPlain(assetPath) || IsTall(assetPath, picture.height) ? TextureFormat.ASTC_8x8 : TextureFormat.ASTC_6x6, 100);
         }
+
+        /// <summary>
+        /// Marks have only four colors. Lights, snow and leaves lie over the buildings and are soft. The other three sides of the sixteen styles, such as city2/villa_tuscan-0, are only seen from far away.
+        /// All of them can be smaller still.
+        /// </summary>
+        private static bool IsPlain(string path)
+        {
+            string[] parts = path.Substring("Assets/Resources/Art/".Length).Split('/');
+            return System.Array.Exists(new[] { "mark", "lights", "snow", "leaves" }, coat => parts[0].StartsWith(coat, System.StringComparison.Ordinal)) || (parts[0].Length == 5 && parts[0].StartsWith("city", System.StringComparison.Ordinal) && Styled.IsMatch(parts[1]));
+        }
+
+        /// <summary>Towers and large hotels take the most room by far, and their even rows of windows look the same when they are made smaller.</summary>
+        private static bool IsTall(string path, int height) =>
+            path.StartsWith("Assets/Resources/Art/city", System.StringComparison.Ordinal) && height > (path.StartsWith("Assets/Resources/Art/city/", System.StringComparison.Ordinal) ? 1200 : 600) && !path.Contains("/street") && !path.Contains("/beach"); // Streets lie everywhere and beaches are full of people, so they stay as fine as they are.
+
+        private static readonly System.Text.RegularExpressions.Regex Styled = new System.Text.RegularExpressions.Regex("^(villa|mansion|estate)_(?!tall|wide|pool|worn)");
 
         private static void Soften(Texture2D picture)
         {
@@ -43,6 +59,6 @@ namespace Tycoon.App.Editor
             picture.Apply(true);
         }
 
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 5;
     }
 }

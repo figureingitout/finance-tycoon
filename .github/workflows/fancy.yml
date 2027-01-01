@@ -1,0 +1,62 @@
+name: Fancy things
+
+# Draws the boats, cars, aircraft, watches, jewelry and art, one computer for each. Run it after a change to art/fancy.py: by hand,
+# or by pushing to a branch whose name starts with claude/fancy-pictures. All pictures end up on the branch claude/drawn-fancy.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/fancy-pictures**']
+
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    name: ${{ matrix.thing }}
+    strategy:
+      fail-fast: false
+      matrix:
+        thing: [dayboat, cruiser, sailing, motoryacht, superyacht, megayacht, sports, sedan, supercar, classic, helicopter, lightjet, longjet, airliner, divewatch, goldwatch, rarewatch, diamondring, emeralds, bluediamond, landscape, abstract, sculpture, oldmaster]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      WIDE: '1200'
+      HIGH: '900'
+      SAMPLES: '96'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install bpy==4.5.18 numpy pillow
+      - run: sudo apt-get update && sudo apt-get install -y libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
+      - name: Draw
+        run: |
+          set -o pipefail
+          cd art
+          python fancy.py ../drawn ${{ matrix.thing }} | tail -3
+          test -s ../drawn/${{ matrix.thing }}.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.thing }}
+          path: drawn
+          retention-days: 7
+
+  together:
+    needs: draw
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: drawn
+          merge-multiple: true
+      - name: Put them on a branch
+        run: |
+          mkdir out && cp drawn/*.png out && cd out && git init -q .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A && git commit -qm 'Boats, cars, aircraft, watches, jewelry and art'
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/claude/drawn-fancy

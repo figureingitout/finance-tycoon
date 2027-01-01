@@ -175,7 +175,7 @@
       "title": "How a bank works",
       "text": "What a bank lives from, and what can bring it down.",
       "minutes": 2,
-      "offer": ["banks", "openbank"],
+      "offer": ["openbank"],
       "steps": [
         { "at": "banks", "points": "about", "text": "A bank pays a little for savings and lends them out for more. It lives from the difference." },
         { "at": "banks", "points": "bank ", "text": "Open any bank to look inside.", "until": "open:bank" },

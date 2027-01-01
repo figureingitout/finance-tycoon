@@ -14,9 +14,9 @@ namespace Tycoon.Tests;
 public class TurnTests
 {
     private static readonly GameWorld World = new(3, TestPack.Modern.Settings.WithoutMarket(), new RunRules { Surprises = false });
-    private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.Neighborhoods.Count).Select(n => EstateReader.Town(World, n)!).ToList();
+    private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.CityPlaces).Select(n => EstateReader.Town(World, n)!).ToList();
 
-    private static MapScene Scene(TownView town, int turn, int picked = -1) => CityMap.Town(town, MapLayer.Price, picked, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
+    private static MapScene Scene(TownView town, int turn, int picked = -1, Sky? sky = null) => CityMap.Town(town, sky ?? Sky.Plain, MapLayer.Price, picked, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
 
     private static (float X, float Y) Middle(float[] outline) => ((outline[0] + outline[4]) / 2, (outline[1] + outline[5]) / 2);
 
@@ -110,28 +110,32 @@ public class TurnTests
         foreach (string name in CitySprites.Names)
         {
             // Roads, street trees and the colored edges look the same from everywhere.
-            bool same = name.StartsWith("street", StringComparison.Ordinal) || name.StartsWith("front", StringComparison.Ordinal) || name.StartsWith("edge", StringComparison.Ordinal);
+            bool same = name.StartsWith("street", StringComparison.Ordinal) || name.StartsWith("front", StringComparison.Ordinal) || name.StartsWith("edge", StringComparison.Ordinal) || name.StartsWith("palm", StringComparison.Ordinal);
+            bool isBeach = name.StartsWith("beach-", StringComparison.Ordinal) || name.StartsWith("beach_calm", StringComparison.Ordinal); // sand and sea hold little that is fine
             for (int turn = 0; turn < (same ? 1 : 4); turn++)
             {
                 string file = Path.Combine(art, turn == 0 ? "city" : "city" + turn, name + ".png");
                 if (!File.Exists(file)) missing.Add(file);
-                else if (turn > 0)
+                else if (!name.StartsWith("edge", StringComparison.Ordinal))
                 {
-                    // Bytes 16 to 23 of a PNG are its width and height. Pictures from other sides are a little smaller, but show the same part.
+                    // Bytes 16 to 23 of a PNG are its width and height. The front is sharper than the usual size and the other sides are a little smaller, but all show the same part.
                     byte[] head = new byte[24];
                     using (FileStream open = File.OpenRead(file)) open.ReadExactly(head);
                     int wide = head[18] << 8 | head[19], high = head[22] << 8 | head[23];
                     CitySprite sprite = CitySprites.Of(name);
-                    if (Math.Abs(wide - sprite.Width * 0.8f) > 1.5f || Math.Abs(high - sprite.Height * 0.8f) > 1.5f) missing.Add(file + " has another size: " + wide + " by " + high);
+                    float size = turn == 0 ? isBeach ? 1.2f : 1.6f : HomeColors.HasStyle(name) ? 0.7f : 0.8f;
+                    if (Math.Abs(wide - sprite.Width * size) > 1.5f || Math.Abs(high - sprite.Height * size) > 1.5f) missing.Add(file + " has another size: " + wide + " by " + high);
                 }
             }
         }
         Assert.True(missing.Count == 0, missing.Count + " missing: " + string.Join(", ", missing.Take(20)));
     }
 
+    private static readonly Sky WinterNight = new() { Night = 1, Snow = 1, Winter = 1 };
+
     // ---- On the way from side to side ----------------------------------------------------------------------
 
-    private static readonly SpriteShapes Shapes = new(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "art", "city-shapes.bytes")));
+    private static readonly SpriteShapes Shapes = new(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "art", "city-shapes.bytes")), File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "art", "city-coats.bytes")));
 
     [Fact]
     public void Every_picture_of_a_building_has_a_model_to_turn()
@@ -148,11 +152,13 @@ public class TurnTests
     [Fact]
     public void A_turn_starts_and_ends_exactly_on_the_two_sides()
     {
-        foreach (TownView town in Towns.Where((_, i) => i % 24 == 0))
+        // Also in a winter night, when lights, snow and names lie over everything.
+        foreach ((TownView town, Sky sky) in Towns.Where((_, i) => i % 24 == 0).Select((town, i) => (town, i % 2 == 0 ? Sky.Plain : WinterNight)))
         {
+            foreach (LotQuote lot in town.Lots.Where(lot => lot.Building.Contains("office"))) lot.Sign = "MILLER & CO.";
             for (int side = 0; side < 4; side++)
             {
-                MapScene from = Scene(town, side), next = Scene(town, (side + 1) % 4);
+                MapScene from = Scene(town, side, sky: sky), next = Scene(town, (side + 1) % 4, sky: sky);
                 var way = new TurningMap(from, next, Shapes);
                 (float groundX, float groundY) = from.Ground(from.LookX, from.LookY - 60);
                 for (int end = 0; end < 2; end++)
@@ -221,6 +227,35 @@ public class TurnTests
             most = Math.Max(most, way.Count);
         }
         Assert.InRange(most, 5_000, 60_000);
+    }
+
+    [Fact]
+    public void Lights_snow_and_leaves_come_along()
+    {
+        string art = Path.Combine(AppContext.BaseDirectory, "art");
+        TownView town = Towns[0];
+        for (int side = 0; side < 4; side++)
+        {
+            MapScene from = Scene(town, side, sky: WinterNight), next = Scene(town, (side + 1) % 4, sky: WinterNight);
+            var way = new TurningMap(from, next, Shapes);
+            (float x, float y) = from.Ground(from.LookX, from.LookY);
+            for (int step = 0; step <= 10; step++)
+            {
+                way.Turn(step / 10f, x, y, 5_000, 5_000);
+                var seen = new HashSet<Coat>();
+                for (int i = 0; i < way.Count; i++)
+                {
+                    TurnedPiece piece = way.Pieces[i];
+                    MapSprite sprite = way.Pictures[piece.Picture];
+                    seen.Add(sprite.Coat);
+                    if (sprite.Coat < Coat.Lamps) continue;
+                    // Nothing sticks out of a picture, whose last pixels would be drawn on and on.
+                    foreach (float at in new[] { piece.U0, piece.V0, piece.U1, piece.V1, piece.U2, piece.V2, piece.U3, piece.V3 }) Assert.InRange(at, -0.001f, 1.001f);
+                }
+                Assert.Superset(new HashSet<Coat> { Coat.None, Coat.Lamps, Coat.Snow, Coat.Leaves }, seen);
+            }
+            foreach (MapSprite sprite in from.Sprites.Where(sprite => sprite.Coat >= Coat.Lamps)) Assert.True(Shapes.Knows(sprite.Name), sprite.Name + " is missing in city-coats.bytes.");
+        }
     }
 
     [Fact]

@@ -8,18 +8,24 @@ namespace Tycoon.Sim.Banks
     {
         private static readonly Fix FeeIncome = Fix.Ratio(35, 10_000), ControlCost = Fix.Ratio(12, 10_000), Speed = Fix.Ratio(4, 100);
 
+        /// <summary>How often a large borrower fails in a normal month, for a bank that likes a little risk.</summary>
+        private static readonly Fix LargeLoss = Fix.Ratio(6, 1000);
+
         /// <summary>Capital that a bank keeps above what is needed before it lends more.</summary>
         private static readonly Fix Room = Fix.Ratio(1, 100);
 
         /// <summary>How many people want a loan when the bank is as strict as this, against a bank that takes good scores.</summary>
         private static readonly int[] Access = { 150, 125, 100, 70, 40 };
 
+        /// <summary>How much of the usual losses happen. Good people find better borrowers.</summary>
+        private static Fix CareOf(Bank bank) => Fix.Ratio(115, 100) - bank.Skill * Fix.Ratio(30, 100);
+
         private void StepMonth(Bank bank, GameDate today)
         {
             BankPlan plan = PlanOf(bank);
             BankReport now = bank.Current;
             Money cashIn = Money.Zero, costs = Money.Zero;
-            Fix care = Fix.Ratio(115, 100) - bank.Skill * Fix.Ratio(30, 100);
+            Fix care = CareOf(bank);
             foreach (LoanTerms terms in _settings.Loans)
             {
                 LoanBook book = bank.Of(terms.Kind);
@@ -90,8 +96,8 @@ namespace Tycoon.Sim.Banks
         private void LoseLargeBorrower(Bank bank, GameDate today)
         {
             LoanBook book = bank.Of(LoanKind.Business);
-            bool happens = _rng.Chance(Fix.Ratio(6, 1000) * Cycle(LoanKind.Business) * (Half + bank.Appetite));
-            Fix part = Fix.Ratio(2 + _rng.NextBelow(6), 100);
+            bool happens = _rng.Chance(LargeLoss * Cycle(LoanKind.Business) * (Half + bank.Appetite));
+            Fix part = Fix.Ratio(2 + _rng.NextBelow(6), 100); // 4.5% on average.
             if (!happens || book.Balance <= Money.Zero) return;
             Money lost = book.Balance * part;
             book.Balance -= lost;
@@ -109,11 +115,12 @@ namespace Tycoon.Sim.Banks
         // ---- New loans -----------------------------------------------------------------------------------------
 
         /// <summary>How much of one kind people would borrow from this bank, whatever money it has.</summary>
-        public Money LoansWanted(Bank bank, BankPlan plan, LoanKind kind)
+        public Money LoansWanted(Bank bank, BankPlan plan, LoanKind kind) => LoansWanted(bank, plan, kind, bank.Known);
+        private Money LoansWanted(Bank bank, BankPlan plan, LoanKind kind, Fix known)
         {
             Fix price = Fix.Clamp(FixMath.Exp(plan.ExtraOf(kind) * Fix.FromInt(-35)), Fix.Ratio(5, 100), Fix.FromInt(2));
             Fix mood = Fix.Clamp(Fix.One + _macro.OutputGap * Fix.FromInt(2), Half, Fix.Ratio(12, 10));
-            return Reach(bank) * (_settings.Of(kind).Demand * price * Fix.Ratio(Access[plan.LowestBand - 1], 100)) * (mood * (Fix.Ratio(3, 10) + bank.Known * Fix.Ratio(7, 10)));
+            return Reach(bank) * (_settings.Of(kind).Demand * price * Fix.Ratio(Access[plan.LowestBand - 1], 100)) * (mood * (Fix.Ratio(3, 10) + known * Fix.Ratio(7, 10)));
         }
 
         /// <summary>What the plan would have out in loans.</summary>

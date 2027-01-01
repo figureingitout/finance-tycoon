@@ -1,24 +1,32 @@
 using System;
 using Tycoon.Charts;
+using Tycoon.Screens;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Tycoon.App
 {
     /// <summary>
-    /// Draws a chart, and what it says where a finger touches it. A finger that moves sideways or stays reads the chart. One
-    /// that moves up or down scrolls the page.
+    /// Draws a chart, and what it says where a finger touches it. One that moves up or down scrolls the page. On a chart of
+    /// prices, a finger that moves sideways at once slides the chart, and one that stays for a moment first reads it. On any
+    /// other chart it reads either way.
     /// </summary>
     public sealed class ChartView : VisualElement
     {
         private const float Sideways = 5, UpOrDown = 9;
         private const long HoldFor = 250, StaysFor = 2_000;
 
+        /// <summary>So close to its usual place, a chart that is let go of goes back to it.</summary>
+        private const float SnapsFrom = 10;
+
         private enum Reads
         {
             Nothing,
             Undecided,
             Yes,
+
+            /// <summary>The finger slides the chart.</summary>
+            Slides,
 
             /// <summary>The finger scrolls the page.</summary>
             No,
@@ -33,9 +41,23 @@ namespace Tycoon.App
         private long _since;
         private Vector2 _start;
         private float? _at;
+        private readonly Action<PageButton> _tapped;
+        private readonly IVisualElementScheduledItem _living;
+        private PageButton? _skips;
+        private ChartSlide? _slide;
+        private float _slidBefore;
+        private bool _isStale;
 
-        public ChartView()
+        /// <param name="tapped">Runs a button.</param>
+        public ChartView(Action<PageButton> tapped)
         {
+            _tapped = tapped;
+            _living = schedule.Execute(() =>
+            {
+                Frames.Smooth(0.1f);
+                Rebuild();
+            }).Every(1);
+            _living.Pause();
             _chart.style.overflow = Overflow.Hidden;
             Add(_chart);
             Add(_over);
@@ -52,15 +74,26 @@ namespace Tycoon.App
         /// <summary>The chart in words, for VoiceOver.</summary>
         public string Summary => _drawing == null ? "" : _drawing.Summary;
 
+        /// <summary>Told when a finger begins to slide the chart, so that letting go is no tap.</summary>
+        public Action? Slid;
+
         /// <param name="source">Makes a drawing for a given width and height.</param>
-        public void Show(Func<float, float, Drawing> source)
+        /// <param name="slide">How far it is slid, which a finger changes, or null for a chart that stays put.</param>
+        /// <param name="lives">True to make it anew for every frame.</param>
+        /// <param name="skips">What a touch does while it changes, or null.</param>
+        public void Show(Func<float, float, Drawing> source, ChartSlide? slide, bool lives, PageButton? skips)
         {
             _source = source;
+            _slide = slide;
+            _skips = skips;
+            if (lives) _living.Resume();
+            else _living.Pause();
             Rebuild();
         }
 
         private void Rebuild()
         {
+            _isStale = false;
             if (_source == null || !(layout.width > 1) || !(layout.height > 1)) return;
             _drawing = _source(layout.width, layout.height);
             _chart.Show(_drawing);
@@ -72,6 +105,7 @@ namespace Tycoon.App
         /// <param name="at">How far from the left edge, or null to show only the chart.</param>
         private void Read(float? at)
         {
+            Frames.Smooth(0.1f);
             _at = at;
             ScrollView? page = GetFirstAncestorOfType<ScrollView>();
             float room = page == null ? 0 : worldBound.yMin - page.contentViewport.worldBound.yMin;
@@ -80,12 +114,23 @@ namespace Tycoon.App
 
         private void Down(PointerDownEvent change)
         {
-            if (_reads != Reads.Nothing || _drawing?.Moments == null) return;
+            if (_skips != null)
+            {
+                PageButton skips = _skips;
+                _skips = null;
+                _tapped(skips);
+                return;
+            }
+            bool canSlide = _slide != null && _drawing?.Slides != null, canRead = _drawing?.Moments != null;
+            if (_reads != Reads.Nothing || (!canRead && !canSlide)) return;
             _finger = change.pointerId;
             _since = change.timestamp;
             _start = change.localPosition;
-            _reads = GetFirstAncestorOfType<ScrollView>() == null ? Reads.Yes : Reads.Undecided;
+            _reads = !canSlide && GetFirstAncestorOfType<ScrollView>() == null ? Reads.Yes : Reads.Undecided;
             _hiding.Pause();
+
+            // One that only slides is a button too, which takes the finger itself.
+            if (!canRead) return;
             this.CapturePointer(_finger);
             Read(_start.x);
             change.StopPropagation();
@@ -98,7 +143,17 @@ namespace Tycoon.App
             if (_reads == Reads.Undecided)
             {
                 float across = Mathf.Abs(now.x - _start.x), along = Mathf.Abs(now.y - _start.y);
-                if (change.timestamp - _since >= HoldFor || (across >= Sideways && across >= along)) _reads = Reads.Yes;
+                bool canSlide = _slide != null && _drawing?.Slides != null, canRead = _drawing?.Moments != null, isSideways = across >= Sideways && across >= along;
+                if (canRead && (change.timestamp - _since >= HoldFor || (isSideways && !canSlide))) _reads = Reads.Yes;
+                else if (isSideways && canSlide)
+                {
+                    _reads = Reads.Slides;
+                    _slidBefore = _drawing!.Slides!.Now;
+                    _start = now;
+                    Read(null);
+                    Slid?.Invoke();
+                }
+                else if (along >= UpOrDown && GetFirstAncestorOfType<ScrollView>() == null) _reads = canRead ? Reads.Yes : Reads.No;
                 else if (along >= UpOrDown)
                 {
                     // The page sees this movement next, and takes the finger.
@@ -108,15 +163,26 @@ namespace Tycoon.App
                 }
             }
             if (_reads == Reads.Yes) Read(now.x);
+            if (_reads == Reads.Slides) Slide(_slidBefore - (now.x - _start.x) / _drawing!.Slides!.Width);
             change.StopImmediatePropagation();
         }
 
         private void Up(PointerUpEvent change)
         {
             if (_reads == Reads.Nothing || change.pointerId != _finger) return;
-            bool stays = _reads != Reads.No;
+            bool stays = _reads == Reads.Yes || _reads == Reads.Undecided;
+            if (_reads == Reads.Slides && Mathf.Abs(_slide!.By * _drawing!.Slides!.Width) < SnapsFrom) Slide(0);
             Release();
             if (stays) _hiding.ExecuteLater(StaysFor);
+        }
+
+        /// <summary>However often the finger moves before the next picture, the chart is drawn once for it.</summary>
+        private void Slide(float by)
+        {
+            _slide!.By = Mathf.Clamp(by, _drawing!.Slides!.Least, _drawing.Slides.Most);
+            if (_isStale) return;
+            _isStale = true;
+            schedule.Execute(Rebuild);
         }
 
         /// <summary>The page or the phone took the finger away.</summary>

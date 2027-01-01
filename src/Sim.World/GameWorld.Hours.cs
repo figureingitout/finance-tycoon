@@ -53,6 +53,7 @@ namespace Tycoon.Sim.World
             {
                 if (_exchange != null)
                 {
+                    if (_watched.Count > 0) TradeFunds(StretchAt(_clock.Minute), _clock.Minute + 1, _watched);
                     foreach (long listing in _watched) TradeMinute((int)listing);
                     if (_watched.Count > 0) AfterMinute();
                 }
@@ -132,6 +133,7 @@ namespace Tycoon.Sim.World
             _allReached = reached;
             if (_assets != null) _assets.SharesAhead = Fix.Zero;
             MoveMoods(stretch, minute, false);
+            TradeFunds(stretch, minute, null);
             foreach (Company company in Companies.Companies) TradeCompany(company, stretch, minute);
 
             // Funds are priced from the shares inside them, and futures from both, so each waits for what it is made of.
@@ -139,7 +141,7 @@ namespace Tycoon.Sim.World
             if (_assets != null)
             {
                 _assets.Update();
-                foreach (Fund fund in _assets.Funds) TradeAsset(fund.Listing, stretch, minute);
+                foreach (Fund fund in _assets.All()) TradeAsset(fund.Listing, stretch, minute);
                 foreach (Bond bond in _assets.Bonds) TradeAsset(bond.Listing, stretch, minute);
             }
             if (_contracts != null)
@@ -148,6 +150,7 @@ namespace Tycoon.Sim.World
                 foreach (Contract contract in _contracts.Contracts) TradeContract(contract, stretch, minute);
             }
             Exchange.SetMinute(minute - 1);
+            if (minute == 60) TradePeople(stretch);
             _allReached = minute;
             _tradedMood = Companies.MarketMood;
             Broker.StepHour(stretch.IsMain);
@@ -245,6 +248,7 @@ namespace Tycoon.Sim.World
             if (ReachedBy(listing) >= minute) return;
             TradingStretch stretch = StretchAt(minute - 1);
             MoveMoods(stretch, minute, true);
+            TradeFunds(stretch, minute, new long[] { listing });
             if (Companies.At(listing) is Company company) TradeCompany(company, stretch, minute);
             else if (_contracts?.At(listing) is Contract contract) TradeContract(contract, stretch, minute);
             else TradeAsset(listing, stretch, minute);
@@ -327,7 +331,7 @@ namespace Tycoon.Sim.World
             if (_assets != null)
             {
                 _assets.Update();
-                foreach (Fund fund in _assets.Funds) OpenAsset(fund.Listing, pace);
+                foreach (Fund fund in _assets.All()) OpenAsset(fund.Listing, pace);
                 foreach (Bond bond in _assets.Bonds) OpenAsset(bond.Listing, pace);
             }
             if (_contracts != null)
@@ -345,6 +349,7 @@ namespace Tycoon.Sim.World
 
         private void OpenAsset(int listing, Fix pace)
         {
+            if (Exchange.Listings[listing].IsHalted) return;
             _assetTraders!.Trade(Hour, listing, pace, Fix.One, Fix.One);
             Exchange.OpenPart(listing, 1);
         }

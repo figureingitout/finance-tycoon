@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Tycoon.Charts;
+using Tycoon.Sim.Core;
 
 namespace Tycoon.Screens
 {
@@ -85,6 +86,9 @@ namespace Tycoon.Screens
     {
         public string Label = "";
         public string Value = "";
+
+        /// <summary>The value as an amount of money, if it is one. It then runs to a new value instead of jumping.</summary>
+        public Money? Amount;
         public string Change = "";
         public Tone ChangeTone;
         public string Note = "";
@@ -92,6 +96,9 @@ namespace Tycoon.Screens
         /// <summary>A small line under the figure, oldest first, or null.</summary>
         public ReadableLine? Line;
         public string LineWords = "";
+
+        /// <summary>True to keep the value in sight under the name of the page once it has scrolled away.</summary>
+        public bool Stays;
 
         /// <summary>A picture beside the figure, or empty.</summary>
         public string Picture = "";
@@ -193,6 +200,20 @@ namespace Tycoon.Screens
         public override string Words => Join(Title, string.Join("\n", Choices.ConvertAll(choice => choice.Label)));
     }
 
+    /// <summary>Colors to choose from. A button's label is the name of its color.</summary>
+    public sealed class SwatchesItem : PageItem
+    {
+        public string Title = "";
+
+        /// <summary>Each color as six letters and digits, such as a94f33.</summary>
+        public List<(PageButton Button, string Color)> Choices = new List<(PageButton, string)>();
+        public override IEnumerable<PageButton> Buttons => Choices.ConvertAll(choice => choice.Button);
+
+        /// <summary>The color that is chosen now.</summary>
+        public string Chosen => Choices.Find(choice => choice.Button.Selected).Button?.Label ?? "";
+        public override string Words => Join(Title, Chosen);
+    }
+
     public sealed class ButtonsItem : PageItem
     {
         public List<PageButton> All = new List<PageButton>();
@@ -245,15 +266,42 @@ namespace Tycoon.Screens
         public override string Words => Join(Title, Detail);
     }
 
+    /// <summary>How far the player has slid the price charts to a side. They all share it.</summary>
+    public sealed class ChartSlide
+    {
+        private string _of = "";
+
+        /// <summary>A part of the width of the candles. Above zero there is that much room to the right of the newest one. Below zero it goes back in time.</summary>
+        public float By;
+
+        /// <summary>The room to the right stays from one chart to the next. Going back in time was only meant for the chart it was done on.</summary>
+        /// <param name="chart">What is on it, and how much time it covers.</param>
+        public ChartSlide For(string chart)
+        {
+            if (_of != chart && By < 0) By = 0;
+            _of = chart;
+            return this;
+        }
+    }
+
     /// <summary>A chart. A finger on it reads the values, so it is never a button.</summary>
     public sealed class ChartItem : PageItem
     {
         /// <summary>Makes a drawing for a width, a height and a text size.</summary>
         public Func<float, float, float, Drawing> Draw = null!;
+
+        /// <summary>How far a finger has slid it to a side, or null if it stays put.</summary>
+        public ChartSlide? Slide;
         public float Height = 260;
 
         /// <summary>True to fill everything the page has left.</summary>
         public bool Fills;
+
+        /// <summary>True while the drawing changes by itself, so it is made anew all the time.</summary>
+        public bool Lives;
+
+        /// <summary>What a touch does while it changes, or null. The page has a button for the same.</summary>
+        public PageButton? Skips;
         public override string Words => "";
     }
 
@@ -298,6 +346,10 @@ namespace Tycoon.Screens
         public string Today = "";
         public Tone TodayTone;
 
+        /// <summary>Whose trades these are, or empty where only the player trades. Then a tap changes who trades.</summary>
+        public string TodayOf = "";
+        public PageButton? ChangeTrader;
+
         /// <summary>How many to trade, and what is counted. For futures a tap changes it.</summary>
         public FieldItem Amount = new FieldItem();
         public string Unit = "";
@@ -330,6 +382,9 @@ namespace Tycoon.Screens
         /// <summary>Makes the chart for a width, a height and a text size.</summary>
         public Func<float, float, float, Drawing> Draw = null!;
 
+        /// <summary>How far a finger has slid the chart to a side.</summary>
+        public ChartSlide? Slide;
+
         /// <summary>The best price first.</summary>
         public List<DeskOrder> Sellers = new List<DeskOrder>();
         public List<DeskOrder> Buyers = new List<DeskOrder>();
@@ -351,6 +406,7 @@ namespace Tycoon.Screens
                 foreach (PageButton range in Ranges.Choices) yield return range;
                 yield return OpenOrders;
                 if (Pad == null) yield break;
+                if (Pad.ChangeTrader != null) yield return Pad.ChangeTrader;
                 if (Pad.ChangeUnit != null) yield return Pad.ChangeUnit;
                 foreach (PageButton amount in Pad.Amounts) yield return amount;
                 yield return Pad.More;
@@ -360,7 +416,7 @@ namespace Tycoon.Screens
 
         public override string Words => Join(Name, Price, Change, string.Join("\n", List.ConvertAll(quote => quote.Ticker + " " + quote.Price + " " + quote.Change)), string.Join("\n", News.ConvertAll(news => news.When + " " + news.Text)), Ranges.Words,
             string.Join("\n", Sellers.ConvertAll(order => order.Price + " " + order.Shares)), Apart, string.Join("\n", Buyers.ConvertAll(order => order.Price + " " + order.Shares)),
-            Pad == null ? "" : Join(Pad.Held, Pad.Gain, Pad.Today, Pad.Unit, Pad.Amount.Value, string.Join("\n", Pad.Trades.ConvertAll(trade => trade.Note))));
+            Pad == null ? "" : Join(Pad.Held, Pad.Gain, Pad.TodayOf, Pad.Today, Pad.Unit, Pad.Amount.Value, string.Join("\n", Pad.Trades.ConvertAll(trade => trade.Note))));
     }
 
     public sealed class PictureItem : PageItem
@@ -405,6 +461,9 @@ namespace Tycoon.Screens
     {
         public string Photo = "";
 
+        /// <summary>True for a photo that needs more room, such as one with a mast.</summary>
+        public bool IsTall;
+
         /// <summary>A word or two on the photo, such as "New today", or empty.</summary>
         public string Tag = "";
         public string Price = "";
@@ -412,9 +471,9 @@ namespace Tycoon.Screens
         public string Place = "";
         public PageButton Tap = null!;
 
-        /// <summary>Saves it to look at again. Selected if it is saved.</summary>
-        public PageButton Heart = null!;
-        public override IEnumerable<PageButton> Buttons => new[] { Tap, Heart };
+        /// <summary>Saves it to look at again, selected if it is saved. Null for what nobody can save.</summary>
+        public PageButton? Heart;
+        public override IEnumerable<PageButton> Buttons => Heart == null ? new[] { Tap } : new[] { Tap, Heart };
         public override string Words => Join(Tag, Price, Facts, Place);
     }
 

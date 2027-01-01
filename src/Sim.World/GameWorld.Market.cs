@@ -19,9 +19,9 @@ namespace Tycoon.Sim.World
         private const int BillsHour = GameClock.MarketOpenHour + 1;
         private const int InterestHour = GameClock.MarketCloseHour + 1;
 
-        /// <summary>A share dearer than $1,500 is split, so that ordinary people can buy one. Companies that began above this never do that.</summary>
-        private const long SplitFrom = 15_000_000;
-        private const long PriceAfterSplit = 2_000_000;
+        /// <summary>A share dearer than this is a rare thing. Companies that began above it are proud of it and never split their shares.</summary>
+        private const long RareFrom = 15_000_000;
+        private const long PriceAfterSplit = 1_500_000;
         private const int MovesExplained = 2, NewShareDays = 5;
         private static readonly Fix BigMove = Fix.Ratio(5, 100), BigDay = Fix.Ratio(25, 1000);
         private static readonly Fix ResultsMatter = Fix.Ratio(1, 2);
@@ -56,6 +56,55 @@ namespace Tycoon.Sim.World
             return company == null || company.Rating < CreditRating.CCC ? Fix.Zero : WeakFees[Math.Min((int)(company.Rating - CreditRating.CCC), WeakFees.Length - 1)];
         }
 
+        private const string BrokerName = "Brokerage firm";
+
+        /// <summary>
+        /// True if this game was loaded from a save with another number of companies than a new game has now. Until version
+        /// 0.28.0 the broker then lent out the money of some small company, and ran dry.
+        /// </summary>
+        private bool _hadWrongLender;
+
+        private AccountId _wrongLender;
+
+        private void FindLender()
+        {
+            for (int i = 0; i < _actors.Count; i++)
+            {
+                var actor = new ActorId(i);
+                if (_actors.RoleOf(actor) != Role.Ai || _actors.NameOf(actor) != BrokerName || !(_ledger.Find(actor, AccountKind.Outside) is AccountId lender)) continue;
+                _wrongLender = Broker.Lender;
+                _hadWrongLender = !lender.Equals(_wrongLender);
+                Broker.UseLender(lender);
+                return;
+            }
+            throw new ArgumentException("This save has a stock market without a broker.");
+        }
+
+        /// <summary>
+        /// Before version 0.28.0 a broker without money of its own wrote down loans that it never paid out. Nobody can tell
+        /// those from real ones afterwards, so all of them end. What was paid towards them lies with the company whose money
+        /// was lent out, and comes back.
+        /// </summary>
+        public void MakeGoodForWrongLender()
+        {
+            if (!HasMarket || !_hadWrongLender) return;
+            _hadWrongLender = false;
+            List<(BrokerAccount Account, Money Owed)> forgiven = Broker.ForgiveLoans();
+            Company? company = null;
+            foreach (Company item in Companies.Companies) if (item.Account.Equals(_wrongLender)) company = item;
+            if (company != null && PlayerBroker is BrokerAccount mine)
+            {
+                Money back = Companies.TakeStrayCash(company, PlayerPerson.Brokerage);
+                if (back > Money.Zero)
+                {
+                    Broker.CashMoved(mine);
+                    Tell(mine.Actor, NoticeKind.Info, "Your broker found a mistake in its books and gave back " + back + ". It is in your brokerage account.", NoticeTopic.Margin, back);
+                }
+            }
+            foreach ((BrokerAccount account, Money owed) in forgiven)
+                Tell(account.Actor, NoticeKind.Info, "Your broker found a mistake in its books and wrote off your loan of " + owed + ". You owe it nothing now.", NoticeTopic.Margin, owed);
+        }
+
         private static InvalidOperationException NoMarket() => new InvalidOperationException("This world has no stock market.");
 
         private void OpenMarket(CompaniesSettings settings)
@@ -65,17 +114,19 @@ namespace Tycoon.Sim.World
                 () => _taxes.Rules.Corporate, register, Today) { CanBeBought = CanBeBought, BuyerFor = BuyerFor };
             _exchange = new Exchange(_ledger);
             _exchange.AskOthers = AskOthers;
+            _exchange.StepAway = StepAway;
             _crowd = new TraderCrowd(_exchange, _companies, _ledger, OutsideAccount, Rng.ForStream(Seed, "traders"), register);
-            ActorId lender = register("Brokerage firm");
+            ActorId lender = register(BrokerName);
             _broker = new Broker(_ledger, _exchange, _ledger.Open(lender, AccountKind.Outside)) { ExtraBorrowFee = FeeForWeakness };
             _index = new MarketIndex();
-            PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
+            if (!_awaitsSave) PriceHistory.Fill(_exchange, _companies, _index, Rng.ForStream(Seed, "history"), Today);
             _assets = null;
             OpenDeals();
             _contracts = null;
             if (Settings.Assets != null) OpenAssets(Settings.Assets);
             if (HasAssets && HasGoods && Settings.Contracts != null) OpenContracts(Settings.Contracts);
             SetMarketTime();
+            OpenInvestors(Exchange.Traders.Count);
             if (_life.IsPerson(Player) && PlayerPerson.HasBrokerage) _broker.Open(Player, PlayerPerson.Brokerage);
             HoldAuction(null, MarketHours.NewsPace, Minute);
         }
@@ -93,12 +144,14 @@ namespace Tycoon.Sim.World
             s.Group("companies", Companies.Sync);
             s.Group("exchange", Exchange.Sync);
             s.Group("broker", Broker.Sync);
+            if (s.Loading) FindLender();
             s.Group("traders", _crowd!.Sync);
             s.Group("index", _index.Sync);
             s.Group("assets", SyncAssets);
             s.Group("deals", SyncDeals);
             s.Group("contracts", SyncContracts);
             s.Group("hours", SyncHours);
+            s.Group("investors", SyncInvestors);
             if (s.Loading) ListMissing();
         }
 
@@ -142,6 +195,9 @@ namespace Tycoon.Sim.World
             {
                 Exchange.StartDay();
                 if (Today.Day == 1) _crowd!.StepMonth();
+                PeopleMorning();
+                StepOwnFunds();
+                StepManagers();
             }
             else if (Hour == CompanyEngine.ResultsHour)
             {
@@ -169,7 +225,12 @@ namespace Tycoon.Sim.World
                 if (weekday) Companies.StepEvening(Today, _companyNews);
                 AnnounceCompanies();
             }
-            else if (weekday && Hour == BillsHour) SellForBills();
+            else if (weekday && Hour == RollHour) RollOver();
+            else if (weekday && Hour == BillsHour)
+            {
+                SellForBills();
+                SellForClients();
+            }
             else if (weekday && Hour == GameClock.MarketCloseHour)
             {
                 Exchange.Close(TraderCrowd.MakerCount);
@@ -183,9 +244,11 @@ namespace Tycoon.Sim.World
                 Broker.EndDay();
                 CloseContracts();
                 CloseAssets();
+                CloseManagers();
                 EndShares();
                 CloseLaunches();
                 CloseOffers();
+                TellOfFunds();
                 AnnounceCompanies();
                 _index.Rebase(Exchange.Listings, IsShare);
                 foreach (Company company in Companies.Companies)
@@ -245,38 +308,67 @@ namespace Tycoon.Sim.World
                 // In court it is already settled what one share will be worth, so their number must not change.
                 if (company.InCourt) continue;
                 long price = Exchange.Listings[i].Last;
-                if (price < MergeSharesBelow && (price < MergePennyBelow || Markets.Exchange.Cost(price, Exchange.Listings[i].Shares) >= Money.FromUnits(PennyCompany) * _macro.Size)) MergeShares(company);
-                if (price < SplitFrom || (company.Settings.Price >= SplitFrom && price < NeverSplitBelow)) continue;
-                int parts = (int)Math.Min(20, price / PriceAfterSplit);
-                Exchange.Split(i, parts);
-                Broker.RecordSplit(i, parts);
-                Companies.RecordSplit(company, parts);
-                _index.Split(i, parts);
-                SplitStakes(i, parts, false);
-                _assets?.RecordCompanySplit(i, parts);
-                _companyNews.Add(new CompanyNews(i, CompanyNewsKind.Split, Fix.FromInt(parts)));
-                if (PlayerBroker != null && Broker.SharesOf(PlayerBroker, i) != 0)
-                    Tell(Player, NoticeKind.Info, "Each of your " + NameOf(i) + " shares became " + parts + " shares, each worth that much less. Your total is the same.", NoticeTopic.Orders, Money.Zero, i);
+                if (price < MergeSharesBelow && (price < MergePennyBelow || (!DecidesAlone(company) && Markets.Exchange.Cost(price, Exchange.Listings[i].Shares) >= Money.FromUnits(PennyCompany) * _macro.Size))) MergeShares(company);
+                if (price < NeverSplitBelow && (DecidesAlone(company) || !BoardMeets(company) || price < SplitsFrom(company))) continue;
+                int parts = SplitParts[0];
+                foreach (int more in SplitParts) if (price / more >= PriceAfterSplit) parts = more;
+                SplitShares(company, parts);
             }
         }
 
-        /// <summary>Ten shares become one, as the exchange asks of companies whose shares have become too cheap.</summary>
-        private void MergeShares(Company company)
+        /// <summary>A player who runs a company decides about its shares, unless they left it to its managers.</summary>
+        private static bool DecidesAlone(Company company) => company.Boss >= 0 && !company.Automatic;
+
+        /// <summary>A number that belongs to one company in this game, the same every time.</summary>
+        private long HabitOf(Company company, string about, long below) => Rng.ForStream(Seed, about + " " + company.Settings.Id).NextBelow(below);
+
+        /// <summary>Whether to split shares comes up once a month, at each company on a day of its own.</summary>
+        private bool BoardMeets(Company company) => Today.Day == 1 + HabitOf(company, "board", 28);
+
+        /// <summary>
+        /// The price from which a company splits its shares, in its own judgment. Most do it well before $1,500, so that ordinary
+        /// people can buy one. Some wait longer, and a few let the price climb for many years.
+        /// </summary>
+        public long SplitsFrom(Company company)
+        {
+            if (company.Settings.Price >= RareFrom) return NeverSplitBelow;
+            long kind = HabitOf(company, "splits", 100), low = 4_000_000, high = 12_000_000;
+            if (kind >= 94) (low, high) = (30_000_000, 120_000_000);
+            else if (kind >= 80) (low, high) = (12_000_000, 25_000_000);
+            return Math.Max(company.Settings.Price * 2, low + (high - low) * HabitOf(company, "splits at", 100) / 100);
+        }
+
+        private void SplitShares(Company company, int parts)
+        {
+            int listing = company.Listing;
+            Exchange.Split(listing, parts);
+            Broker.RecordSplit(listing, parts);
+            Companies.RecordSplit(company, parts);
+            _index.Split(listing, parts);
+            SplitStakes(listing, parts, false);
+            _assets?.RecordCompanySplit(listing, parts);
+            _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Split, Fix.FromInt(parts)));
+            if (PlayerBroker != null && Broker.SharesOf(PlayerBroker, listing) != 0)
+                Tell(Player, NoticeKind.Info, "Each of your " + NameOf(listing) + " shares became " + parts + " shares, each worth that much less. Your total is the same.", NoticeTopic.Orders, Money.Zero, listing);
+        }
+
+        /// <summary>Several shares become one. The exchange asks for ten to one from companies whose shares have become too cheap.</summary>
+        private void MergeShares(Company company, int parts = MergeParts)
         {
             int listing = company.Listing;
             bool holds = PlayerBroker != null && Broker.SharesOf(PlayerBroker, listing) != 0;
-            Exchange.Merge(listing, MergeParts, OutsideAccount, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, false));
-            Broker.RecordMerge(listing, MergeParts);
-            Companies.RecordMerge(company, MergeParts, Exchange.Listings[listing].Shares);
-            _index.Merge(listing, MergeParts);
-            SplitStakes(listing, MergeParts, true);
-            _assets?.RecordCompanyMerge(listing, MergeParts);
-            _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Merged, Fix.FromInt(MergeParts)));
-            if (holds) Tell(Player, NoticeKind.Info, "Every " + MergeParts + " of your " + NameOf(listing) + " shares became 1 share worth " + MergeParts + " times as much. Any left over were paid out.", NoticeTopic.Orders, Money.Zero, listing);
+            Exchange.Merge(listing, parts, OutsideAccount, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, false));
+            Broker.RecordMerge(listing, parts);
+            Companies.RecordMerge(company, parts, Exchange.Listings[listing].Shares);
+            _index.Merge(listing, parts);
+            SplitStakes(listing, parts, true);
+            _assets?.RecordCompanyMerge(listing, parts);
+            _companyNews.Add(new CompanyNews(listing, CompanyNewsKind.Merged, Fix.FromInt(parts)));
+            if (holds) Tell(Player, NoticeKind.Info, "Every " + parts + " of your " + NameOf(listing) + " shares became 1 share worth " + parts + " times as much. Any left over were paid out.", NoticeTopic.Orders, Money.Zero, listing);
         }
 
-        /// <summary>False once a company's shares have ended.</summary>
-        public bool IsListed(int listing) => (Companies.At(listing)?.State ?? CompanyState.Listed) <= CompanyState.Failing;
+        /// <summary>False once a company's shares or a fund have ended.</summary>
+        public bool IsListed(int listing) => Companies.At(listing) is Company company ? company.State <= CompanyState.Failing : _assets?.FundAt(listing)?.IsListed ?? true;
 
         private bool IsShare(int listing) => Companies.At(listing) != null;
 
@@ -287,7 +379,7 @@ namespace Tycoon.Sim.World
                 if (item.Listing >= 0 && item.Kind != CompanyNewsKind.Moved && Companies.At(item.Listing) is Company named)
                 {
                     named.LastNews = Today;
-                    if (item.Kind != CompanyNewsKind.JoinedFund && item.Kind != CompanyNewsKind.LeftFund && item.Kind != CompanyNewsKind.Halted)
+                    if (item.Kind != CompanyNewsKind.JoinedFund && item.Kind != CompanyNewsKind.LeftFund && item.Kind != CompanyNewsKind.Halted && item.Kind != CompanyNewsKind.Fund)
                     {
                         _reactTo.Add(item.Listing);
                         if (item.Kind != CompanyNewsKind.Split && item.Kind != CompanyNewsKind.Merged) Companies.Excite(named, item.Kind == CompanyNewsKind.Results ? item.Size * ResultsMatter : item.Size);
@@ -324,21 +416,25 @@ namespace Tycoon.Sim.World
             {
                 ActorId actor = item.Account.Actor;
                 if (FirmBehind(actor) is Firm firm && CountForFirm(firm, item)) continue;
-                if (!_taxes.Has(actor)) continue;
-                TaxYear year = _taxes.FileOf(actor).Year;
+                OwnFund? fund = FundBehind(actor);
+                if (fund == null && !_taxes.Has(actor)) continue;
+
+                // A hedge fund pays no tax itself. Its founder does, for their own part of what it earns.
+                TaxYear year = _taxes.FileOf(fund?.Owner ?? actor).Year;
+                Money mine = fund == null ? item.Amount : item.Amount * FounderPart(fund);
                 switch (item.Kind)
                 {
                     case BrokerEventKind.ShortTermGain:
-                        year.ShortGains += item.Amount;
+                        year.ShortGains += mine;
                         break;
                     case BrokerEventKind.LongTermGain:
-                        year.LongGains += item.Amount;
+                        year.LongGains += mine;
                         break;
                     case BrokerEventKind.ContractGain:
-                        AddContractGain(year, item.Amount);
+                        AddContractGain(year, mine);
                         break;
                     case BrokerEventKind.CurrencyInterest:
-                        year.ShortGains += item.Amount;
+                        year.ShortGains += mine;
                         break;
                     case BrokerEventKind.ContractEnded:
                         Tell(actor, item.Amount < Money.Zero ? NoticeKind.Payment : NoticeKind.Income, NameOf(item.Listing) + " reached its last day. " + (item.Amount < Money.Zero ? "You lost " + -item.Amount : "You made " + item.Amount)
@@ -348,17 +444,17 @@ namespace Tycoon.Sim.World
                         // Dividends owed on borrowed shares count as a trading loss.
                         if (item.Amount < Money.Zero)
                         {
-                            year.ShortGains += item.Amount;
+                            year.ShortGains += mine;
                             Tell(actor, NoticeKind.Payment, "You paid " + -item.Amount + " because " + NameOf(item.Listing) + (PaysInterest(item.Listing) ? " paid interest while" : " paid a dividend while") + " you were short.", NoticeTopic.Dividends, item.Amount, item.Listing);
                             break;
                         }
                         if (PaysInterest(item.Listing))
                         {
-                            year.Interest += item.Amount;
+                            year.Interest += mine;
                             Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " paid you interest of " + item.Amount + ".", NoticeTopic.Interest, item.Amount, item.Listing);
                             break;
                         }
-                        year.Dividends += item.Amount;
+                        year.Dividends += mine;
                         Tell(actor, NoticeKind.Income, NameOf(item.Listing) + " paid you a dividend of " + item.Amount + ".", NoticeTopic.Dividends, item.Amount, item.Listing);
                         break;
                     case BrokerEventKind.OrderFilled:
@@ -393,6 +489,9 @@ namespace Tycoon.Sim.World
                     case BrokerEventKind.SellingDone:
                         Tell(actor, NoticeKind.Info, "Your broker has finished closing positions. You can trade again.", NoticeTopic.Margin);
                         break;
+                    case BrokerEventKind.Shortfall when fund != null:
+                        Tell(actor, NoticeKind.Urgent, "Closing the positions did not cover the loan. Your broker loses the last " + item.Amount + ". You owe nothing.", NoticeTopic.Fund, item.Amount);
+                        break;
                     case BrokerEventKind.Shortfall:
                         _life.AddBrokerDebt(_life.PersonOf(actor), item.Amount, Broker.LoanRate(item.Account, _macro.BaseRate) + Fix.Ratio(4, 100), Today);
                         Tell(actor, NoticeKind.Urgent, "Closing your positions did not cover your broker loan. The last " + item.Amount + " is now a debt you pay off each month.", NoticeTopic.Debts, item.Amount);
@@ -406,6 +505,7 @@ namespace Tycoon.Sim.World
         {
             // What a business did is told to whoever decides about it.
             if (FirmBehind(actor) is Firm firm) _notices.Add(new Notice(firm.Owner!.Value, kind, firm.Name + ": " + LowerYou(text), topic, amount, listing));
+            else if (FundBehind(actor) is OwnFund fund) _notices.Add(new Notice(fund.Owner, kind, fund.Name + ": " + LowerYou(text), topic, amount, listing));
             else _notices.Add(new Notice(actor, kind, text, topic, amount, listing));
         }
 
@@ -430,7 +530,7 @@ namespace Tycoon.Sim.World
         /// <summary>Everything one person owns less everything they owe, with shares at their last price.</summary>
         public Money NetWorthOf(Person person)
         {
-            Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person);
+            Money total = _life.NetWorth(person, Today) + BusinessWorth(person) + BankWorth(person) + GoodsWorth(person) + EstateWorth(person) + ThingsWorth(person) + FundStake(person) + ManagerWorth(person);
             BrokerAccount? account = _broker?.AccountOf(person.Actor);
             return account == null ? total : total + Broker.HeldValue(account) - Broker.ShortValue(account) + Broker.Unsettled(account) - account.Loan;
         }
@@ -471,7 +571,7 @@ namespace Tycoon.Sim.World
                 message = "A business can buy and sell shares, funds and bonds. It cannot sell short or trade futures and currencies.";
                 return CommandCode.NotAvailable;
             }
-            if (MayNotTrade(person.Actor, listing, out message)) return CommandCode.NotAvailable;
+            if (MayNotTrade(person.Actor, listing, out message) || IsOwnEtf(person, listing, command, out message)) return CommandCode.NotAvailable;
             if (payer != null && command.Side == TradeSide.Buy && command.Shares > 0 && command.Shares <= Markets.Exchange.MostShares) SendToBroker(payer, account, CostAtMost(listing, command));
             TradeOutcome outcome = Broker.Place(account, listing, command.Side, command.Type, command.Shares, command.Price, command.Lasting, out PlayerOrder? order, command.ExitStop, command.ExitTarget);
             if (payer != null) BringBack(payer);
@@ -611,10 +711,13 @@ namespace Tycoon.Sim.World
                 return CommandCode.NotEnoughMoney;
             }
             _ledger.Transfer(command.ToBroker ? person.Cash : person.Brokerage, command.ToBroker ? person.Brokerage : person.Cash, command.Amount);
+            Money owed = account.Loan;
             Broker.CashMoved(account);
             HandleBrokerEvents();
             AnnounceNotices();
-            message = command.ToBroker ? "Moved " + command.Amount + " to your brokerage account." : "Moved " + command.Amount + " to your bank account.";
+            Money paid = command.ToBroker ? owed - account.Loan : Money.Zero;
+            message = paid > Money.Zero ? "Moved " + command.Amount + " to your brokerage account. " + (paid == command.Amount ? "All of it" : paid.ToString()) + " went to pay back your broker's loan." + (account.Loan > Money.Zero ? " You still owe " + account.Loan + "." : "")
+                : command.ToBroker ? "Moved " + command.Amount + " to your brokerage account." : "Moved " + command.Amount + " to your bank account.";
             return CommandCode.Accepted;
         }
 

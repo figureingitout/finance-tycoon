@@ -413,6 +413,7 @@ namespace Tycoon.Sim.World
         {
             CompanySettings c = launch.Settings;
             Fix size = Fix.One / _macro.Size;
+            if (firm.Owner == Player && AnyRival() is Rival speaker) Say(speaker, RivalCause.WentPublic, Money.Zero);
             Money sales = Money.Max(Money.FromUnits(1), firm.LastYear(q => q.Sales));
             Money raised = Markets.Exchange.Cost(price, launch.Offered);
             Fix Part(Money amount) => Fix.Ratio(amount.Cents, sales.Cents);

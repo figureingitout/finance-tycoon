@@ -40,8 +40,8 @@ namespace Tycoon.App
         private readonly CommandBuffer _commands = new CommandBuffer { name = "Turning map" };
         private readonly List<MaterialPropertyBlock> _steps = new List<MaterialPropertyBlock>();
         private readonly List<SubMeshDescriptor> _parts = new List<SubMeshDescriptor>();
-        private readonly Texture2D?[] _slots = new Texture2D?[Slots];
-        private Texture2D?[] _found = new Texture2D?[0];
+        private readonly Texture?[] _slots = new Texture?[Slots];
+        private Texture?[] _found = new Texture?[0];
         private Color32[] _tints = new Color32[0];
         private Corner[] _corners = new Corner[0];
         private int _room;
@@ -59,13 +59,16 @@ namespace Tycoon.App
             return true;
         }
 
+        /// <summary>The color of a picture, and false if it cannot be seen now.</summary>
+        public delegate bool Coloring(MapSprite sprite, out Color32 tint);
+
         /// <summary>Draws one moment.</summary>
         /// <param name="wide">What the picture shows, in points of the scene. The place the map turns around is in its middle.</param>
-        public void Draw(TurningMap map, Pictures pictures, float wide, float high)
+        public void Draw(TurningMap map, Pictures pictures, Coloring coloring, float wide, float high)
         {
             int count = map.Count;
             Reserve(count);
-            if (_found.Length < map.Pictures.Count) (_found, _tints) = (new Texture2D?[map.Pictures.Count], new Color32[map.Pictures.Count]);
+            if (_found.Length < map.Pictures.Count) (_found, _tints) = (new Texture?[map.Pictures.Count], new Color32[map.Pictures.Count]);
             Array.Clear(_found, 0, _found.Length);
             _parts.Clear();
 
@@ -76,14 +79,14 @@ namespace Tycoon.App
                 ref TurnedPiece piece = ref pieces[i];
                 if (piece.Picture != before)
                 {
-                    Texture2D? picture = _found[piece.Picture];
+                    Texture? picture = _found[piece.Picture];
                     if (picture == null)
                     {
-                        (string name, Tycoon.Charts.Ink? ink) = map.Pictures[piece.Picture];
-                        picture = pictures.Get(name);
+                        MapSprite sprite = map.Pictures[piece.Picture];
+                        if (!coloring(sprite, out _tints[piece.Picture])) continue;
+                        picture = pictures.Get(sprite.Name);
                         if (picture == null) continue;
                         _found[piece.Picture] = picture;
-                        _tints[piece.Picture] = ink is Tycoon.Charts.Ink known ? Palette.Of(known) : new Color32(255, 255, 255, 255);
                     }
                     slot = 0;
                     while (slot < used && _slots[slot] != picture) slot++;

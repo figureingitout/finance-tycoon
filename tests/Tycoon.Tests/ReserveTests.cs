@@ -241,8 +241,13 @@ public class ReserveTests
     [Fact]
     public void A_business_that_banks_turn_away_can_ask_the_central_bank()
     {
-        GameWorld world = TestPack.NewWorld(4, new RunRules { Surprises = false, StartingCash = Money.FromUnits(3_000_000) });
-        Firm firm = world.Firms.Firms.Where(f => f.IsForSale && f.Kind.Inputs.Count > 0 && f.Asking < Money.FromUnits(2_000_000) && f.Asking > Money.FromUnits(150_000)).OrderByDescending(f => (double)f.LastYear(q => q.Profit).Cents / f.Asking.Cents).First();
+        // Not every world has a fitting one for sale at the start.
+        static bool Fits(Firm f) => f.IsForSale && f.Kind.Inputs.Count > 0 && f.Asking < Money.FromUnits(2_000_000) && f.Asking > Money.FromUnits(150_000);
+        ulong seed = 4;
+        GameWorld world;
+        do world = TestPack.NewWorld(seed++, new RunRules { Surprises = false, StartingCash = Money.FromUnits(3_000_000) });
+        while (!world.Firms.Firms.Any(Fits) && seed < 40);
+        Firm firm = world.Firms.Firms.Where(Fits).OrderByDescending(f => (double)f.LastYear(q => q.Profit).Cents / f.Asking.Cents).First();
         Ok(world, new BuyFirm(firm.Number, firm.Asking));
         Refused(Do(world, new AskReserveForFirm(firm.Number, Money.FromUnits(1_000))), "Ordinary lenders");
         Ok(world, new BorrowForFirm(firm.Number, world.Firms.LoanFor(firm, false).Most, false));
@@ -303,7 +308,7 @@ public class ReserveTests
         Days(world, 1);
         OwnerOk(world, new TakeBack(world.Player, world.GetAccount(world.PlayerCash).Balance));
         Days(world, 400);
-        Assert.Empty(world.Reserve.Loans);
+        Assert.DoesNotContain(world.Reserve.Loans, other => other.Number == loan.Number); // Companies in trouble may have loans there too.
         Assert.NotEqual(world.Player, world.Estate.Find(lot.Lot)?.Owner);
     }
 
@@ -339,6 +344,41 @@ public class ReserveTests
         Refused(Do(world, new OwnerAction(OwnerReason.Test, new GrantRole(world.Player, Role.Player))), "Only the owner");
         SaveAndGoOn(world, 3);
         Assert.True(Replay.FromJson(Replay.Record(world).ToJson()).Run(TestPack.Modern.Settings).Matched);
+    }
+
+    /// <summary>Justin gives up to $100 trillion at a time. However often that is done, every cent can still be counted.</summary>
+    [Fact]
+    public void The_largest_gifts_and_loans_stop_before_money_can_no_longer_be_counted()
+    {
+        GameWorld world = World(broker: false);
+        // Gifts are new money that nobody owes, so they are not on the Central Bank's books and the usual check does not fit.
+        void Pass(int days)
+        {
+            for (int hour = 0; hour < days * GameClock.TicksPerDay; hour++) world.Tick();
+            world.TakeEvents();
+        }
+
+        Money most = Money.FromUnits(100_000_000_000_000);
+        Refused(ByOwner(world, new GiveMoney(world.Player, most + Money.FromCents(1))), "up to $100,000,000,000,000.00");
+        OwnerOk(world, new GiveMoney(world.Player, most));
+        Refused(ByOwner(world, new GiveMoney(world.Player, most)), "already used");
+
+        // Borrowed money counts too, also after it has left the bank account.
+        Ok(world, new OpenBrokerage(most));
+        int loans = 0;
+        CommandResult last;
+        while ((last = ByOwner(world, new LendByHand(BorrowerKind.Person, world.Player.Value, most, Fix.Zero))).Accepted)
+        {
+            Ok(world, new MoveBrokerageCash(most, true));
+            Assert.True(++loans < 110, "Loans never stop.");
+            Pass(1);
+        }
+        Assert.Contains("a fortune of $10,000 trillion", last.Message);
+        Assert.InRange(loans, 97, 99);
+        Pass(60);
+        Assert.Equal(Money.Zero, world.LedgerSum());
+        SaveFile save = SaveFile.FromBytes(SaveFile.Create(new SaveHeader { RunId = "test", EraId = "modern", EraName = "Modern", GameDate = world.Today }, world, new RunRecord(), false).ToBytes());
+        Assert.Equal(world.StateHash(), save.Restore(TestPack.Modern).StateHash());
     }
 
     [Fact]

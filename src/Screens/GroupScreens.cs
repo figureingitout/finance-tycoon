@@ -20,11 +20,13 @@ namespace Tycoon.Screens
 
         /// <summary>Lets the player choose between their own money and that of their businesses. Shows nothing if there is no choice.</summary>
         /// <returns>The business that pays, or null for the player.</returns>
-        public static async Task<FirmQuote?> AddPayersAsync(Page page, ScreenKit kit, string title, int chosen, Action<int> choose, Func<FirmQuote, bool>? fits = null, Func<FirmQuote, string>? problem = null)
+        public static async Task<FirmQuote?> AddPayersAsync(Page page, ScreenKit kit, string title, int chosen, Action<int> choose, Func<FirmQuote, bool>? fits = null, Func<FirmQuote, string>? problem = null, bool withFund = false)
         {
-            List<FirmQuote> mine = (await kit.Game.GetFirmsAsync()).Mine;
+            List<FirmQuote> mine = new List<FirmQuote>((await kit.Game.GetFirmsAsync()).Mine);
+            FirmQuote? fund = withFund ? await FundAsync(kit) : null;
+            if (fund != null) mine.Insert(0, fund);
             FirmQuote? payer = mine.Find(firm => firm.Number == chosen);
-            List<FirmQuote> shown = fits == null ? mine : mine.FindAll(firm => firm.Number == chosen || fits(firm));
+            List<FirmQuote> shown = fits == null ? mine : mine.FindAll(firm => firm.Number == chosen || firm == fund || fits(firm));
             if (shown.Count == 0) return null;
             var chips = page.Add("payer", new ChipsItem { Title = title });
             PageButton own = PageButton.Do("Me", title + ": me", () => { choose(0); return ""; });
@@ -38,9 +40,21 @@ namespace Tycoon.Screens
                 chips.Choices.Add(chip);
             }
             if (payer == null) return null;
+            if (payer == fund)
+            {
+                page.Text("payer-means", payer.Name + ", your hedge fund, has " + Words.Money(payer.Cash) + " free.");
+                return payer;
+            }
             string why = problem == null ? "" : problem(payer);
             page.Text("payer-means", why.Length > 0 ? why : payer.Name + " has " + Words.Money(payer.Cash) + " in the bank.", why.Length > 0 ? Tone.Warning : Tone.Quiet);
             return payer;
+        }
+
+        /// <summary>The player's hedge fund in the shape of a business, or null.</summary>
+        private static async Task<FirmQuote?> FundAsync(ScreenKit kit)
+        {
+            OwnFundView fund = await kit.Game.GetOwnFundAsync();
+            return fund.Exists && !fund.IsClosing ? new FirmQuote { Number = GameWorld.FundNumber, Name = fund.Name, Cash = fund.Portfolio.FreeCash } : null;
         }
 
         // ---- Money for an order -----------------------------------------------------------------------------

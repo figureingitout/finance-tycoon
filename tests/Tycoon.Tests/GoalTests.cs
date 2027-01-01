@@ -389,8 +389,10 @@ public sealed class GoalTests : IDisposable
         {
             GameSession session = NewSession();
             AppScreens app = NewApp(session);
+            await (await Front(app)).Items.Single(item => item.Key == "rules").Buttons.Single().Run();
             await choose(app);
-            Assert.Equal("", await Tap(app, "Start"));
+            await (await Front(app)).Help!.Run();
+            Assert.Equal("", await Tap(app, "Start playing"));
             RunRules rules = session.Game!.World.Rules;
             int slot = session.Slot;
             session.Close();
@@ -409,7 +411,10 @@ public sealed class GoalTests : IDisposable
             await Tap(app, "Another amount");
             var field = (FieldItem)(await Front(app)).Items.Single(item => item.Key == "target-field");
             field.Typed("nothing");
-            Assert.StartsWith("Enter a goal", await Tap(app, "Start"));
+            await (await Front(app)).Help!.Run();
+            Assert.StartsWith("Enter a goal", await Tap(app, "Start playing"));
+            await (await Front(app)).Items.Single(item => item.Key == "rules").Buttons.Single().Run();
+            field = (FieldItem)(await Front(app)).Items.Single(item => item.Key == "target-field");
             field.Typed("$2,500,000");
         });
         Assert.Equal(Money.FromUnits(2_500_000), typed.Target);

@@ -25,6 +25,7 @@ namespace Tycoon.Screens
     public sealed class MoneyTag
     {
         public string Amount = "";
+        public Money Value;
         public PageButton Tap = null!;
     }
 
@@ -53,6 +54,16 @@ namespace Tycoon.Screens
 
         /// <summary>Opens what <see cref="News"/> is about, or null if there is nothing to open.</summary>
         public PageButton? NewsOpens;
+
+        /// <summary>A sound to play now. Only the frame in which something happens has one.</summary>
+        public Cue Cue;
+        public Ambience Around;
+
+        /// <summary>A trade that just made or lost a lot, or null.</summary>
+        public TradeResult? Result;
+
+        /// <summary>A scene that covers everything else, or null.</summary>
+        public MomentScene? Moment;
     }
 
     /// <summary>What the app can do that the screens cannot do themselves.</summary>
@@ -74,6 +85,9 @@ namespace Tycoon.Screens
 
         /// <summary>Opens a page of the game's website, or null where there is no browser.</summary>
         public Action<string>? OpenLink;
+
+        /// <summary>Shares a poster as a picture, with a line to go with it. Null where that cannot be done.</summary>
+        public Action<PosterItem, string>? Share;
 
         /// <summary>The phone's notifications, or null where there are none.</summary>
         public IPhoneNotes? Notes;
@@ -110,14 +124,24 @@ namespace Tycoon.Screens
         private readonly StoryScreens _stories;
         private readonly EventScreens _events;
         private readonly EstateScreens _estate;
+        private readonly RanchScreens _ranches;
         private readonly StateScreens _states;
         private readonly ReserveScreens _reserve;
         private readonly BankScreens _banks;
+        private readonly BankGuideScreens _bankGuide;
         private readonly HelpScreens _help;
         private readonly AwayScreens _away;
         private readonly GoalScreens _goals;
+        private readonly YearScreens _years;
+        private readonly RivalScreens _rivals;
+        private readonly ChoiceScreens _choices;
+        private readonly ThingScreens _things;
+        private readonly CasinoScreens _casinos;
+        private readonly ManagerScreens _managers;
+        private readonly WeeklyScreens _weekly;
         private readonly AlertScreens _alerts;
         private readonly NoteScreens _notes;
+        private readonly Pulse _pulse;
         private LocalGameService? _shown;
         private string _counted = "";
         private NewsItem? _newest;
@@ -154,26 +178,50 @@ namespace Tycoon.Screens
             _life = new LifeScreens(_kit);
             _credit = new CreditScreens(_kit);
             _family = new FamilyScreens(_kit);
-            _banks = new BankScreens(_kit);
+            _bankGuide = new BankGuideScreens(_kit);
+            _banks = new BankScreens(_kit, _bankGuide);
             _places = new PlaceScreens(_kit, _firms, _banks, _events);
             _states = new StateScreens(_kit);
-            _estate = new EstateScreens(_kit, _states);
+            _ranches = new RanchScreens(_kit);
+            _estate = new EstateScreens(_kit, _states, _ranches);
             _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
             _goals = new GoalScreens(_kit);
+            _years = new YearScreens(_kit, tools.Share);
+            _rivals = new RivalScreens(_kit);
+            _choices = new ChoiceScreens(_kit);
+            _things = new ThingScreens(_kit);
+            _casinos = new CasinoScreens(_kit);
+            _managers = new ManagerScreens(_kit);
+            _weekly = new WeeklyScreens(_kit);
             _alerts = new AlertScreens(_kit);
             _notes = new NoteScreens(_kit, tools);
+            _pulse = new Pulse(_kit);
             _kit.Lessons.Check = _portfolio.IsDoneAsync;
         }
 
-        /// <summary>True while time stands still, because a life or the whole run has just ended.</summary>
-        public bool HoldsTime => _kit.Session.Game != null && (_resultWaits || _farewellWaits);
+        /// <summary>True while time stands still, because a life or the whole run has just ended, or during a scene.</summary>
+        public bool HoldsTime => _kit.Session.Game != null && (_resultWaits || _farewellWaits || _pulse.HasScene);
 
-        /// <summary>Call every frame, for the play statistics.</summary>
-        public void Played(int milliseconds)
+        /// <summary>Call every frame, for the play statistics and for scenes that end by themselves.</summary>
+        /// <returns>True if the screen has to be drawn again.</returns>
+        public bool Played(int milliseconds)
+        {
+            Count(milliseconds);
+            return _pulse.Pass(milliseconds) | _casinos.Show.Pass(milliseconds);
+        }
+
+        /// <summary>Whether cards, wheels and reels may move. Off until the phone allows it.</summary>
+        public bool TablesMove { get => _casinos.Show.Moves; set => _casinos.Show.Moves = value; }
+
+        /// <summary>The next sound of a casino table to play now, or none. Call until there is none, after <see cref="Played"/>.</summary>
+        public Cue TakeCue() => _casinos.Show.TakeCue();
+
+        private void Count(int milliseconds)
         {
             _kit.Usage.Pass(milliseconds);
+            _tools.Reports?.Watch(_kit.Session.Game);
             _millisecondsPlayed += milliseconds;
             if (_millisecondsPlayed < 10_000) return;
             string speed = _kit.Session.Game == null ? "start screen" : HoldsTime ? "paused" : _kit.Game.IsSlow ? "slow" : "normal";
@@ -234,12 +282,26 @@ namespace Tycoon.Screens
         /// <summary>Opens a place from outside, for tests and pictures.</summary>
         public void Show(string place) => _kit.Nav.Go(place);
         public void ShowSheet(string sheet) => _kit.Nav.Open(sheet);
+        public void HideSheets() => _kit.Nav.CloseAllSheets();
         internal ScreenKit Kit => _kit;
         internal string Here => _kit.Nav.Sheet.Length > 0 ? _kit.Nav.Sheet : _kit.Nav.Here;
 
         public async Task<AppFrame> BuildAsync()
         {
             LocalGameService? game = _kit.Session.Game;
+            game?.BeginLook();
+            try
+            {
+                return await BuildFrameAsync(game);
+            }
+            finally
+            {
+                game?.EndLook();
+            }
+        }
+
+        private async Task<AppFrame> BuildFrameAsync(LocalGameService? game)
+        {
             if (game != _shown)
             {
                 _shown = game;
@@ -252,14 +314,19 @@ namespace Tycoon.Screens
                 _family.Reset();
                 _saidGoodbye = false;
                 _market.Reset();
+                _managers.Reset();
                 _events.Reset();
                 _firms.Reset();
                 _deals.Reset();
                 _estate.Reset();
+                _ranches.Reset();
                 _states.Reset();
                 _freight.Reset();
                 _reserve.Reset();
                 _banks.Reset();
+                _bankGuide.Reset();
+                _pulse.Reset();
+                _casinos.Show.End();
                 await _goals.ResetAsync();
                 _tools.Extra?.Reset();
                 _newest = game == null ? null : Newest(await game.GetNewsAsync(NewsGroup.You));
@@ -272,6 +339,7 @@ namespace Tycoon.Screens
                 _wanted = "";
             }
             var frame = new AppFrame();
+            bool isAlert = false;
             if (game == null)
             {
                 frame.Page = _start.Build();
@@ -280,10 +348,11 @@ namespace Tycoon.Screens
             {
                 string place = _kit.Nav.Here;
                 game.Watch(OnExchange(_kit.Nav.Sheet), OnExchange(place));
+                if (_kit.Nav.Sheet.Length > 0 || Array.IndexOf(CasinoPages, place) < 0) _casinos.Show.End();
                 frame.Page = await BuildPageAsync(place);
                 await _kit.Lessons.OfferAsync(frame.Page);
                 frame.Clock = await ClockAsync(game);
-                frame.Money = Tag(await game.GetPortfolioAsync());
+                frame.Money = Tag(await game.GetPortfolioAsync(), _casinos.Show.Hidden);
                 foreach (AppTab tab in Enum.GetValues(typeof(AppTab)))
                 {
                     AppTab target = tab;
@@ -295,12 +364,13 @@ namespace Tycoon.Screens
                 {
                     string about = Routes.For(news);
                     frame.News = news.Text;
+                    isAlert = news.Topic == NoticeTopic.PriceAlert;
                     if (about != place && await ExistsAsync(game, about)) frame.NewsOpens = PageButton.Do("Open", "Open what this is about", () => { _kit.Nav.Go(about); return ""; });
                 }
                 frame.CanTurn = (NameOf(place) == "chart" || NameOf(place) == "desk") && _kit.Nav.Sheet.Length == 0;
             }
 
-            _resultWaits = game != null && await game.GetGoalAsync() is { IsDone: true, ResultSeen: false };
+            _resultWaits = game != null && !_casinos.Show.IsRunning && await game.GetGoalAsync() is { IsDone: true, ResultSeen: false };
             FamilyView? family = game == null || !game.IsStopped ? null : await game.GetFamilyAsync();
             _farewellWaits = family != null && (family.IsWaiting || !_saidGoodbye);
             string sheet = _kit.Nav.Sheet;
@@ -329,8 +399,17 @@ namespace Tycoon.Screens
                 frame.Sheet.Help = PageButton.Do("Close", "Close", () => { _kit.Nav.CloseSheet(); return ""; });
             }
             if (game != null) frame.Lesson = await _kit.Lessons.LeadAsync(frame, sheet.Length > 0 && !_farewellWaits && !_resultWaits);
-            if (game != null) game.ReadsSlowly = _kit.Session.Away != null || _kit.Lessons.Explains;
+            if (game != null) game.ReadsSlowly = _kit.Session.Away != null || _kit.Lessons.Explains || BankGuideScreens.IsAt(_kit.Nav.Here);
             CountOpened(frame);
+            if (game != null)
+            {
+                bool onExchange = OnExchange(_kit.Nav.Here).Length > 0 || OnExchange(_kit.Nav.Sheet).Length > 0;
+                bool isFree = _kit.Session.Away == null && !_farewellWaits && !_casinos.Show.IsRunning;
+
+                // A scene comes before the result of a run, which may be the same million.
+                await _pulse.AddAsync(frame, game, onExchange, isAlert, isFree && !_resultWaits, isFree);
+                if (frame.Moment == null && Array.IndexOf(CityPages, NameOf(_kit.Nav.Here)) >= 0) frame.Around = await IsDarkAsync(game) ? Ambience.CityNight : Ambience.CityDay;
+            }
             return frame;
         }
 
@@ -344,6 +423,19 @@ namespace Tycoon.Screens
 
         /// <summary>Pages about one thing on the exchange. Time runs slowly there, and prices move every minute.</summary>
         private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "change", "alert", "statement", "sheet", "tools" };
+
+        /// <summary>Tables where a round is played. Its movement ends when the player leaves them.</summary>
+        private static readonly string[] CasinoPages = { "blackjack", "roulette", "slots", "holdem" };
+
+        /// <summary>Pages with a map of streets, where the city can be heard.</summary>
+        private static readonly string[] CityPages = { "city", "town", "townmap" };
+
+        private static async Task<bool> IsDarkAsync(LocalGameService game)
+        {
+            const int morning = 6, evening = 20;
+            int hour = (await game.GetClockAsync()).Hour;
+            return hour < morning || hour >= evening;
+        }
 
         /// <summary>The newest thing the player should hear about that was not said before. A summary of the time away says it all itself.</summary>
         private async Task<NewsItem?> NewsAsync(LocalGameService game)
@@ -391,6 +483,9 @@ namespace Tycoon.Screens
                 case "event": return (await game.GetEventsAsync()).Events.Exists(item => item.Number == number);
                 case "launch": return (await game.GetLaunchesAsync()).Open.Exists(item => item.Number == number);
                 case "office": return await game.GetOfficeAsync(number) != null;
+                case "etf": return await game.GetEtfAsync(about) != null;
+                case "rival": return (await game.GetRivalsAsync()).All.Exists(item => item.Number == number);
+                case "choice": return (await game.GetChoicesAsync()).Find(number) != null;
                 default: return false;
             }
         }
@@ -419,6 +514,18 @@ namespace Tycoon.Screens
                 case "company": await _market.AddCompanyAsync(page, about); break;
                 case "chart": await _market.AddChartAsync(page, about); break;
                 case "desk": await _market.Desk.AddDeskAsync(page, about); break;
+                case "investors": await _market.Investors.AddInvestorsAsync(page); break;
+                case "investor": await _market.Investors.AddInvestorAsync(page, about); break;
+                case "hedgefund": await _market.Investors.AddHedgeFundAsync(page, about); break;
+                case "traders": await _market.Investors.AddTradersAsync(page, about); break;
+                case "myfund": await _market.Investors.AddOwnFundAsync(page); break;
+                case "fundmoney": await _market.Investors.AddMoneyAsync(page); break;
+                case "assetmanager": await _managers.AddManagerAsync(page); break;
+                case "managermoney": await _managers.AddMoneyAsync(page); break;
+                case "etfbuild": await _managers.AddBuildAsync(page, about); break;
+                case "etfpick": await _managers.AddPickAsync(page); break;
+                case "etf": await _managers.AddEtfAsync(page, about); break;
+                case "etffee": await _managers.AddFeeAsync(page, about); break;
                 case "yourlist": await _market.Desk.AddListAsync(page, about); break;
                 case "tools": await _chartTools.AddAsync(page, about, _market.Range); break;
                 case "statement": await _market.AddStatementAsync(page, about); break;
@@ -434,6 +541,8 @@ namespace Tycoon.Screens
                 case "banks": await _banks.AddBanksAsync(page); break;
                 case "openbank": await _banks.AddOpenAsync(page, about); break;
                 case "bank": await _banks.AddBankAsync(page, about); break;
+                case "bankadvanced": await _banks.AddAdvancedAsync(page, about); break;
+                case "bankguide": await _bankGuide.AddAsync(page, about); break;
                 case "bankplan": await _banks.AddPlanAsync(page, about); break;
                 case "bankboss": await _banks.AddBossAsync(page, about); break;
                 case "bankmoney": await _banks.AddMoneyAsync(page, about); break;
@@ -461,10 +570,17 @@ namespace Tycoon.Screens
                 case "property": await _estate.AddPropertyAsync(page); break;
                 case "home": await _estate.AddHomeAsync(page); break;
                 case "lots": await _estate.AddOwnListAsync(page); break;
+                case "citysales": await _estate.AddCitySalesAsync(page, about); break;
                 case "grand": await _estate.AddGrandAsync(page); break;
                 case "ranches": await _estate.AddRanchesAsync(page); break;
+                case "shore": await _estate.AddShoreAsync(page); break;
+                case "animals": await _ranches.AddAnimalsAsync(page, about); break;
+                case "herd": await _ranches.AddHerdAsync(page, about); break;
                 case "cities": await _estate.AddCitiesAsync(page); break;
                 case "city": await _estate.AddCityAsync(page, about); break;
+                case "beginnings": _start.AddBeginnings(page); break;
+                case "howtoplay": _start.AddRules(page); break;
+                case "copies": _start.AddCopies(page); break;
                 case "homecity": _start.AddHomeCity(page, about); break;
                 case "states": await _states.AddStatesAsync(page); break;
                 case "state": await _states.AddStateAsync(page, about); break;
@@ -479,6 +595,7 @@ namespace Tycoon.Screens
                 case "walk": await _estate.AddWalkAsync(page, about); break;
                 case "citylots": await _estate.AddCityLotsAsync(page, about); break;
                 case "savedlots": await _estate.AddSavedAsync(page); break;
+                case "sign": await _estate.AddSignAsync(page, about); break;
                 case "sortlots": _estate.AddSortSheet(page, about); break;
                 case "auctions": await _estate.AddAuctionsAsync(page); break;
                 case "leasebacks": await _estate.AddLeasebacksAsync(page); break;
@@ -492,6 +609,8 @@ namespace Tycoon.Screens
                 case "upgrade": await _estate.AddUpgradeAsync(page, about); break;
                 case "rushjob": await _estate.AddRushAsync(page, about); break;
                 case "build": await _estate.AddBuildAsync(page, about); break;
+                case "style": await _estate.AddStyleAsync(page, about); break;
+                case "paint": await _estate.AddPaintAsync(page, about); break;
                 case "firmjobs": await _estate.AddJobsAsync(page, about); break;
                 case "bidjob": await _estate.AddBidJobAsync(page, about); break;
                 case "companies": await _places.AddCompaniesAsync(page); break;
@@ -523,6 +642,23 @@ namespace Tycoon.Screens
                 case "news": await _places.AddNewsAsync(page, about); break;
                 case "profile": await _life.AddProfileAsync(page); break;
                 case "goal": await _goals.AddGoalAsync(page); break;
+                case "years": await _years.AddYearsAsync(page); break;
+                case "year": await _years.AddYearAsync(page, about); break;
+                case "rivals": await _rivals.AddRivalsAsync(page); break;
+                case "rival": await _rivals.AddRivalAsync(page, about); break;
+                case "choices": await _choices.AddChoicesAsync(page); break;
+                case "choice": await _choices.AddChoiceAsync(page, about); break;
+                case "things": await _things.AddThingsAsync(page); break;
+                case "dealer": await _things.AddDealerAsync(page, about); break;
+                case "thing": await _things.AddThingAsync(page, about); break;
+                case "casinos": await _casinos.AddCasinosAsync(page); break;
+                case "casino": await _casinos.AddCasinoAsync(page, about); break;
+                case "blackjack": await _casinos.AddBlackjackAsync(page); break;
+                case "holdem": await _casinos.AddHoldemAsync(page); break;
+                case "roulette": await _casinos.AddRouletteAsync(page); break;
+                case "slots": await _casinos.AddSlotsAsync(page); break;
+                case "firmtables": await _casinos.AddTablesAsync(page, about); break;
+                case "weekly": await _weekly.AddWeeklyAsync(page); break;
                 case "result": await _goals.AddResultAsync(page); break;
                 case "richlist": await _goals.AddRichListAsync(page); break;
                 case "rich": await _goals.AddRichPersonAsync(page, about); break;
@@ -595,10 +731,12 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Tapping it says where the money is. Tapping it again changes nothing.</summary>
-        private MoneyTag Tag(PortfolioView mine)
+        /// <param name="hidden">What the player has won and may not know yet.</param>
+        private MoneyTag Tag(PortfolioView mine, Money hidden)
         {
-            string amount = Words.Money(mine.FreeToSpend);
-            return new MoneyTag { Amount = amount, Tap = _kit.Sheet(amount, amount + " free to spend. Shows where it is", "free") };
+            Money free = mine.FreeToSpend - hidden;
+            string amount = Words.Money(free);
+            return new MoneyTag { Amount = amount, Value = free, Tap = _kit.Sheet(amount, amount + " free to spend. Shows where it is", "free") };
         }
 
         private async Task<ClockBar> ClockAsync(LocalGameService game)

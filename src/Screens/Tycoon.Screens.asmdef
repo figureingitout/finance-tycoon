@@ -5,6 +5,7 @@
     "Tycoon.Charts",
     "Tycoon.Content",
     "Tycoon.Service",
+    "Tycoon.Sim.Actors",
     "Tycoon.Sim.Assets",
     "Tycoon.Sim.Contracts",
     "Tycoon.Sim.Companies",

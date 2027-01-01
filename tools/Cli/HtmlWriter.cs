@@ -15,6 +15,9 @@ namespace Tycoon.Cli
         /// <summary>Where a finger is on every chart, from 0 at the left to 1 at the right. Below 0 for no finger.</summary>
         public static float Finger = -1;
 
+        /// <summary>How far everything that scrolls is scrolled, in points.</summary>
+        public static float Scrolled;
+
         /// <param name="art">Address of the folder with pictures.</param>
         /// <param name="fonts">Address of the folder with fonts.</param>
         public static string Write(View screen, LayoutOptions options, ColorChoice choice, string art, string fonts)
@@ -55,6 +58,7 @@ namespace Tycoon.Cli
             if (view.Covers) css.Append("position:absolute;left:0;top:0;right:0;bottom:0;");
             if (view.Scrolls || view.Clips || view.Kind == ViewKind.Map) Set("overflow", "hidden");
             if (view.Fill is Ink fill) Set("background", SvgWriter.Color(fill, choice) + ((int)(view.FillStrength * 255)).ToString("x2", CultureInfo.InvariantCulture));
+            if (view.FillColor.Length > 0) Set("background", "#" + view.FillColor);
             if (view.FillTop is Ink sky) Set("background", $"linear-gradient({SvgWriter.Color(sky, choice)}, {SvgWriter.Color(view.Fill!.Value, choice)} {View.SkyHeight}px)");
             if (view.Corner > 0) Set("border-radius", view.TopCornersOnly ? Px(view.Corner) + " " + Px(view.Corner) + " 0 0" : Px(view.Corner));
             if (view.Line is Ink line)
@@ -63,6 +67,8 @@ namespace Tycoon.Cli
                 Set("border-color", SvgWriter.Color(line, choice));
                 Set("border-width", (view.LineTop || view.LineAround ? wide + " " : "0 ") + (view.LineAround ? wide + " " : "0 ") + (view.LineBottom || view.LineAround ? wide + " " : "0 ") + (view.LineAround ? wide : "0"));
             }
+
+            if (view.OnceGone.Length > 0 && Scrolled <= 0 || view.UntilGone.Length > 0 && Scrolled > 0) Set("opacity", "0");
 
             string words = "";
             if (view.Kind == ViewKind.Text || view.Kind == ViewKind.Field)
@@ -83,7 +89,7 @@ namespace Tycoon.Cli
             }
             else if (view.Kind == ViewKind.Picture)
             {
-                string file = view.Name + (view.Name.StartsWith("photo/", System.StringComparison.Ordinal) ? ".jpg" : ".png");
+                string name = Tycoon.Screens.HomeColors.Bare(view.Name), file = name + (view.Name.StartsWith("moment/", System.StringComparison.Ordinal) ? ".jpg.bytes" : view.Name.StartsWith("photo/", System.StringComparison.Ordinal) ? ".jpg" : ".png");
                 html.Append($"<img src=\"{art}/{file}\" style=\"position:absolute;left:0;top:0;width:100%;height:100%;object-fit:{(view.Crops ? "cover" : "contain")};display:block;border-radius:inherit\">");
             }
             else if (view.Kind == ViewKind.Map) html.Append(MapWriter.Write(view.Map!, view.Moves, view.Zoom, options, choice, art));
@@ -96,6 +102,7 @@ namespace Tycoon.Cli
                 if (Finger >= 0 && ChartReader.Read(drawing, drawing.Width * Finger, 400) is Drawing over)
                     html.Append(SvgWriter.Write(over, choice).Replace("<svg ", "<svg style=\"display:block;position:absolute;left:0;top:0;overflow:visible;z-index:1\" "));
             }
+            if (view.Scrolls && Scrolled > 0) html.Append(CultureInfo.InvariantCulture, $"<div style=\"margin-top:-{N(Scrolled)}px\"></div>");
             foreach (View child in view.Children) Add(html, child, options, choice, art);
             html.Append("</div>");
         }

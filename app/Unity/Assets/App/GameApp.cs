@@ -21,7 +21,10 @@ namespace Tycoon.App
     {
         private const float DesignWidth = 390;
         private const float SecondsBetweenDrawings = 0.25f;
-        private const float ShortestToast = 2.5f, SecondsPerLetter = 0.05f, SecondsBetweenReportSaves = 120;
+
+        /// <summary>Long enough for the phone to lay out something new and draw letters it has not used before.</summary>
+        private const float ShowsAtOnce = 0.05f;
+        private const float ShortestToast = 2.5f, SecondsPerLetter = 0.05f, SecondsBetweenReportSaves = 120, SecondsBetweenRequests = 600;
 
         private GameSession _session = null!;
         private AppScreens _screens = null!;
@@ -39,9 +42,12 @@ namespace Tycoon.App
         private AppFrame? _frame;
         private string _toast = "";
         private PageButton? _toastOpens;
+        private TradeResult? _result;
+        private PhoneSound _sound = null!;
         private long _moment;
         private float _toastUntil, _drawAgainAt, _milliseconds;
-        private bool _busy, _drawing, _stale, _gameMoved, _canTurn;
+        private float _nextNewPanel, _askAgainAt;
+        private bool _busy, _drawing, _stale, _gameMoved, _canTurn, _timeFailed, _panelFailed;
         private (int Width, int Height, Rect Safe, float Text, bool Bold, float Keyboard) _phone;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -123,15 +129,18 @@ namespace Tycoon.App
 
         private void Start()
         {
+            Application.logMessageReceived += (text, _, __) => _panelFailed |= text.Contains("Begin can only be called when there is no target set");
             _reports = NewReports();
             if (_reports != null)
             {
                 Application.logMessageReceived += Noticed;
                 Application.lowMemory += () => _reports.Count("told by the phone that memory is low");
             }
+            if (NumberCheck.Problem() is string wrong && wrong.Length > 0) Debug.LogError(wrong);
             Application.targetFrameRate = 60;
             Turn(false);
             BuildPanel();
+            _sound = new PhoneSound(gameObject);
             _notes = NewNotes();
             try
             {
@@ -144,7 +153,7 @@ namespace Tycoon.App
                 _feedback = new FeedbackBox(Path.Combine(PrivateFolder, "feedback.json"), new PhoneMail(), () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Application.version, SystemInfo.deviceModel + ", " + SystemInfo.operatingSystem);
                 _screens = new AppScreens(_session, _settings, guide, new AppTools
                 {
-                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL,
+                    NewSeed = () => (ulong)DateTime.UtcNow.Ticks, SelfTest = SelfTest, Version = Application.version, Extra = NewExtra(), Feedback = _feedback, Reports = _reports, Notes = _notes, Widget = NewWidget(), OpenLink = Application.OpenURL, Share = (poster, words) => SharedPicture.Make(PageLayout.Shared(poster), PageLayout.PosterWidth, PageLayout.PosterHeight, picture => PhoneFeel.Share(picture, words)),
                 });
                 _screens.ComeBack();
                 NoticeOpened();
@@ -212,9 +221,24 @@ namespace Tycoon.App
 
         // ---- What a test build notices about itself -----------------------------------------------------------
 
+        /// <summary>Whether the maker of the game asked for a report. Looked at whenever the app opens, and now and then while it is open.</summary>
+        private async void LookForRequest()
+        {
+            _askAgainAt = Time.unscaledTime + SecondsBetweenRequests;
+            try
+            {
+                _reports!.Asked(await PhoneMail.NewestRequestAsync());
+            }
+            catch (Exception error)
+            {
+                Debug.LogException(error);
+            }
+        }
+
         private void NoticeOpened()
         {
             if (_reports == null) return;
+            _askAgainAt = 0;
             _wasAway = true;
             _battery = SystemInfo.batteryStatus == BatteryStatus.Discharging ? SystemInfo.batteryLevel : 0;
             _reports.Opened();
@@ -236,7 +260,8 @@ namespace Tycoon.App
             // The first frame after a while away lasted as long as the player was gone.
             if (!_wasAway) _reports.Frame(MapView.TurnedOn >= Time.frameCount - 1 ? "map while it turns" : _screens.Open, Time.unscaledDeltaTime * 1000);
             _wasAway = false;
-            if (_reports.Update(_feedback, _settings.Reports)) _keepReportsAt = 0;
+            if (_reports.Update(_feedback, _settings.Reports, _session.Game, Time.unscaledTime)) _keepReportsAt = 0;
+            if (_settings.Reports && Time.unscaledTime >= _askAgainAt) LookForRequest();
             if (Time.unscaledTime < _keepReportsAt) return;
             _keepReportsAt = Time.unscaledTime + SecondsBetweenReportSaves;
             _reports.Most("most memory, MB", UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20);
@@ -282,16 +307,30 @@ namespace Tycoon.App
 
         private void Update()
         {
+            Frames.Update();
+            if (_panelFailed) MakeNewPanel();
             Notice();
             _milliseconds += Time.unscaledDeltaTime * 1000;
             int whole = (int)_milliseconds;
             _milliseconds -= whole;
-            _screens.Played(whole);
+            _stale |= _screens.Played(whole);
+            for (Cue cue = _screens.TakeCue(); cue != Cue.None; cue = _screens.TakeCue()) _sound.Table(cue, _settings.Sounds);
+            _sound.Update();
             int synced = _session.SyncCount;
 
             // With nothing passing, the session still keeps saves and the cloud in step.
             _watch.Restart();
-            _session.Update(_screens.HoldsTime ? 0 : whole);
+            try
+            {
+                _session.Update(_screens.HoldsTime ? 0 : whole);
+            }
+            catch (Exception error)
+            {
+                // Drawing, buttons and reports go on, so the player can see what is wrong and do something about it.
+                Debug.LogException(error);
+                if (!_timeFailed) Say("Something went wrong while time passed: " + error.Message);
+                _timeFailed = true;
+            }
             double passing = _watch.Elapsed.TotalMilliseconds;
             if (passing >= 1) _reports?.Time("letting time pass, when it takes 1 ms or more", passing, 16);
             if (_session.Moment != _moment)
@@ -306,6 +345,7 @@ namespace Tycoon.App
             var phone = LookAtPhone();
             if (!phone.Equals(_phone))
             {
+                if (phone.Item6 != _phone.Keyboard && _root.focusController?.focusedElement is TextField box) ViewDrawer.KeepInSight(box);
                 _phone = phone;
                 _stale = true;
             }
@@ -317,6 +357,38 @@ namespace Tycoon.App
 
             // New prices can wait until the finger is up, so a button never changes under it.
             if (_stale || (_gameMoved && !_drawer.IsPressed && Time.unscaledTime >= _drawAgainAt)) Draw();
+        }
+
+        /// <summary>
+        /// Runs before Unity draws. While a whole number is marked, the first new digit makes the keyboard's text shorter than
+        /// what is marked. Unity then tells the keyboard to mark letters it no longer has, which fails halfway through
+        /// drawing, and from then on nothing on the screen is drawn right.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (!_keepMarksShort || !(_root.focusController?.focusedElement is TextField box)) return;
+            TouchScreenKeyboard? keyboard = box.textEdition.touchScreenKeyboard;
+            if (keyboard == null) return;
+            int letters = keyboard.text?.Length ?? 0;
+            ITextSelection marked = box.textSelection;
+            if (Math.Max(marked.cursorIndex, marked.selectIndex) > letters) marked.SelectRange(letters, letters);
+        }
+
+        private static bool _keepMarksShort = true; // The trial in a simulator turns it off to see the fault.
+
+        /// <summary>Unity cannot draw on a panel again once drawing broke off halfway. A new one shows the same things.</summary>
+        private void MakeNewPanel()
+        {
+            _panelFailed = false;
+            if (_drawer == null || Time.unscaledTime < _nextNewPanel) return;
+            _nextNewPanel = Time.unscaledTime + 2;
+            _reports?.Count("made a new panel after drawing broke off");
+            _drawer.Root.RemoveFromHierarchy();
+            DestroyImmediate(GetComponent<UIDocument>());
+            Destroy(_panel);
+            BuildPanel();
+            _root.Add(_drawer.Root);
+            _stale = true;
         }
 
         /// <summary>Sends notes that wait, if it is time to try.</summary>
@@ -348,6 +420,9 @@ namespace Tycoon.App
             _root.style.flexGrow = 1;
             _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
             _root.RegisterCallback<PointerDownEvent>(PutKeyboardAway, TrickleDown.TrickleDown);
+            _root.RegisterCallback<PointerDownEvent>(_ => Frames.Smooth(Frames.AfterTouch), TrickleDown.TrickleDown);
+            _root.RegisterCallback<PointerMoveEvent>(_ => Frames.Smooth(Frames.AfterTouch), TrickleDown.TrickleDown);
+            _root.RegisterCallback<PointerUpEvent>(_ => Frames.Smooth(Frames.AfterTouch), TrickleDown.TrickleDown);
         }
 
         /// <summary>Pixels per point. Every iPhone since the 12 has three, so sizes match Apple's own apps.</summary>
@@ -361,7 +436,7 @@ namespace Tycoon.App
         }
 
         private static (int, int, Rect, float, bool, float) LookAtPhone() => (Screen.width, Screen.height, Screen.safeArea, AccessibilitySettings.fontScale, AccessibilitySettings.isBoldTextEnabled,
-            TouchScreenKeyboard.visible ? TouchScreenKeyboard.area.height : 0);
+            TouchScreenKeyboard.visible ? Mathf.Max(TouchScreenKeyboard.area.height, PhoneFeel.KeyboardPart * Screen.height) : 0);
 
         private LayoutOptions Options()
         {
@@ -427,6 +502,7 @@ namespace Tycoon.App
         {
             if (message.Length == 0) return;
             _toast = message;
+            _result = null;
             _toastOpens = opens;
             _toastUntil = Time.unscaledTime + ShortestToast + message.Length * SecondsPerLetter;
             if (AssistiveSupport.isScreenReaderEnabled) AssistiveSupport.notificationDispatcher.SendAnnouncement(message);
@@ -450,21 +526,28 @@ namespace Tycoon.App
         {
             if (_drawing) return;
             _drawing = true;
+            Frames.Smooth(ShowsAtOnce);
             _stale = _gameMoved = false;
             _drawAgainAt = Time.unscaledTime + SecondsBetweenDrawings;
             _watch.Restart();
             try
             {
+
+                // VoiceOver asks where things are at once, so for a listener nothing moves.
+                _drawer.Moves = _screens.TablesMove = _settings.Movement && !PhoneFeel.ReducesMotion && !AssistiveSupport.isScreenReaderEnabled;
                 _frame = await _screens.BuildAsync();
                 Say(_frame.News, _frame.NewsOpens);
+                if (_frame.Result != null)
+                {
+                    Say(_frame.Result.Words, _frame.NewsOpens);
+                    _result = _frame.Result;
+                }
+                _sound.Show(_frame, _settings.Sounds);
                 if (_frame.CanTurn != _canTurn) Turn(_frame.CanTurn);
                 _panel.scale = Scale;
                 _root.style.paddingBottom = _phone.Keyboard / Scale;
                 _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
-
-                // VoiceOver asks where things are at once, so for a listener nothing moves.
-                _drawer.Moves = _settings.Movement && !PhoneFeel.ReducesMotion && !AssistiveSupport.isScreenReaderEnabled;
-                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, Toast(), PageButton.Do("Put away", "Put the message away", () => { _toast = ""; return ""; })));
+                bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, Toast(), _toast.Length > 0 ? _result : null, PageButton.Do("Put away", "Put the message away", () => { _toast = ""; return ""; })));
                 DescribeForVoiceOver(changed);
                 _reports?.Time("page " + _screens.Open, _watch.Elapsed.TotalMilliseconds, 33);
             }
@@ -520,6 +603,8 @@ namespace Tycoon.App
                 ReplayOutcome outcome = Replay.FromJson(saved).Run(_session.Pack.Settings);
                 long replaying = timer.ElapsedMilliseconds;
                 string saves = SaveCheck.Run(_session.Pack, Path.Combine(Application.temporaryCachePath, "save-check"));
+                string wrong = NumberCheck.Problem();
+                if (wrong.Length > 0) return "Self-test FAILED. " + wrong;
                 return (outcome.Matched ? "Self-test passed" : "Self-test FAILED. " + outcome.Message) + " in " + replaying + " ms, " + outcome.FinalHash.ToString("x16") + ".\n" + saves;
             }
             catch (Exception error)

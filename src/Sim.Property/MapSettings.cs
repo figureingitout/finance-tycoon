@@ -48,11 +48,14 @@ namespace Tycoon.Sim.Property
         public Money BuildCost;
         public int BuildDays;
 
-        /// <summary>True for luxury and landmark buildings. They stand only on a neighborhood's grand street.</summary>
+        /// <summary>True for luxury and landmark buildings. They stand only on a neighborhood's grand street and along the beach.</summary>
         public bool IsGrand;
 
         /// <summary>True for ranches. They stand on a country road, and on grand streets where people are less rich.</summary>
         public bool IsCountry;
+
+        /// <summary>True for buildings that stand only along a beach.</summary>
+        public bool IsBeach;
 
         /// <summary>For luxury: the ordinary building of the same size and use that stands there instead where people are less rich, or -1.</summary>
         public int Plain = -1;
@@ -66,6 +69,49 @@ namespace Tycoon.Sim.Property
 
         /// <summary>The smallest city it is built in, as a part of all the space in the country.</summary>
         public Fix LeastCity;
+
+        /// <summary>True for houses whose owner can have the walls, the roof and the front door painted.</summary>
+        public bool TakesPaint;
+
+        /// <summary>Other looks of the same building. Style 1 is the first of them; style 0 is how it always looked.</summary>
+        public List<HomeStyle> Styles { get; } = new List<HomeStyle>();
+
+        public HomeStyle? StyleAt(int style) => style > 0 && style <= Styles.Count ? Styles[style - 1] : null;
+    }
+
+    /// <summary>A way a villa, mansion or estate can look. Size, price and comfort are the same.</summary>
+    public sealed class HomeStyle
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+
+        /// <summary>True if a pool belongs to it, so that none can be added.</summary>
+        public bool HasPool;
+    }
+
+    public sealed class PaintColor
+    {
+        public string Name = "";
+
+        /// <summary>Six letters and digits: red, green and blue.</summary>
+        public string Color = "";
+    }
+
+    /// <summary>The colors a house can be painted in, and what the painters ask.</summary>
+    public sealed class PaintShop
+    {
+        public int Days;
+
+        /// <summary>For one square foot of the home, in the prices of the first year.</summary>
+        public Money WallCost;
+        public Money RoofCost;
+        public Money DoorCost;
+        public List<PaintColor> Walls { get; } = new List<PaintColor>();
+        public List<PaintColor> Roofs { get; } = new List<PaintColor>();
+        public List<PaintColor> Doors { get; } = new List<PaintColor>();
+
+        public bool Knows(HomePaint paint) => paint.Walls <= Walls.Count && paint.Roof <= Roofs.Count && paint.Door <= Doors.Count;
     }
 
     /// <summary>Something that can be added to a building once: a side wing, a pool, solar panels.</summary>
@@ -119,6 +165,9 @@ namespace Tycoon.Sim.Property
 
         /// <summary>True if that street is a country road with ranches, not a grand street.</summary>
         public bool IsCountry;
+
+        /// <summary>True for the ranch land outside a city. It has no blocks and no streets, only large pieces of land.</summary>
+        public bool IsRange;
     }
 
     public sealed class Neighborhood
@@ -128,6 +177,32 @@ namespace Tycoon.Sim.Property
         public string Name = "";
         public int City;
         public int Character;
+
+        /// <summary>Its beach in the list of shores, or -1 if it does not lie at the open sea.</summary>
+        public int Shore = -1;
+    }
+
+    /// <summary>A kind of beach and what stands along it.</summary>
+    public sealed class Shore
+    {
+        public string Id = "";
+        public string Name = "";
+        public string About = "";
+
+        /// <summary>The street behind the sand.</summary>
+        public string Street = "";
+
+        /// <summary>How common each kind of building is, in the order of the buildings. The last one is empty land.</summary>
+        public List<int> Mix { get; } = new List<int>();
+    }
+
+    /// <summary>What the sea does to a lot, compared with the same building elsewhere in the neighborhood.</summary>
+    public sealed class SeaView
+    {
+        public Fix Price = Fix.One;
+        public Fix Rent = Fix.One;
+        public Fix Insurance = Fix.One;
+        public int Comfort;
     }
 
     /// <summary>A state with its taxes and its outline.</summary>
@@ -229,15 +304,37 @@ namespace Tycoon.Sim.Property
         public MortgageTerms Mortgages { get; } = new MortgageTerms();
         public List<SpaceUse> Uses { get; } = new List<SpaceUse>();
         public List<BuildingKind> Buildings { get; } = new List<BuildingKind>();
+        public PaintShop Paints { get; } = new PaintShop();
 
         /// <summary>Saves hold their places in this list, so new ones go at the end. There can be 30.</summary>
         public List<Extra> Extras { get; } = new List<Extra>();
         public List<Character> Characters { get; } = new List<Character>();
+        public List<Shore> Shores { get; } = new List<Shore>();
+
+        /// <summary>For lots that touch the sand, and for those one lot back.</summary>
+        public SeaView Oceanfront { get; } = new SeaView();
+        public SeaView NearOcean { get; } = new SeaView();
+
+        /// <summary>What the sea does to this lot, or null away from it.</summary>
+        public SeaView? SeaOf(Lot lot) => !lot.IsShore ? null : lot.IsOceanfront ? Oceanfront : NearOcean;
         public List<State> States { get; } = new List<State>();
 
         /// <summary>Lot numbers go by places in this list, so new ones go at the end.</summary>
         public List<City> Cities { get; } = new List<City>();
+
+        /// <summary>First those of all cities, and then the ranch land outside each city, in the same order.</summary>
         public List<Neighborhood> Neighborhoods { get; } = new List<Neighborhood>();
+
+        /// <summary>The ranch land and its animals, or null in an era without them.</summary>
+        public CountrySettings? Country { get; set; }
+
+        /// <summary>How many of the neighborhoods lie inside cities.</summary>
+        public int CityPlaces => Cities.Count * PerCity;
+        public bool IsRange(int neighborhood) => neighborhood >= CityPlaces;
+
+        /// <summary>The ranch land outside a city, or -1.</summary>
+        public int RangeOf(int city) => Country == null ? -1 : CityPlaces + city;
+        public StateLand LandOf(int city) => Country!.States[Cities[city].State];
 
         /// <summary>Where someone lives who never chose a city. Rent, pay and prices there are about what they are in the whole country.</summary>
         public int HomeCity;

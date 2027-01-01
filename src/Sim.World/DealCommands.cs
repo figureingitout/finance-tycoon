@@ -164,4 +164,29 @@ namespace Tycoon.Sim.World
             Part = s.Value("part", Part);
         }
     }
+
+    /// <summary>Every share of a company becomes several, or several become one. What anybody owns stays worth the same.</summary>
+    public sealed class SplitShares : Command
+    {
+        public SplitShares(string company, int parts, bool merge)
+        {
+            Company = company;
+            Parts = parts;
+            Merge = merge;
+        }
+
+        public string Company { get; private set; }
+
+        /// <summary>How many new shares one old one becomes, or how many old ones become one new one.</summary>
+        public int Parts { get; private set; }
+        public bool Merge { get; private set; }
+        public override string Kind => "split_shares";
+
+        public override void Sync(StateSync s)
+        {
+            Company = s.Value("company", Company);
+            Parts = s.Value("parts", Parts);
+            Merge = s.Value("merge", Merge);
+        }
+    }
 }

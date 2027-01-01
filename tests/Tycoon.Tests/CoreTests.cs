@@ -75,6 +75,19 @@ public class CoreTests
     }
 
     [Fact]
+    public void The_check_on_the_phone_finds_answers_that_were_cut_short()
+    {
+        Assert.Equal("", Tycoon.Service.NumberCheck.Problem());
+
+        // What Unity made of it: the answer of a short division kept only its last 32 bits.
+        Assert.StartsWith("Wrong arithmetic", Tycoon.Service.NumberCheck.Problem((a, b, c) =>
+        {
+            long right = WideMath.MulDiv(a, b, c);
+            return Math.Abs(a) >> 32 == 0 && Math.Abs(b) >> 32 == 0 && unchecked((int)right) >= 0 ? unchecked((int)right) : right;
+        }));
+    }
+
+    [Fact]
     public void MulDiv_refuses_division_by_zero() => Assert.Throws<DivideByZeroException>(() => WideMath.MulDiv(1, 1, 0));
 
     [Fact]

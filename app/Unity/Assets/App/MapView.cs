@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Screens;
 using Unity.Collections;
@@ -83,23 +84,35 @@ namespace Tycoon.App
         /// <summary>The last frame in which a map was turning.</summary>
         internal static int TurnedOn { get; private set; } = -10;
 
+        // The light that is drawn now. It follows the light of the scene softly, ten times a second and only while there is a difference that can be seen.
+        private const long LightStep = 100;
+        private const float Follows = 0.16f, Seen = 0.01f;
+        private readonly IVisualElementScheduledItem _light;
+        private readonly FallingView _falling;
+        private readonly RoamingView _roaming;
+        private Sky _sky = Sky.Plain, _painted = Sky.Plain;
+
         /// <summary>The side the map was turned to by hand, until the page knows it, or -1.</summary>
         private int _told = -1;
 
+        /// <param name="mayMove">False while the phone is set to reduce motion: then the light jumps, nothing falls, and the map does not glide.</param>
         public MapView(bool moves, Pictures pictures, Func<bool> mayMove, Action<PageButton> tapped)
         {
+            _falling = new FallingView();
+            _roaming = new RoamingView(pictures, mayMove);
             _moves = moves;
             _pictures = pictures;
             _mayMove = mayMove;
             _tapped = tapped;
             style.overflow = Overflow.Hidden;
-            foreach (VisualElement layer in new[] { _drawing, _model, _pins })
+            foreach (VisualElement layer in new[] { _drawing, _roaming, _model, _pins })
             {
                 layer.style.position = Position.Absolute;
                 layer.style.left = layer.style.top = 0;
                 layer.style.transformOrigin = new TransformOrigin(0, 0);
                 if (layer != _model || moves) Add(layer);
             }
+            Insert(IndexOf(_pins), _falling);
             _cover.style.position = Position.Absolute;
             _cover.style.left = _cover.style.top = _cover.style.right = _cover.style.bottom = 0;
             _cover.style.display = DisplayStyle.None;
@@ -126,8 +139,24 @@ namespace Tycoon.App
             });
             _motion = schedule.Execute(Step).Every(0);
             _motion.Pause();
+            _light = schedule.Execute(Brighten).Every(LightStep);
+            _light.Pause();
             _prepares = schedule.Execute(Prepare).Every(50);
             _prepares.Pause();
+        }
+
+        private void Brighten()
+        {
+            if (_scene == null) return;
+            _sky = _sky.Toward(_scene.Sky, Follows);
+            if (_sky.Apart(_scene.Sky) < Seen)
+            {
+                _sky = _scene.Sky;
+                _light.Pause();
+            }
+            if (_sky.Apart(_painted) >= Seen || _sky == _scene.Sky) _drawing.MarkDirtyRepaint();
+            _falling.Show(_sky);
+            _roaming.Light(_sky);
         }
 
         /// <param name="still">Points on the screen for one of the scene, for a map that stands still but shows only a part. 0 shows all of it.</param>
@@ -150,6 +179,15 @@ namespace Tycoon.App
                 schedule.Execute(Tell).StartingIn(1);
             }
             _scene = scene; // Also when it looks the same, because its buttons are new.
+            if (isNew || !_mayMove())
+            {
+                if (_sky.Apart(scene.Sky) > 0) _drawing.MarkDirtyRepaint();
+                _sky = scene.Sky;
+                _falling.Show(_mayMove() ? _sky : Sky.Plain);
+            }
+            else if (_sky.Apart(scene.Sky) > 0) _light.Resume();
+            _roaming.Show(scene);
+            _roaming.Light(_sky);
             var look = new Vector2(scene.LookX, scene.LookY);
             if (isNew)
             {
@@ -236,12 +274,36 @@ namespace Tycoon.App
             foreach (int from in new[] { turn, (turn + 3) % 4 })
             {
                 if (_ways[from] != null) continue;
-                _ways[from] = new TurningMap(_sides[from]!, _sides[(from + 1) % 4]!, _pictures.Shapes);
+                MapScene last = _sides[from]!, next = _sides[(from + 1) % 4]!;
+                if (_making is Making made && made.Last == last && made.Next == next)
+                {
+                    if (!made.Work.IsCompleted) return;
+                    _ways[from] = made.Work.Result;
+                    _making = null;
+                    continue;
+                }
+                // It takes longer than one picture of the screen may take, so it is made on the side.
+                SpriteShapes shapes = _pictures.Shapes;
+                _making = new Making(last, next, Task.Run(() => new TurningMap(last, next, shapes)));
                 return;
             }
             _pictures.KeepSides(side => side != (turn + 2) % 4);
             _prepares.Pause();
         }
+
+        private sealed class Making
+        {
+            public readonly MapScene Last, Next;
+            public readonly Task<TurningMap> Work;
+
+            public Making(MapScene last, MapScene next, Task<TurningMap> work)
+            {
+                (Last, Next, Work) = (last, next, work);
+            }
+        }
+
+        /// <summary>A way that another thread works on.</summary>
+        private Making? _making;
 
         /// <summary>The way from one side to the one after it. Made here if there was no time to prepare it.</summary>
         private TurningMap Way(int from)
@@ -309,7 +371,7 @@ namespace Tycoon.App
             TurnedOn = Time.frameCount;
             _painter ??= new TurnPainter();
             if (_painter.Fit(Mathf.RoundToInt(layout.width * scaledPixelsPerPoint), Mathf.RoundToInt(layout.height * scaledPixelsPerPoint))) _model.MarkDirtyRepaint();
-            _painter.Draw(_way, _pictures, layout.width / _zoom, layout.height / _zoom);
+            _painter.Draw(_way, _pictures, Tint, layout.width / _zoom, layout.height / _zoom);
             _pins.style.translate = new Translate(layout.width / 2, layout.height / 2);
             _model.style.display = DisplayStyle.Flex; // Only now, so the page never shows an old picture.
             _drawing.style.visibility = Visibility.Hidden;
@@ -342,12 +404,13 @@ namespace Tycoon.App
         private void Paint(MeshGenerationContext context)
         {
             if (_scene == null) return;
+            _painted = _sky;
             foreach (MapShape shape in _scene.Shapes) PaintLand(context.painter2D, shape);
             foreach (MapSprite sprite in _scene.Sprites)
             {
-                Texture2D picture = _pictures.Get(sprite.Name);
+                if (!Tint(sprite, out Color32 tint)) continue;
+                Texture picture = _pictures.Get(sprite.Name);
                 if (picture == null) continue;
-                Color32 tint = sprite.Tint is Ink ink ? Palette.Of(ink) : new Color32(255, 255, 255, 255);
                 MeshWriteData mesh = context.Allocate(4, 6, picture);
                 float right = sprite.X + sprite.Width, bottom = sprite.Y + sprite.Height;
                 void Corner(float x, float y, float u, float v) => mesh.SetNextVertex(new Vertex
@@ -360,6 +423,16 @@ namespace Tycoon.App
                 Corner(right, bottom, 1, 0);
                 foreach (ushort corner in Corners) mesh.SetNextIndex(corner);
             }
+        }
+
+        /// <summary>The color of a picture under the sky of now.</summary>
+        private bool Tint(MapSprite sprite, out Color32 tint)
+        {
+            tint = sprite.Tint is Ink ink ? Palette.Of(ink) : default;
+            if (sprite.Tint != null) return true;
+            (float r, float g, float b, float a) = _sky.Of(sprite.Coat, sprite.Hue);
+            tint = new Color(r, g, b, a);
+            return a > 0;
         }
 
         private static readonly ushort[] Corners = { 0, 1, 2, 2, 3, 0 };
@@ -439,6 +512,90 @@ namespace Tycoon.App
             return holder;
         }
 
+        /// <summary>Rain or snow in front of the map. It draws thirty times a second, but only while something falls.</summary>
+        private sealed class FallingView : VisualElement
+        {
+            private const long FallStep = 33;
+
+            /// <summary>In points: a part of the map this large holds as many drops as <see cref="SkyFall.Most"/> says.</summary>
+            private const float Usual = 390 * 500;
+            private const int MostQuads = 900;
+            private readonly IVisualElementScheduledItem _falls;
+            private float _strength;
+            private bool _snow;
+
+            public FallingView()
+            {
+                pickingMode = PickingMode.Ignore;
+                style.position = Position.Absolute;
+                style.left = style.top = style.right = style.bottom = 0;
+                generateVisualContent += Paint;
+                _falls = schedule.Execute(() =>
+                {
+                    Frames.Falling();
+                    MarkDirtyRepaint();
+                }).Every(FallStep);
+                _falls.Pause();
+            }
+
+            public void Show(Sky sky)
+            {
+                bool falls = (sky.Weather == Weather.Rain || sky.Weather == Weather.Snow) && sky.Strength > 0.02f, fell = _strength > 0;
+                _strength = falls ? sky.Strength : 0;
+                _snow = sky.Weather == Weather.Snow;
+                if (falls) _falls.Resume();
+                else if (fell)
+                {
+                    _falls.Pause();
+                    MarkDirtyRepaint();
+                }
+            }
+
+            private void Paint(MeshGenerationContext context)
+            {
+                float wide = layout.width, high = layout.height;
+                if (_strength <= 0 || !(wide > 1) || !(high > 1)) return;
+                int count = Mathf.Min(MostQuads, (int)(SkyFall.Most(_snow) * _strength * wide * high / Usual));
+                if (count == 0) return;
+                MeshWriteData mesh = context.Allocate(count * 4, count * 6);
+                float time = Time.unscaledTime;
+                for (int i = 0; i < count; i++)
+                {
+                    // Each has a place, a speed and a size of its own, which it always keeps.
+                    float a = Part(i * 0.7548777f), b = Part(i * 0.5698403f), near = Part(i * 0.3819660f), x, y;
+                    if (_snow)
+                    {
+                        y = Part(b + time * (34 + 38 * near) / high) * (high + 8) - 4;
+                        x = Part(a + time * 0.012f * (near - 0.3f)) * (wide + 20) - 10 + Mathf.Sin(time * (0.7f + near) + i) * 6;
+                        float half = 0.8f + 1.3f * near;
+                        Quad(mesh, i, new Vector2(x - half, y), new Vector2(x, y - half), new Vector2(x + half, y), new Vector2(x, y + half), new Color32(255, 255, 255, Palette.Level(100 + 130 * near)));
+                    }
+                    else
+                    {
+                        float length = 8 + 10 * near, slant = -0.22f;
+                        y = Part(b + time * (560 + 260 * near) / high) * (high + 40) - 20;
+                        x = a * (wide + 60) + slant * y;
+                        var tip = new Vector2(slant * length, length);
+                        var from = new Vector2(x, y);
+                        var side = new Vector2(0.5f, 0);
+                        Quad(mesh, i, from - side, from + side, from + tip + side, from + tip - side, new Color32(223, 232, 245, Palette.Level(42 + 62 * near)));
+                    }
+                }
+            }
+
+            private static float Part(float value) => value - Mathf.Floor(value);
+
+            private static void Quad(MeshWriteData mesh, int number, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32 color)
+            {
+                void Corner(Vector2 at) => mesh.SetNextVertex(new Vertex { position = new Vector3(at.x, at.y, Vertex.nearZ), tint = color });
+                Corner(a);
+                Corner(b);
+                Corner(c);
+                Corner(d);
+                foreach (ushort corner in Corners) mesh.SetNextIndex((ushort)(number * 4 + corner));
+            }
+        }
+
         /// <summary>The small triangle under a plate.</summary>
         private sealed class Pointer : VisualElement
         {
@@ -464,6 +621,7 @@ namespace Tycoon.App
         /// <summary>Puts the drawing where it belongs on the screen.</summary>
         private void Place()
         {
+            Frames.Smooth(0.1f);
             if (_scene == null || !(layout.width > 1) || !(layout.height > 1)) return;
             if (_turns)
             {
@@ -482,8 +640,8 @@ namespace Tycoon.App
                 _center = new Vector2(_scene.Width, layout.height / _zoom) / 2;
             }
             Vector2 corner = layout.size / 2 - _center * _zoom;
-            _drawing.style.translate = _pins.style.translate = new Translate(corner.x, corner.y);
-            _drawing.style.scale = new Scale(new Vector2(_zoom, _zoom));
+            _drawing.style.translate = _roaming.style.translate = _pins.style.translate = new Translate(corner.x, corner.y);
+            _drawing.style.scale = _roaming.style.scale = new Scale(new Vector2(_zoom, _zoom));
             if (_pinZoom == _zoom) return;
             _pinZoom = _zoom;
             for (int i = 0; i < _scene.Pins.Count; i++)
@@ -655,6 +813,7 @@ namespace Tycoon.App
 
         private void Step(TimerState timer)
         {
+            Frames.Smooth(0.1f);
             float time = Mathf.Clamp(timer.deltaTime / 1000f, 0.001f, 0.05f);
             if (_calm < 1)
             {

@@ -46,7 +46,7 @@ namespace Tycoon.Screens
         }
 
         private static string Big(decimal dollars) =>
-            dollars >= 1_000_000_000_000m ? (dollars / 1_000_000_000_000m).ToString("N2", Plain) + "T"
+            dollars >= 1_000_000_000_000m ? (dollars / 1_000_000_000_000m).ToString(dollars < 999_995_000_000_000m ? "N2" : "N0", Plain) + "T"
             : dollars >= 1_000_000_000m ? (dollars / 1_000_000_000m).ToString("0.00", Plain) + "B" : (dollars / 1_000_000m).ToString("0.0", Plain) + "M";
 
         public static Money Size(Money amount) => amount < Sim.Core.Money.Zero ? -amount : amount;
@@ -166,6 +166,7 @@ namespace Tycoon.Screens
             if (quote.Kind == AssetKind.Currency) return "Per " + quote.PricedPer;
             if (quote.Multiple < 0) return "Daily, the other way";
             if (quote.Multiple > 1) return "Daily, " + quote.Multiple + " times the move";
+            if (quote.Fund == FundKind.Own) return "ETF";
             return quote.Fund == FundKind.Gold ? "Gold" : quote.Fund == FundKind.Shares ? quote.IsBroad ? "Index fund" : "Fund of shares" : "Fund of bonds";
         }
 

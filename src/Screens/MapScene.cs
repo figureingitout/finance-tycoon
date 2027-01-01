@@ -13,6 +13,10 @@ namespace Tycoon.Screens
         /// <summary>For a white picture: the color to give it.</summary>
         public readonly Ink? Tint;
 
+        /// <summary>What the light of the hour does to it, and for leaves which of the autumn colors they get.</summary>
+        public readonly Coat Coat;
+        public readonly int Hue;
+
         /// <summary>For a map that turns: what it is, and where on the ground its nearest left corner stands.</summary>
         internal readonly SpritePlace Place;
 
@@ -20,8 +24,10 @@ namespace Tycoon.Screens
         {
         }
 
-        internal MapSprite(string name, float x, float y, float width, float height, Ink? tint, SpritePlace place)
+        internal MapSprite(string name, float x, float y, float width, float height, Ink? tint, SpritePlace place, Coat coat = Coat.None, int hue = 0)
         {
+            Coat = tint == null ? coat : Coat.Bright;
+            Hue = hue;
             Place = place;
             Name = name;
             X = x;
@@ -45,6 +51,9 @@ namespace Tycoon.Screens
 
         /// <summary>The trees and lamps along the sidewalk.</summary>
         Front = 3,
+
+        /// <summary>A letter on a roof. It stands upright along the front edge, so its width or its depth is 1 and the other one 0.</summary>
+        Sign = 4,
     }
 
     /// <summary>What a picture of a neighborhood shows, and where it stands. Meters, as the ground lies from the side of its scene.</summary>
@@ -54,10 +63,11 @@ namespace Tycoon.Screens
 
         /// <summary>The block, and the lot in it or 0. The same from every side.</summary>
         public readonly int Block, Lot;
-        public readonly float X, Y, Wide, Deep;
+        public readonly float X, Y, Wide, Deep, Up;
 
-        public SpritePlace(SpriteKind kind, int block, int lot, float x, float y, float wide, float deep)
+        public SpritePlace(SpriteKind kind, int block, int lot, float x, float y, float wide, float deep, float up = 0)
         {
+            Up = up;
             Kind = kind;
             Block = block;
             Lot = lot;
@@ -148,6 +158,38 @@ namespace Tycoon.Screens
         }
     }
 
+    /// <summary>One thing that moves, at one moment: a part of a sheet of pictures, and where it is drawn.</summary>
+    public readonly struct MapMover
+    {
+        /// <summary>The sheet, and which of its pictures, counted from the top left.</summary>
+        public readonly string Sheet;
+        public readonly int Column, Row;
+        public readonly float X, Y, Width, Height;
+
+        public MapMover(string sheet, int column, int row, float x, float y, float width, float height)
+        {
+            Sheet = sheet;
+            Column = column;
+            Row = row;
+            X = x;
+            Y = y;
+            Width = width;
+            Height = height;
+        }
+    }
+
+    /// <summary>Things that move over a map by themselves. Where they are depends only on the time, so nothing has to be kept.</summary>
+    public abstract class MapMovers
+    {
+        /// <summary>How many pictures a sheet has side by side and below each other.</summary>
+        public abstract int Columns { get; }
+        public abstract int Rows { get; }
+
+        /// <summary>Fills in everything that moves, back to front. Always the same number of things.</summary>
+        /// <param name="seconds">Any time. Without movement it is always 0.</param>
+        public abstract void At(double seconds, List<MapMover> into);
+    }
+
     /// <summary>Everything on a map, back to front. The phone and the picture maker draw the same scene.</summary>
     public sealed class MapScene
     {
@@ -235,12 +277,18 @@ namespace Tycoon.Screens
         /// <summary>The point of the drawing for a place as it lies from this side.</summary>
         internal (float X, float Y) OnMap(float x, float y) => (_left + (x + y) * _across, _top + (x - y) * _down);
 
+        /// <summary>The light and the weather over it. Only the colors follow it, so it is not a part of the key.</summary>
+        public Sky Sky = Sky.Plain;
+
         /// <summary>What it shows, for VoiceOver. Lists beside the map hold the details.</summary>
         public string Words = "";
 
         /// <summary>Land behind everything else, or none.</summary>
         public List<MapShape> Shapes { get; } = new List<MapShape>();
         public List<MapSprite> Sprites { get; } = new List<MapSprite>();
+
+        /// <summary>What moves over the pictures, or null.</summary>
+        public MapMovers? Movers;
         public List<MapPin> Pins { get; } = new List<MapPin>();
         public List<MapSpot> Spots { get; } = new List<MapSpot>();
 

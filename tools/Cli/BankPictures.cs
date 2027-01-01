@@ -22,7 +22,7 @@ namespace Tycoon.Cli
             }
             async Task Press(string label, string key = "")
             {
-                AppFrame frame = await app.BuildAsync();
+                AppFrame frame = await app.PageAsync();
                 Page page = frame.Sheet ?? frame.Page;
                 string message = await (key.Length == 0 ? page.AllButtons() : page.Items.First(item => item.Key == key).Buttons).First(button => button.Label == label).Run();
                 if (message.Contains("not", StringComparison.Ordinal)) throw new InvalidOperationException(message);

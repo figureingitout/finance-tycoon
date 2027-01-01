@@ -58,7 +58,7 @@ namespace Tycoon.Cli
             var clock = new GameClock(pack.Settings.Start);
             var news = new List<MacroNews>();
             Track[] tracks = map.Uses.Select(_ => new Track()).ToArray();
-            int places = map.Neighborhoods.Count;
+            int places = map.CityPlaces;
             static double Of(Fix value) => (double)value.Raw / Fix.Scale;
             var lastYear = new double[places * map.Uses.Count];
             var top = new double[map.Cities.Count, map.Uses.Count];

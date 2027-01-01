@@ -34,6 +34,70 @@ namespace Tycoon.Cli
         /// </summary>
         private const int WarmUpDays = 60;
 
+        /// <summary>Four times a second a page is made again while time passes. That is what an open app spends most of its work on.</summary>
+        private static readonly string[] Pages =
+        {
+            "portfolio", "market", "company:peach", "chart:peach", "order:peach:buy", "property", "companies", "news", "profile", "economy", "worth", "journal", "richlist", "banks", "freight", "desk:peach", "coming", "family", "rivals", "choices", "weekly",
+        };
+
+        /// <summary>How long each page takes, and how much memory it leaves behind to clean up.</summary>
+        public static async Task PagesAsync(EraPack pack, GuideBook guide, string save)
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "tycoon-speed-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var timer = Stopwatch.StartNew();
+                Directory.CreateDirectory(Path.Combine(folder, "saves"));
+                File.Copy(save, Path.Combine(folder, "saves", "slot-1.save"));
+                var session = new GameSession(pack, new SaveStore(Path.Combine(folder, "saves")), "speed", () => 1_798_200_000_000, folder);
+                string problem = session.Open(1);
+                Console.WriteLine($"Opened in {timer.Elapsed.TotalSeconds:0.00} s {problem}");
+                for (int i = 0; i < 4; i++)
+                {
+                    session = new GameSession(pack, new SaveStore(Path.Combine(folder, "saves")), "speed", () => 1_798_200_000_000, folder);
+                    timer.Restart();
+                    session.Open(1);
+                    Console.WriteLine($"Opened again in {timer.Elapsed.TotalSeconds:0.00} s");
+                }
+                var app = new AppScreens(session, new DeviceSettings { Tips = false }, guide, new AppTools { NewSeed = () => 1, Version = "speed", SelfTest = () => "" });
+                var layout = new PageLayout(new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) });
+                await app.BuildAsync();
+                foreach (string place in Pages)
+                {
+                    app.HideSheets();
+                    app.Show(place);
+                    double pages = 0, views = 0, passing = 0;
+                    long pageMemory = 0, viewMemory = 0;
+                    const int Times = 60, First = 20;
+                    int count = 0;
+                    for (int i = 0; i < Times + First; i++)
+                    {
+                        timer.Restart();
+                        session.Update(250);
+                        double passed = timer.Elapsed.TotalMilliseconds;
+                        long before = GC.GetAllocatedBytesForCurrentThread();
+                        timer.Restart();
+                        AppFrame frame = await app.BuildAsync();
+                        double made = timer.Elapsed.TotalMilliseconds;
+                        long middle = GC.GetAllocatedBytesForCurrentThread();
+                        timer.Restart();
+                        View screen = layout.Screen(frame);
+                        double laid = timer.Elapsed.TotalMilliseconds;
+                        long after = GC.GetAllocatedBytesForCurrentThread();
+                        if (i < First) continue;
+                        count = screen.All().Count();
+                        (passing, pages, views) = (passing + passed / Times, pages + made / Times, views + laid / Times);
+                        (pageMemory, viewMemory) = (pageMemory + (middle - before) / Times, viewMemory + (after - middle) / Times);
+                    }
+                    Console.WriteLine($"{place,-16} time {passing,6:0.00} ms, page {pages,6:0.00} ms and {pageMemory / 1024,6} KB, views {views,6:0.00} ms and {viewMemory / 1024,5} KB, {count} views");
+                }
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
         public static async Task<int> RunAsync(EraPack pack, GuideBook guide, ulong seed, int years)
         {
             string folder = Path.Combine(Path.GetTempPath(), "tycoon-speed-" + Guid.NewGuid().ToString("N"));

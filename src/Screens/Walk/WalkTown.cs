@@ -93,6 +93,7 @@ namespace Tycoon.Screens
             for (int i = 0; i < _blocks.Length; i++) _blocks[i] = new List<WalkThing>();
             foreach (LotQuote lot in town.Lots)
             {
+                if (!Has(lot)) continue;
                 string picture = CityMap.PictureOf(lot);
                 WalkModel model = models.Get(WalkThing.Bare(picture));
                 _blocks[lot.Block].Add(new WalkThing
@@ -111,6 +112,9 @@ namespace Tycoon.Screens
             }
         }
 
+        /// <summary>True if one can walk there. The beach and the ranch land outside a city are not part of the walk yet.</summary>
+        public static bool Has(LotQuote lot) => !lot.IsShore && !lot.IsRange;
+
         /// <summary>The light between the buildings. It takes a moment the first time.</summary>
         public WalkAir Air => _air ??= new WalkAir(this, _models);
 
@@ -121,7 +125,7 @@ namespace Tycoon.Screens
         public static string KeyOf(TownView town)
         {
             var key = new System.Text.StringBuilder().Append(town.Quote.Index);
-            foreach (LotQuote lot in town.Lots) key.Append('|').Append(CityMap.PictureOf(lot));
+            foreach (LotQuote lot in town.Lots) if (Has(lot)) key.Append('|').Append(CityMap.PictureOf(lot));
             return key.ToString();
         }
 

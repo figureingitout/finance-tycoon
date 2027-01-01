@@ -394,6 +394,7 @@ namespace Tycoon.Sim.Banks
             if (bank.Stage == BankStage.Managed) return No("The Central Bank runs this bank now.", out message);
             bank.Plan = plan;
             bank.HasIdea = false;
+            LeaveStyle(bank);
             if (automatic) bank.Control = PlanControl.Manager;
             else if (bank.Control == PlanControl.Manager) bank.Control = PlanControl.Asks;
             return No(automatic ? "Your managers now adjust the plan every quarter." : "Done. Rates change today, and the books follow month by month.", out message, BankOutcome.Done);
@@ -403,6 +404,7 @@ namespace Tycoon.Sim.Banks
         {
             if (control != PlanControl.Owner && control != PlanControl.Asks && control != PlanControl.Manager) return No("Choose who decides.", out message, BankOutcome.OutOfRange);
             bank.Control = control;
+            if (control == PlanControl.Owner) LeaveStyle(bank);
             if (control != PlanControl.Asks) bank.HasIdea = false;
             string boss = bank.RunByOwner ? "Your staff" : bank.Manager;
             return No(control == PlanControl.Owner ? "From now on only you change the plan." : control == PlanControl.Asks ? boss + " will ask you before anything changes." : boss + (bank.RunByOwner ? " now adjust" : " now adjusts") + " the plan every quarter.", out message, BankOutcome.Done);
@@ -677,6 +679,7 @@ namespace Tycoon.Sim.Banks
             bank.Since = today;
             SetManager(bank, 2);
             bank.Appetite = Fix.Ratio(20 + _rng.NextBelow(60), 100);
+            bank.Style = BankStyle.Own;
             bank.Control = PlanControl.Manager;
             bank.HasIdea = false;
             bank.TalksFrom = today.AddDays(180);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -51,8 +52,8 @@ namespace Tycoon.Sim.World
         /// <summary>What a player's order would do right now. A business may pay with all the cash it has.</summary>
         public SweepPlan EstimateOrder(int listing, PlaceOrder order)
         {
-            Firm? firm = order.Firm == 0 ? null : _firms?.Find(order.Firm);
-            BrokerAccount? account = firm == null ? PlayerBroker : Broker.AccountOf(firm.Actor);
+            Firm? firm = order.Firm <= 0 ? null : _firms?.Find(order.Firm);
+            BrokerAccount? account = firm != null ? Broker.AccountOf(firm.Actor) : order.Firm == FundNumber && FundOf(Player) is OwnFund fund ? Broker.AccountOf(fund.Actor) : PlayerBroker;
             long limit = order.Type == TradeType.Limit ? order.Price : 0;
             if (firm == null && account != null) return Broker.Estimate(account, listing, order.Side, order.Shares, limit);
             bool buys = order.Side == TradeSide.Buy || order.Side == TradeSide.Cover;
@@ -71,13 +72,16 @@ namespace Tycoon.Sim.World
             return (!suspends && Session == MarketSession.Main && (moved >= most || moved <= -most), suspends);
         }
 
+        /// <summary>How far apart the prices are at which others are asked. Very many people trade what is not a single share.</summary>
+        private Fix StepAway(int listing) => Companies.At(listing) != null ? Fix.Ratio(1, 1_000) : LargeOrders.StepOf(_contracts?.At(listing) is Contract contract ? ContractEngine.DailySwing(contract.Settings) : _assetTraders!.DailySwing(listing));
+
         /// <summary>Who else would deal with a player, one step further from the last price.</summary>
-        private void AskOthers(int listing, bool selling, long price, List<HiddenOffer> offers)
+        private void AskOthers(int listing, bool selling, long from, long price, List<HiddenOffer> offers)
         {
             Fix busy = MarketHours.CrowdIn(Session);
-            if (Companies.At(listing) is Company company) _crowd!.Others(company, selling, price, busy, offers);
-            else if (_contracts?.At(listing) is Contract contract) _contractTraders!.Others(contract, busy, offers);
-            else _assetTraders!.Others(listing, busy, offers);
+            if (Companies.At(listing) is Company company) _crowd!.Others(company, selling, from, price, busy, offers);
+            else if (_contracts?.At(listing) is Contract contract) _contractTraders!.Others(contract, from, price, MarketHours.DepthIn(Session), offers);
+            else _assetTraders!.Others(listing, from, price, MarketHours.DepthIn(Session), offers);
         }
 
         /// <summary>Looks at every share after a stretch of trading, or at one after a player's order.</summary>
@@ -137,6 +141,15 @@ namespace Tycoon.Sim.World
                 if (!book.IsHalted || book.HaltedUntil > now || (watched && !_watched.Contains(company.Listing))) continue;
                 Exchange.EndHalt(company.Listing);
                 (over ??= new List<long>()).Add(company.Listing);
+            }
+            if (_assets != null)
+            {
+                // A new fund needs no auction of its own. Its makers know what it is worth from what is inside.
+                foreach (Fund fund in _assets.Made)
+                {
+                    Listing book = Exchange.Listings[fund.Listing];
+                    if (book.IsHalted && book.HaltedUntil <= now && (!watched || _watched.Contains(fund.Listing))) Exchange.EndHalt(fund.Listing);
+                }
             }
             if (over == null || !auction) return;
             HoldAuction(over, Fix.Max(MarketHours.NewsPace, MarketHours.At(Today.IsWeekend, Hour, Minute).Pace), Minute);

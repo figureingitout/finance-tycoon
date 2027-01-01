@@ -506,6 +506,9 @@ namespace Tycoon.Sim.Life
             if (cost > Money.Zero) Charge(person, kind.Name, kind.Id, cost, SalesTaxOn(kind, cost), today, notices);
         }
 
+        /// <summary>A bill for something the player was already told about.</summary>
+        public void ChargeOnce(Person person, string name, Money cost, GameDate today, List<Notice> notices) => Charge(person, name, "", cost, Money.Zero, today, notices);
+
         /// <summary>Pays a bill, or adds it to the overdue list with one late fee. Returns true if it was paid.</summary>
         /// <param name="account">The loan or card it is a payment for, or 0.</param>
         private bool Charge(Person person, string name, string livingKind, Money cost, Money salesTax, GameDate today, List<Notice> notices, int account = 0)

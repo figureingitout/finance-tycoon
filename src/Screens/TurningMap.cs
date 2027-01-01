@@ -35,6 +35,9 @@ namespace Tycoon.Screens
         /// <summary>What only one of the two pictures shows comes and goes within this part of the way.</summary>
         private const float Quick = 0.15f;
 
+        /// <summary>Whatever is weaker than this is left out.</summary>
+        private const float Unseen = 0.004f;
+
         /// <summary>
         /// So close to a side its own pictures lie over the models. They bring what no model has, such as lamps and the shadows of trees, and
         /// at the end of the way they look exactly like the drawing of that side.
@@ -73,7 +76,26 @@ namespace Tycoon.Screens
             public int Picture;
             public float Left, Top, Wide, High;
 
+            /// <summary>Where this picture shows what another one of the same place shows at a spot.</summary>
+            public (float U, float V) Same(Print other, float u, float v) => ((u * other.Wide + other.Left - Left) / Wide, (v * other.High + other.Top - Top) / High);
+
             public (float U, float V) At(float x, float y, float z) => (((x + y) * Diagonal - Left) / Wide, ((x - y) * Diagonal * Sine - z * Cosine - Top) / High);
+        }
+
+        /// <summary>Lights, snow or leaves: the parts of the faces and trees on which this picture shows something.</summary>
+        private sealed class Cover
+        {
+            public Print Print;
+            public Whole Whole;
+            public readonly List<Face> Faces = new List<Face>();
+            public readonly List<Leaf> Leaves = new List<Leaf>();
+        }
+
+        /// <summary>A part of a tree, which always faces the viewer. Its corners are in meters from the middle of the tree.</summary>
+        private struct Leaf
+        {
+            public float Sum, Off, High, X0, Y0, X1, Y1, X2, Y2, X3, Y3;
+            public Spots At;
         }
 
         /// <summary>A whole picture that stands upright: the middle of the ground it belongs to, and where it lies from there, in meters.</summary>
@@ -95,6 +117,10 @@ namespace Tycoon.Screens
             public Tree[] Trees = new Tree[0];
             public Face Shadow, NextShadow, Edge, NextEdge;
             public int EdgePicture = -1, NextEdgePicture = -1;
+
+            /// <summary>Lights, snow and leaves over the pictures, and letters on the roof.</summary>
+            public readonly List<Cover> Coats = new List<Cover>(), NextCoats = new List<Cover>();
+            public readonly List<(Face Face, int Picture)> Signs = new List<(Face, int)>(), NextSigns = new List<(Face, int)>();
         }
 
         private sealed class Block
@@ -119,7 +145,7 @@ namespace Tycoon.Screens
 
         public int From => _from.Turn;
         public int Next => _next.Turn;
-        public List<(string Name, Ink? Tint)> Pictures { get; } = new List<(string, Ink?)>();
+        public List<MapSprite> Pictures { get; } = new List<MapSprite>();
 
         /// <summary>What <see cref="Turn"/> made, back to front. Only the first <see cref="Count"/> are new.</summary>
         public TurnedPiece[] Pieces => _pieces;
@@ -137,6 +163,11 @@ namespace Tycoon.Screens
             foreach (Block block in blocks.Values)
             {
                 foreach (Thing lot in block.Lots.Values) Build(lot, shapes);
+                foreach (Thing lot in block.Lots.Values) Dress(lot, shapes);
+                foreach (Thing? thing in new[] { block.Street, block.NextStreet, block.Front, block.NextFront })
+                {
+                    if (thing != null) Dress(thing, shapes);
+                }
                 block.Ordered = new List<Thing>(block.Lots.Values).ToArray();
                 _blocks.Add(block);
             }
@@ -161,13 +192,27 @@ namespace Tycoon.Screens
                 if (!blocks.TryGetValue(place.Block, out Block? block)) blocks[place.Block] = block = new Block();
                 (float footX, float footY) = scene.OnMap(place.X, place.Y);
                 var print = new Print { Picture = Pictures.Count, Left = (sprite.X - footX) / _scale, Top = (sprite.Y - footY) / _scale, Wide = sprite.Width / _scale, High = sprite.Height / _scale };
-                Pictures.Add((sprite.Name, sprite.Tint));
+                Pictures.Add(sprite);
                 if (place.Kind == SpriteKind.Street || place.Kind == SpriteKind.Front)
                 {
+                    if (sprite.Coat != Coat.None)
+                    {
+                        Thing? under = place.Kind == SpriteKind.Street ? isNext ? block.NextStreet : block.Street : isNext ? block.NextFront : block.Front;
+                        if (under != null) (isNext ? under.NextCoats : under.Coats).Add(new Cover { Print = print, Whole = All(print, place, isNext) });
+                        continue;
+                    }
                     // Roads lie on the right and in front of the blocks from every side, so each side has its own.
                     var thing = new Thing { Kind = place.Kind, LastPlace = place, NextPlace = place };
                     (thing.Last, thing.Next) = isNext ? (thing.Last, print) : (print, thing.Next);
-                    if (shapes.Of(sprite.Name) is SpriteShapes.Model model) Take(thing, model, 0, 0, (x, y) => InFirst(x, y, place, isNext), (x, y) => (x, y), (x, y) => (x, y));
+                    if (shapes.Of(sprite.Name) is SpriteShapes.Model model)
+                    {
+                        // A beach does have a picture for each side.
+                        int turn = scene.Turn;
+                        bool isBeach = place.Wide != place.Deep; // Streets are as wide as they are deep.
+                        (float wide, float deep) = turn % 2 == 0 ? (place.Wide, place.Deep) : (place.Deep, place.Wide);
+                        (float X, float Y) At(float x, float y) => isBeach ? Turned(x, y, wide, deep, turn) : (x, y);
+                        Take(thing, model, 0, 0, (x, y) => { (x, y) = At(x, y); return InFirst(x, y, place, isNext); }, At, At);
+                    }
                     if (place.Kind == SpriteKind.Street) (block.Street, block.NextStreet) = isNext ? (block.Street, thing) : (thing, block.NextStreet);
                     else (block.Front, block.NextFront) = isNext ? (block.Front, thing) : (thing, block.NextFront);
                     if (!isNext) (block.Sum, block.Off) = Middle(place, false);
@@ -175,6 +220,16 @@ namespace Tycoon.Screens
                     continue;
                 }
                 if (!block.Lots.TryGetValue(place.Lot, out Thing? lot)) block.Lots[place.Lot] = lot = new Thing { Kind = SpriteKind.Lot, Starts = Starts + (place.Block * 7 + place.Lot * 5) % 13 / 12f * (Ends - Starts - Fade) };
+                if (place.Kind == SpriteKind.Sign)
+                {
+                    (isNext ? lot.NextSigns : lot.Signs).Add((Upright(print, place, isNext), print.Picture));
+                    continue;
+                }
+                if (place.Kind == SpriteKind.Lot && sprite.Coat != Coat.None)
+                {
+                    (isNext ? lot.NextCoats : lot.Coats).Add(new Cover { Print = print, Whole = All(print, place, isNext) });
+                    continue;
+                }
                 if (place.Kind == SpriteKind.Edge)
                 {
                     Face edge = Level(print, print.Left, print.Left + print.Wide, place, isNext);
@@ -233,6 +288,27 @@ namespace Tycoon.Screens
             float to = (right - print.Left) / print.Wide;
             var spots = new Spots { U1 = to, U2 = to, V2 = 1, V3 = 1, U0 = (left - print.Left) / print.Wide, U3 = (left - print.Left) / print.Wide };
             (face.Last, face.Next) = (spots, spots);
+            return face;
+        }
+
+        /// <summary>A letter that stands on the edge of a roof. Its picture shows it slanted, as that edge runs from this side.</summary>
+        private Face Upright(Print print, SpritePlace place, bool isNext)
+        {
+            var face = new Face();
+            float foot = print.Top + place.Up * Cosine;
+            void Put(float across, float down, out float sum, out float off, out float high)
+            {
+                // Along the left edge the ground comes nearer to the right, along the right one it goes away.
+                float along = across / Diagonal, slope = place.Wide > 0 ? 1 : -1;
+                high = place.Up + (slope * across * Sine - down) / Cosine;
+                (float x, float y) = InFirst(place.Wide * along, place.Deep * along, place, isNext);
+                (sum, off) = (x + y, x - y);
+            }
+            Put(print.Left, foot, out face.Sum0, out face.Off0, out face.High0);
+            Put(print.Left + print.Wide, foot, out face.Sum1, out face.Off1, out face.High1);
+            Put(print.Left + print.Wide, foot + print.High, out face.Sum2, out face.Off2, out face.High2);
+            Put(print.Left, foot + print.High, out face.Sum3, out face.Off3, out face.High3);
+            face.Last = face.Next = new Spots { U1 = 1, U2 = 1, V2 = 1, V3 = 1 };
             return face;
         }
 
@@ -320,6 +396,96 @@ namespace Tycoon.Screens
             }
         }
 
+        /// <summary>Finds the parts of the faces and trees that lights, snow and leaves lie on. Their pictures are smaller than the one below them, so what sticks out is cut off.</summary>
+        private void Dress(Thing thing, SpriteShapes shapes)
+        {
+            foreach (Cover coat in thing.Coats) Dress(thing, coat, false, shapes);
+            foreach (Cover coat in thing.NextCoats) Dress(thing, coat, true, shapes);
+        }
+
+        /// <summary>A corner while a face is cut: its place, as three numbers, and where it lies in the picture.</summary>
+        private struct Spot
+        {
+            public float X, Y, Z, U, V;
+        }
+
+        private readonly List<Spot> _cut = new List<Spot>(), _rest = new List<Spot>();
+
+        private void Dress(Thing thing, Cover coat, bool isNext, SpriteShapes shapes)
+        {
+            Print print = isNext ? thing.Next : thing.Last;
+            string name = Pictures[coat.Print.Picture].Name;
+            Spot At(float x, float y, float z, float u, float v)
+            {
+                (u, v) = coat.Print.Same(print, u, v);
+                return new Spot { X = x, Y = y, Z = z, U = u, V = v };
+            }
+            foreach (byte top in thing.Tops.Length == 0 ? Array.Empty<byte>() : thing.Orders[isNext ? 1 : 0])
+            {
+                foreach (Face face in thing.Tops[top])
+                {
+                    if (!(isNext ? face.OnNext : face.OnLast)) continue;
+                    Spots at = isNext ? face.Next : face.Last;
+                    if (!Cut(name, shapes, At(face.Sum0, face.Off0, face.High0, at.U0, at.V0), At(face.Sum1, face.Off1, face.High1, at.U1, at.V1), At(face.Sum2, face.Off2, face.High2, at.U2, at.V2), At(face.Sum3, face.Off3, face.High3, at.U3, at.V3))) continue;
+                    for (int i = 1; i + 1 < _cut.Count; i += 2)
+                    {
+                        Spot a = _cut[0], b = _cut[i], c = _cut[i + 1], d = _cut[Math.Min(i + 2, _cut.Count - 1)];
+                        coat.Faces.Add(new Face { Sum0 = a.X, Off0 = a.Y, High0 = a.Z, Sum1 = b.X, Off1 = b.Y, High1 = b.Z, Sum2 = c.X, Off2 = c.Y, High2 = c.Z, Sum3 = d.X, Off3 = d.Y, High3 = d.Z, Last = Of(a, b, c, d) });
+                    }
+                }
+            }
+            foreach (Tree tree in thing.Trees)
+            {
+                if (!(isNext ? tree.OnNext : tree.OnLast)) continue;
+                float half = tree.Radius * Corner, all = tree.Radius;
+                Slice(tree, -all, half, -half, all);
+                Slice(tree, -half, all, half, all);
+                Slice(tree, half, all, all, half);
+            }
+
+            void Slice(Tree tree, float top, float wide, float bottom, float low)
+            {
+                (float u, float v) = isNext ? (tree.NextU, tree.NextV) : (tree.LastU, tree.LastV);
+                Spot On(float x, float y) => At(x, y, 0, u + x / print.Wide, v + y / print.High);
+                if (!Cut(name, shapes, On(-wide, top), On(wide, top), On(low, bottom), On(-low, bottom))) return;
+                for (int i = 1; i + 1 < _cut.Count; i += 2)
+                {
+                    Spot a = _cut[0], b = _cut[i], c = _cut[i + 1], d = _cut[Math.Min(i + 2, _cut.Count - 1)];
+                    coat.Leaves.Add(new Leaf { Sum = tree.Sum, Off = tree.Off, High = tree.High, X0 = a.X, Y0 = a.Y, X1 = b.X, Y1 = b.Y, X2 = c.X, Y2 = c.Y, X3 = d.X, Y3 = d.Y, At = Of(a, b, c, d) });
+                }
+            }
+        }
+
+        private static Spots Of(Spot a, Spot b, Spot c, Spot d) => new Spots { U0 = a.U, V0 = a.V, U1 = b.U, V1 = b.V, U2 = c.U, V2 = c.V, U3 = d.U, V3 = d.V };
+
+        /// <summary>Leaves the part in <see cref="_cut"/> that lies inside the picture. False if the picture shows nothing there.</summary>
+        private bool Cut(string name, SpriteShapes shapes, Spot a, Spot b, Spot c, Spot d)
+        {
+            if (!shapes.Shows(name, Math.Min(Math.Min(a.U, b.U), Math.Min(c.U, d.U)), Math.Min(Math.Min(a.V, b.V), Math.Min(c.V, d.V)), Math.Max(Math.Max(a.U, b.U), Math.Max(c.U, d.U)), Math.Max(Math.Max(a.V, b.V), Math.Max(c.V, d.V)))) return false;
+            _cut.Clear();
+            _cut.Add(a);
+            _cut.Add(b);
+            _cut.Add(c);
+            _cut.Add(d);
+            for (int side = 0; side < 4; side++)
+            {
+                float Inside(in Spot at) => side == 0 ? at.U : side == 1 ? 1 - at.U : side == 2 ? at.V : 1 - at.V;
+                _rest.Clear();
+                for (int i = 0; i < _cut.Count; i++)
+                {
+                    Spot one = _cut[i], two = _cut[(i + 1) % _cut.Count];
+                    float from = Inside(one), to = Inside(two);
+                    if (from >= 0) _rest.Add(one);
+                    if (from >= 0 == to >= 0) continue;
+                    float part = from / (from - to);
+                    _rest.Add(new Spot { X = one.X + (two.X - one.X) * part, Y = one.Y + (two.Y - one.Y) * part, Z = one.Z + (two.Z - one.Z) * part, U = one.U + (two.U - one.U) * part, V = one.V + (two.V - one.V) * part });
+                }
+                _cut.Clear();
+                _cut.AddRange(_rest);
+            }
+            return _cut.Count > 2;
+        }
+
         // ---- One moment -------------------------------------------------------------------------------------
 
         /// <summary>From where the ground is seen at one moment, and what the screen shows of it.</summary>
@@ -369,8 +535,14 @@ namespace Tycoon.Screens
             float settled = 1 - Soft(part / Settles), next = 1 - Soft((1 - part) / Settles);
             foreach (Block block in _blocks)
             {
-                if (block.Street != null) Put(block.Street.LastWhole, view, settled);
-                if (block.NextStreet != null) Put(block.NextStreet.NextWhole, view, next);
+                // Snow and lamps on the road.
+                if (block.Street != null) DrawCoats(block.Street.Coats, view, 1 - view.Takes);
+                if (block.NextStreet != null) DrawCoats(block.NextStreet.NextCoats, view, view.Takes);
+            }
+            foreach (Block block in _blocks)
+            {
+                if (block.Street != null) PutAll(block.Street.LastWhole, block.Street.Coats, view, settled);
+                if (block.NextStreet != null) PutAll(block.NextStreet.NextWhole, block.NextStreet.NextCoats, view, next);
             }
             foreach (Block block in _blocks)
             {
@@ -386,15 +558,21 @@ namespace Tycoon.Screens
                     if (lot.NextEdgePicture >= 0) Put(lot.NextEdge, lot.NextEdge.Next, lot.NextEdgePicture, view, view.Takes);
                     if (lot.Tops.Length == 0) continue;
                     Draw(lot, view);
-                    Put(lot.LastWhole, view, settled);
-                    Put(lot.NextWhole, view, next);
+                    DrawCoats(lot.Coats, view, 1 - view.Takes);
+                    DrawCoats(lot.NextCoats, view, view.Takes);
+                    foreach ((Face face, int picture) in lot.Signs) Put(face, face.Last, picture, view, 1 - view.Takes);
+                    foreach ((Face face, int picture) in lot.NextSigns) Put(face, face.Next, picture, view, view.Takes);
+                    PutAll(lot.LastWhole, lot.Coats, view, settled);
+                    PutAll(lot.NextWhole, lot.NextCoats, view, next);
+                    foreach ((Face face, int picture) in lot.Signs) Put(face, face.Last, picture, view, settled);
+                    foreach ((Face face, int picture) in lot.NextSigns) Put(face, face.Next, picture, view, next);
                     if (lot.EdgePicture >= 0) Put(lot.Edge, lot.Edge.Last, lot.EdgePicture, view, settled);
                     if (lot.NextEdgePicture >= 0) Put(lot.NextEdge, lot.NextEdge.Next, lot.NextEdgePicture, view, next);
                 }
                 view.Takes = all;
                 DrawFront(block, view, true);
-                if (block.Front != null) Put(block.Front.LastWhole, view, settled);
-                if (block.NextFront != null) Put(block.NextFront.NextWhole, view, next);
+                if (block.Front != null) PutAll(block.Front.LastWhole, block.Front.Coats, view, settled);
+                if (block.NextFront != null) PutAll(block.NextFront.NextWhole, block.NextFront.NextCoats, view, next);
             }
         }
 
@@ -420,12 +598,36 @@ namespace Tycoon.Screens
 
         private void DrawFront(Block block, Look view, bool inFront)
         {
-            if (block.Front != null)
+            DrawRow(block.Front, block, view, inFront, false, 1 - view.Takes);
+            DrawRow(block.NextFront, block, view, inFront, true, view.Takes);
+        }
+
+        /// <summary>The trees along a sidewalk that stand in front of the block now, or those behind it.</summary>
+        private void DrawRow(Thing? row, Block block, Look view, bool inFront, bool isNext, float strength)
+        {
+            if (row == null || strength <= Unseen) return;
+            Print print = isNext ? row.Next : row.Last;
+            foreach (Tree tree in row.Trees)
             {
-                foreach (Tree tree in block.Front.Trees) if (view.Near(tree.Sum, tree.Off) > block.Order == inFront) Put(tree, tree.LastU, tree.LastV, block.Front.Last, view, 1 - view.Takes);
+                if (view.Near(tree.Sum, tree.Off) > block.Order == inFront) Put(tree, isNext ? tree.NextU : tree.LastU, isNext ? tree.NextV : tree.LastV, print, view, strength);
             }
-            if (block.NextFront == null) return;
-            foreach (Tree tree in block.NextFront.Trees) if (view.Near(tree.Sum, tree.Off) > block.Order == inFront) Put(tree, tree.NextU, tree.NextV, block.NextFront.Next, view, view.Takes);
+            foreach (Cover coat in isNext ? row.NextCoats : row.Coats)
+            {
+                foreach (Leaf leaf in coat.Leaves)
+                {
+                    if (view.Near(leaf.Sum, leaf.Off) > block.Order == inFront) Put(leaf, coat.Print.Picture, view, strength);
+                }
+            }
+        }
+
+        private void DrawCoats(List<Cover> coats, Look view, float strength)
+        {
+            if (strength <= Unseen) return;
+            foreach (Cover coat in coats)
+            {
+                foreach (Face face in coat.Faces) Put(face, face.Last, coat.Print.Picture, view, strength);
+                foreach (Leaf leaf in coat.Leaves) Put(leaf, coat.Print.Picture, view, strength);
+            }
         }
 
         private void Draw(Thing thing, Look view)
@@ -473,7 +675,7 @@ namespace Tycoon.Screens
         /// <summary>False if it cannot be seen now.</summary>
         private bool Put(in Face face, in Spots at, int picture, Look view, float strength)
         {
-            if (strength <= 0.004f) return true;
+            if (strength <= Unseen) return true;
             var piece = new TurnedPiece { U0 = at.U0, V0 = at.V0, U1 = at.U1, V1 = at.V1, U2 = at.U2, V2 = at.V2, U3 = at.U3, V3 = at.V3, Picture = picture, Strength = strength };
             view.Put(face.Sum0, face.Off0, face.High0, out piece.X0, out piece.Y0);
             view.Put(face.Sum1, face.Off1, face.High1, out piece.X1, out piece.Y1);
@@ -483,9 +685,17 @@ namespace Tycoon.Screens
             return Add(piece, view);
         }
 
+        /// <summary>A whole picture with its lights, snow and leaves.</summary>
+        private void PutAll(in Whole whole, List<Cover> coats, Look view, float strength)
+        {
+            if (strength <= Unseen) return;
+            Put(whole, view, strength);
+            foreach (Cover coat in coats) Put(coat.Whole, view, strength);
+        }
+
         private void Put(in Whole whole, Look view, float strength)
         {
-            if (strength <= 0.004f) return;
+            if (strength <= Unseen) return;
             view.Put(whole.Sum, whole.Off, 0, out float x, out float y);
             float left = x + whole.Left * _scale, top = y + whole.Top * _scale, right = left + whole.Wide * _scale, bottom = top + whole.High * _scale;
             Add(new TurnedPiece { X0 = left, Y0 = top, X1 = right, Y1 = top, X2 = right, Y2 = bottom, X3 = left, Y3 = bottom, U1 = 1, U2 = 1, V2 = 1, V3 = 1, Picture = whole.Picture, Strength = strength }, view);
@@ -493,7 +703,7 @@ namespace Tycoon.Screens
 
         private void Put(in Tree tree, float u, float v, Print print, Look view, float strength)
         {
-            if (strength <= 0.004f) return;
+            if (strength <= Unseen) return;
             view.Put(tree.Sum, tree.Off, tree.High, out float x, out float y);
             float half = tree.Radius * Corner, all = tree.Radius;
             Slice(-all, half, -half, all);
@@ -506,6 +716,17 @@ namespace Tycoon.Screens
                 X0 = x - a * _scale, Y0 = y + top * _scale, X1 = x + a * _scale, Y1 = y + top * _scale, X2 = x + b * _scale, Y2 = y + bottom * _scale, X3 = x - b * _scale, Y3 = y + bottom * _scale,
                 U0 = u - a / print.Wide, V0 = v + top / print.High, U1 = u + a / print.Wide, V1 = v + top / print.High, U2 = u + b / print.Wide, V2 = v + bottom / print.High, U3 = u - b / print.Wide, V3 = v + bottom / print.High,
                 Picture = print.Picture, Strength = strength,
+            }, view);
+        }
+
+        private void Put(in Leaf leaf, int picture, Look view, float strength)
+        {
+            view.Put(leaf.Sum, leaf.Off, leaf.High, out float x, out float y);
+            Spots at = leaf.At;
+            Add(new TurnedPiece
+            {
+                X0 = x + leaf.X0 * _scale, Y0 = y + leaf.Y0 * _scale, X1 = x + leaf.X1 * _scale, Y1 = y + leaf.Y1 * _scale, X2 = x + leaf.X2 * _scale, Y2 = y + leaf.Y2 * _scale, X3 = x + leaf.X3 * _scale, Y3 = y + leaf.Y3 * _scale,
+                U0 = at.U0, V0 = at.V0, U1 = at.U1, V1 = at.V1, U2 = at.U2, V2 = at.V2, U3 = at.U3, V3 = at.V3, Picture = picture, Strength = strength,
             }, view);
         }
 

@@ -52,7 +52,7 @@ public class WalkTests
     [Fact]
     public void Every_picture_of_the_map_has_a_model()
     {
-        IEnumerable<string> pictures = Directory.GetFiles(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city"), "*.png").Select(file => Path.GetFileNameWithoutExtension(file)!).Where(name => !name.StartsWith("edge"));
+        IEnumerable<string> pictures = Directory.GetFiles(Path.Combine(Repository(), "app/Unity/Assets/Resources/Art/city"), "*.png").Select(file => Path.GetFileNameWithoutExtension(file)!).Where(name => !name.StartsWith("edge") && !name.StartsWith("beach") && !name.StartsWith("palm"));
         Assert.DoesNotContain(pictures, name => !Models.Has(name));
         foreach (string name in Models.Names)
         {

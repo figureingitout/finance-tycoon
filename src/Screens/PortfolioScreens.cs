@@ -39,7 +39,7 @@ namespace Tycoon.Screens
             Money change = worth.Now - worth.MonthStart;
             page.Add("worth", new HeroItem
             {
-                Label = "Net worth", Value = Words.Money(worth.Now), Change = change == Money.Zero ? "No change this month" : Words.Money(Words.Size(change)) + " this month",
+                Label = "Net worth", Value = Words.Money(worth.Now), Amount = worth.Now, Change = change == Money.Zero ? "No change this month" : Words.Money(Words.Size(change)) + " this month",
                 ChangeTone = Words.ToneOf(change), Picture = await EstateScreens.HomePictureAsync(_kit), Line = worth.Days.Count + 1 < FewestPoints ? null : ChartScreens.Worth(worth.Days, worth.Now), LineWords = "Line of your net worth over the past year",
                 Tap = _kit.Go("Details", "Open net worth", "worth"),
             });
@@ -49,6 +49,9 @@ namespace Tycoon.Screens
             if (target != null) page.Add("goal", target);
 
             AddAlerts(page, life, mine);
+            await YearScreens.AddCardAsync(page, _kit);
+            await ChoiceScreens.AddCardAsync(page, _kit);
+            await RivalScreens.AddCardAsync(page, _kit);
             List<FirmQuote> firms = (await _kit.Game.GetFirmsAsync()).Mine;
             List<BankQuote> banks = (await _kit.Game.GetBanksAsync()).Mine;
             foreach (FirmQuote firm in firms)
@@ -63,8 +66,10 @@ namespace Tycoon.Screens
                 var card = page.Add("bank trouble " + bank.Number, new CardItem { Kind = CardKind.Alert, Title = bank.IsRun ? "People take their money out of " + bank.Name : bank.Stage == BankStage.Managed ? "The Central Bank runs " + bank.Name : bank.Name + " has too little capital or cash", Detail = "Its capital is " + Words.Percent(bank.Ratio) + ", and " + Words.Percent(bank.Needed) + " is needed." });
                 card.Actions.Add(_kit.Go("Look at it", "Open " + bank.Name, "bank:" + bank.Number, ButtonStyle.Main));
             }
+            // One thing at a time: the account comes when no other first step is waiting.
             await AddStepAsync(page, life, mine);
-            if (!mine.HasAccount) await OrderScreens.AddAccountAsync(page, _kit, false);
+            if (!mine.HasAccount && !page.Items.Exists(item => item.Key == "step")) await OrderScreens.AddAccountAsync(page, _kit, false);
+            await WeeklyScreens.AddRowAsync(page, _kit, !mine.HasAccount || page.Items.Exists(item => item.Key == "step"));
 
             IReadOnlyList<ComingUpView> coming = await _kit.Game.GetComingUpAsync();
             if (coming.Count > 0)
@@ -79,6 +84,18 @@ namespace Tycoon.Screens
             // What belongs to another business or to a trust is not in the net worth of the player.
             AddOwn(page, "Your businesses", "companies", firms.FindAll(firm => firm.Holder.Length == 0), firm => FirmScreens.AddOwnRow(page, _kit, firm));
             AddOwn(page, "Your banks", "banks", banks, bank => BankScreens.AddQuote(page, _kit, bank));
+            OwnFundView fund = await _kit.Game.GetOwnFundAsync();
+            if (fund.Exists)
+            {
+                page.Heading("Your hedge fund", _kit.Go("Open", "Open your hedge fund", "myfund"));
+                page.Add("own fund", new RowItem { Icon = "hedgefund", Title = fund.Name, Detail = InvestorScreens.Summary(fund), Value = Words.Money(fund.Mine), Note = "Your part", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open " + fund.Name, "myfund") });
+            }
+            ManagerView house = await _kit.Game.GetManagerAsync();
+            if (house.Exists)
+            {
+                page.Heading("Your asset manager", _kit.Go("Open", "Open your asset manager", "assetmanager"));
+                page.Add("own manager", new RowItem { Icon = "etf", Title = house.Name, Detail = ManagerScreens.Summary(house), Value = Words.Money(house.Price + house.Till), Note = "The business", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open " + house.Name, "assetmanager") });
+            }
             if (mine.HasAccount) AddShares(page, mine);
 
             page.Heading("More");
@@ -210,7 +227,7 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Property", life.Property), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Your hedge fund", life.HedgeFund), ("Your asset manager", life.AssetManager), ("Property", life.Property), ("Boats, cars and art", life.Things), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
         }
@@ -348,6 +365,9 @@ namespace Tycoon.Screens
             if (life.Property > Money.Zero) page.Row("property", "Property", life.Debts.Exists(debt => debt.Name.StartsWith("Mortgage", StringComparison.Ordinal)) ? "Before mortgages, which are listed below" : "", Words.Money(life.Property), _kit.Go("Open", "See your property", "lots"));
             if (life.Businesses > Money.Zero) page.Row("businesses", "Your businesses", "", Words.Money(life.Businesses), _kit.Go("Open", "See your businesses", "companies"));
             if (life.Banks > Money.Zero) page.Row("banks", "Your banks", "", Words.Money(life.Banks), _kit.Go("Open", "See your banks", "banks"));
+            if (life.HedgeFund > Money.Zero) page.Row("hedgefund", "Your part of your hedge fund", "", Words.Money(life.HedgeFund), _kit.Go("Open", "Open your hedge fund", "myfund"));
+            if (life.AssetManager > Money.Zero) page.Row("manager", "Your asset manager", "", Words.Money(life.AssetManager), _kit.Go("Open", "Open your asset manager", "assetmanager"));
+            if (life.Things > Money.Zero) page.Row("things", "Boats, cars and art", "", Words.Money(life.Things), _kit.Go("Open", "See your boats, cars and art", "things"));
             if (life.Goods > Money.Zero) page.Row("goods", "Goods in store and on the way", "", Words.Money(life.Goods), _kit.Go("Open", "Open freight and storage", "freight"));
             if (life.TaxSavings > Money.Zero) page.Row("tax", "Set aside for tax", "", Words.Money(life.TaxSavings), _kit.Go("Open", "Open taxes", "taxes"));
             if (life.Retirement > Money.Zero) page.Row("retirement", "Retirement savings", "", Words.Money(life.Retirement), _kit.Go("Open", "Open savings and debts", "debts"));
@@ -409,7 +429,12 @@ namespace Tycoon.Screens
                 await OrderScreens.AddAccountAsync(page, _kit, false);
                 return;
             }
-            page.Add("both", new FiguresItem().Add("Bank account", Words.Money(mine.BankCash)).Add("Free in brokerage", Words.Money(mine.FreeCash)));
+            var both = page.Add("both", new FiguresItem().Add("Bank account", Words.Money(mine.BankCash)).Add("Free in brokerage", Words.Money(mine.FreeCash)));
+            if (mine.Loan > Money.Zero)
+            {
+                both.Add("Owed to your broker", Words.Money(mine.Loan));
+                page.Add("owed", new TextItem { Text = "Money you move to your brokerage account pays this loan back first. Only what is left can be moved out again." });
+            }
             page.Add("amount", new FieldItem { Label = "Amount in dollars", Value = _amount, Hint = "0", Numeric = true, MostLetters = 18, Typed = text => _amount = text });
             var chips = page.Add("amounts", new ChipsItem());
             foreach ((string label, string spoken, Money amount) in new[]
@@ -474,6 +499,14 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.World) return company.Length > 0 ? "event:" + company : "world";
             if (topic == NoticeTopic.Goal) return "goal";
             if (topic == NoticeTopic.Achievement) return "achievements";
+            if (topic == NoticeTopic.Year) return "years";
+            if (topic == NoticeTopic.Rival) return company.Length > 0 ? "rival:" + company : "rivals";
+            if (topic == NoticeTopic.Choice) return company.Length > 0 ? "choice:" + company : "choices";
+            if (topic == NoticeTopic.Weekly) return "weekly";
+            if (topic == NoticeTopic.Things) return "things";
+            if (topic == NoticeTopic.Fund) return "myfund";
+            if (topic == NoticeTopic.Etfs) return company.Length > 0 ? "etf:" + company : "assetmanager";
+            if (topic == NoticeTopic.Casino) return "casinos";
             if (topic == NoticeTopic.PriceAlert) return AlertScreens.PlaceOf(company);
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -499,8 +532,15 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Abroad || topic == NoticeTopic.Rich) return "economy";
             if (topic == NoticeTopic.World) return "world";
             if (topic == NoticeTopic.Goal) return "goal";
-            if (topic == NoticeTopic.Achievement) return "medal";
+            if (topic == NoticeTopic.Achievement || topic == NoticeTopic.Year) return "medal";
             if (topic == NoticeTopic.PriceAlert) return "bell";
+            if (topic == NoticeTopic.Rival) return "rivals";
+            if (topic == NoticeTopic.Choice) return "choice";
+            if (topic == NoticeTopic.Weekly) return "weekly";
+            if (topic == NoticeTopic.Things) return "things";
+            if (topic == NoticeTopic.Fund) return "hedgefund";
+            if (topic == NoticeTopic.Etfs) return "etf";
+            if (topic == NoticeTopic.Casino) return "casino";
             if (topic == NoticeTopic.Travel) return "freight";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank || topic == NoticeTopic.Offices) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";

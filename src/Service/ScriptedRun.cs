@@ -84,6 +84,16 @@ namespace Tycoon.Service
                         if (cheapest != null) world.Submit(world.CentralBank, ++bankNumber, new TransferMoney(world.MoneyIssuer, world.PlayerCash, world.Banks.WantedFor(cheapest) * Fix.Ratio(3, 2)));
                         world.Submit(world.Player, ++playerNumber, mine != null ? BankAction(world, mine, choices) : cheapest != null ? new ApplyToBuyBank(cheapest.Number, world.Banks.WantedFor(cheapest)) : (Command)new WithdrawBankApplication());
                         break;
+                    case 24:
+                        if (world.HasInvestors) world.Submit(world.Player, ++playerNumber, FundAction(world, choices));
+                        break;
+                    case 23:
+                        if (world.HasThings) world.Submit(world.Player, ++playerNumber, ThingAction(world, choices));
+                        break;
+                    case 25:
+                        if (!world.HasCasinos) break;
+                        for (int i = 0; i < 12; i++) world.Submit(world.Player, ++playerNumber, CasinoAction(world, choices));
+                        break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
                         break;
@@ -125,6 +135,71 @@ namespace Tycoon.Service
             }
         }
 
+        private static Command FundAction(GameWorld world, Rng choices)
+        {
+            switch (choices.NextBelow(8))
+            {
+                case 0: return new StartFund("Silver Lantern", Money.FromUnits(250_000 + choices.NextBelow(5_000_000)));
+                case 1: return new MoveFundMoney(Money.FromUnits(choices.NextBelow(400_000)), true);
+                case 2: return new MoveFundMoney(Money.FromUnits(choices.NextBelow(400_000)), false);
+                case 3: return new SetFundClients(choices.NextBelow(4) != 0);
+                case 4: return choices.NextBelow(10) == 0 ? new CloseFund() : (Command)new SetFundClients(true);
+                default:
+                    int listing = (int)choices.NextBelow(8);
+                    return new PlaceOrder(world.IdOf(listing), (TradeSide)(1 + choices.NextBelow(4)), TradeType.Market, 1 + choices.NextBelow(400), 0, false, GameWorld.FundNumber);
+            }
+        }
+
+        private static Command ThingAction(GameWorld world, Rng choices)
+        {
+            int number = world.Things.Count == 0 ? 0 : world.Things[(int)choices.NextBelow(world.Things.Count)].Number;
+            switch (choices.NextBelow(6))
+            {
+                case 0: return new SellThing(number);
+                case 1: return new RestOnBoard(number);
+                case 2: return new ThrowParty(number);
+                case 3: return new GiveThing(number);
+                default: return new BuyThing(Pick(world.Settings.Things!.Kinds, choices).Id);
+            }
+        }
+
+        /// <summary>An evening at a casino, chosen without looking at the cards.</summary>
+        private static Command CasinoAction(GameWorld world, Rng choices)
+        {
+            CasinoGuest? guest = world.GuestOf(world.Player);
+            if (guest == null || !guest.IsThere)
+            {
+                Firm? own = null;
+                if (world.HasFirms) foreach (Firm firm in world.Firms.Firms) if (firm.Owner == world.Player && firm.Kind.IsCasino) own = firm;
+                if (own != null && choices.NextBelow(4) == 0) return new SetTableLimits(own.Number, (TableLimits)choices.NextBelow(5));
+                return own != null && choices.NextBelow(2) == 0 ? new VisitCasino("", own.Number) : new VisitCasino(Pick(world.Settings.Casinos!.Places, choices).Id);
+            }
+            if (guest.Poker is PokerTable poker && guest.IsPlaying)
+            {
+                // Mostly what does the least, and a raise now and then.
+                long least = poker.RaiseOf(0).Least;
+                switch (choices.NextBelow(6))
+                {
+                    case 0: return new PlayHoldem(PokerMove.Fold);
+                    case 1: return new PlayHoldem(PokerMove.Raise, Money.FromUnits(least));
+                    default: return new PlayHoldem(PokerMove.Call);
+                }
+            }
+            if (guest.IsPlaying) return new PlayBlackjack((BlackjackMove)(1 + choices.NextBelow(4)));
+            Money stake = world.BetsFor(guest).Lowest;
+            switch (choices.NextBelow(10))
+            {
+                case 0: return new LeaveCasino();
+                case 8:
+                case 9: return new DealHoldem(stake);
+                case 1:
+                case 2: return new SpinRoulette(new RouletteBet((RouletteSpot)(2 + choices.NextBelow(6)), 0, stake), new RouletteBet(RouletteSpot.Number, (int)choices.NextBelow(38), stake));
+                case 3:
+                case 4: return new PullSlots(stake);
+                default: return new DealBlackjack(stake);
+            }
+        }
+
         private static Command MarketAction(GameWorld world, Rng choices)
         {
             switch (choices.NextBelow(12))
@@ -134,6 +209,7 @@ namespace Tycoon.Service
                 case 2: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(300_000)), false);
                 case 3:
                 case 4: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(1_000_000)), true);
+                case 5 when world.HasContracts: return new RollFuture(choices.NextBelow(2) == 0 ? "copper_ore_future_1" : "base_rate_future_2", (RollChoice)choices.NextBelow(3));
                 default:
                     // Few companies, so that positions are closed as well as opened.
                     int listing = (int)choices.NextBelow(11);
@@ -222,8 +298,9 @@ namespace Tycoon.Service
         {
             int number = bank.Number;
             if (bank.HasIdea && choices.NextBelow(4) == 0) return new AnswerBankIdea(number, choices.NextBelow(3) > 0);
-            switch (choices.NextBelow(16))
+            switch (choices.NextBelow(17))
             {
+                case 16: return new SetBankStyle(number, (BankStyle)(1 + (int)choices.NextBelow(3)));
                 case 3: return new SetBankControl(number, (PlanControl)(1 + (int)choices.NextBelow(3)));
                 case 0:
                 case 1:
@@ -255,7 +332,7 @@ namespace Tycoon.Service
         {
             Company company = world.Companies.Companies[world.Companies.Companies.Count - 1 - (int)choices.NextBelow(10)];
             string id = company.Settings.Id;
-            switch (choices.NextBelow(8))
+            switch (choices.NextBelow(9))
             {
                 case 0:
                 case 1:
@@ -267,6 +344,7 @@ namespace Tycoon.Service
                 case 4: return new MakeOffer(id, Exchange.RoundPrice(world.Exchange.Listings[company.Listing].Last * (100 + choices.NextBelow(40)) / 100), Fix.Ratio(51 + choices.NextBelow(50), 100));
                 case 5: return new WithdrawOffer(id);
                 case 6: return new IssueShares(id, Fix.Ratio(1 + choices.NextBelow(20), 100));
+                case 7: return new SplitShares(id, GameWorld.SplitParts[(int)choices.NextBelow(GameWorld.SplitParts.Count)], choices.NextBelow(2) == 0);
                 default: return new SetCompanyPlan(id, company.NextPlan, choices.NextBelow(2) == 0);
             }
         }

@@ -24,8 +24,18 @@ namespace Tycoon.Sim.Actors
         /// <summary>Stretches of trading between the opening bell and the closing bell.</summary>
         private const int MainStretches = GameClock.MarketCloseHour - GameClock.MarketOpenHour;
         private const int Steps = 6;
-        /// <summary>The part of all shares that changes hands for each percent that one large order moves the price.</summary>
-        private static readonly Fix PartPerStep = Fix.Ratio(16, 10_000);
+        /// <summary>How many normal days of trade change hands for each percent that one large order moves the price of an ordinary share.</summary>
+        private static readonly Fix DaysPerPercent = Fix.One;
+
+        /// <summary>
+        /// Far from what a company is worth few of its owners are left who trade, however many shares usually do. Then this part of
+        /// all shares changes hands for each percent. It is why somebody who wants a tenth of a company pays far more. Large
+        /// companies have many more owners who follow them: twice as many at ten times the first size, three times at a hundred.
+        /// </summary>
+        private static readonly Fix PartPerPercent = Fix.Ratio(16, 10_000);
+        private static readonly Fix Noticed = Fix.Ratio(1, 1_000), WayBack = Fix.Ratio(3, 4);
+        private static readonly Money FirstSize = Money.FromUnits(1_000_000_000);
+        private static readonly Fix TenTimes = FixMath.Ln(Fix.FromInt(10));
         private static readonly Fix FarFromValue = Fix.Ratio(5, 100);
 
         /// <summary>How much of a push others take for a sign that somebody knows more.</summary>
@@ -58,7 +68,12 @@ namespace Tycoon.Sim.Actors
 
         private static readonly Fix MostForFunds = Fix.Ratio(45, 100);
         private static readonly Fix DailyTurnover = Fix.Ratio(55, 10_000);
-        private static readonly Fix Eagerness = Fix.FromInt(3);
+
+        /// <summary>
+        /// How much more of a share the value funds want for each percent that it is too cheap. With less of it a price that ran
+        /// too far takes days to come back, and buying every such fall pays better than everything else.
+        /// </summary>
+        private static readonly Fix Eagerness = Fix.FromInt(5);
         private static readonly Fix OpinionSwing = Fix.Ratio(3, 1000);
         private static readonly Fix OpinionStays = Fix.Ratio(97, 100);
         private static readonly Fix WantedMargin = Fix.Ratio(4, 1000);
@@ -86,6 +101,9 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>Extra shares of a company to hold for the funds on the exchange.</summary>
         public Func<int, long>? ForFunds;
+
+        /// <summary>What traders with an account of their own hold, whose shares the small investors here do not try to win back.</summary>
+        public Func<int, long>? HeldByOthers;
 
         /// <summary>Traders that also deal in funds and bonds.</summary>
         public const int PensionManagers = FirstValueFund + 1;
@@ -333,14 +351,25 @@ namespace Tycoon.Sim.Actors
         /// </summary>
         /// <param name="selling">True for people who would sell to the player.</param>
         /// <param name="busy">How many of them are around at this hour.</param>
-        public void Others(Company company, bool selling, long price, Fix busy, List<HiddenOffer> offers)
+        public void Others(Company company, bool selling, long from, long price, Fix busy, List<HiddenOffer> offers)
         {
-            Fix part = PartPerStep * busy / FixMath.Sqrt(Fix.Max(Fix.One, company.Settings.Risk));
+            Listing book = _exchange.Listings[company.Listing];
+            Fix part = Fix.Ratio(Math.Abs(price - from) * 100, from) * busy / FixMath.Sqrt(Fix.Max(Fix.One, company.Settings.Risk));
             if (selling ? price < Move(company.Value, -FarFromValue) : price > Move(company.Value, FarFromValue)) part *= Fix.Ratio(1, 2);
-            long shares = Math.Max(1, Part(_exchange.Listings[company.Listing].Shares, part));
+
+            // Whoever moved the price themselves finds fewer people on the way back.
+            if (selling ? book.Push < -Noticed : book.Push > Noticed) part *= WayBack;
+
+            // It only depends on the price, so whoever pushed it there gets out no better than they got in.
+            long near = Part(book.NormalVolume, part * DaysPerPercent), far = Math.Min(near, Part(book.Shares, part * PartPerPercent * Followed(company, book)));
+            Fix away = Fix.Clamp((Fix.Ratio(Math.Abs(price - company.Value), company.Value) - FarFromValue) / FarFromValue, Fix.Zero, Fix.One);
+            long shares = Math.Max(1, near - Part(near - far, away));
             offers.Add(new HiddenOffer(SmallInvestors, Math.Max(1, shares / 2)));
             for (int fund = 0; fund < ValueFunds; fund++) offers.Add(new HiddenOffer(FirstValueFund + fund, shares / 2 / ValueFunds));
         }
+
+        private static Fix Followed(Company company, Listing book) =>
+            Fix.One + Fix.Clamp(FixMath.Ln(Fix.Max(Fix.One, Fix.Ratio(Exchange.Cost(company.Value, book.Shares).Cents, FirstSize.Cents))) / TenTimes, Fix.Zero, Fix.FromInt(2));
 
         // ---- Everyone else ---------------------------------------------------------------------------------
 
@@ -349,7 +378,7 @@ namespace Tycoon.Sim.Actors
         {
             Listing book = _exchange.Listings[listing];
             long held = _exchange.Traders[SmallInvestors].SharesOf(listing);
-            long around = _exchange.SharesAround(listing), wanted = Math.Max(1, around - Part(around, Fix.Ratio(654, 1000)));
+            long around = _exchange.SharesAround(listing), wanted = Math.Max(1, around - Part(around, Fix.Ratio(654, 1000)) - (HeldByOthers == null ? 0 : HeldByOthers(listing)));
             Fix missing = Fix.Ratio(wanted - held, wanted);
             Fix trend = Fix.Clamp(Fix.Ratio(book.Last - book.Average, book.Average), -Fix.Ratio(1, 5), Fix.Ratio(1, 5));
             bool buy = _rng.Chance(Fix.Clamp(Fix.Ratio(1, 2) + missing * Fix.Ratio(8, 10) + trend * Fix.Ratio(1, 4), Fix.Ratio(1, 10), Fix.Ratio(9, 10)));
@@ -470,6 +499,9 @@ namespace Tycoon.Sim.Actors
 
         /// <summary>With few traders around, makers ask more for their risk.</summary>
         public static Fix WiderIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(25, 10) : Fix.Ratio(16, 10);
+
+        /// <summary>Half the gap between buying and selling prices of a company's shares, or nothing for anything else.</summary>
+        public Fix GapOf(int listing) => _companies.At(listing) is Company company ? StepOf(company, _exchange.Listings[listing]) : Fix.Zero;
 
         /// <summary>Half the gap between buying and selling prices. Smaller and riskier companies have wider ones.</summary>
         private Fix StepOf(Company company, Listing book)

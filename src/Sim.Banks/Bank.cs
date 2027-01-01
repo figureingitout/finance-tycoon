@@ -25,6 +25,16 @@ namespace Tycoon.Sim.Banks
         Managed = 4,
     }
 
+    /// <summary>The one choice that sets everything else about a bank.</summary>
+    public enum BankStyle
+    {
+        /// <summary>The owner set the plan, or a family of the game's own has its own way.</summary>
+        Own = 0,
+        Careful = 1,
+        Balanced = 2,
+        Aggressive = 3,
+    }
+
     /// <summary>How a bank is run. Rates are what is added to those of the market.</summary>
     public struct BankPlan
     {
@@ -271,6 +281,10 @@ namespace Tycoon.Sim.Banks
 
         // How it is run.
         public BankPlan Plan { get; internal set; }
+
+        /// <summary>What the owner chose. The plan then follows it every quarter.</summary>
+        public BankStyle Style { get; internal set; }
+
         /// <summary>Who changes the plan.</summary>
         public PlanControl Control { get; internal set; } = PlanControl.Asks;
 
@@ -388,6 +402,7 @@ namespace Tycoon.Sim.Banks
             EmergencyRate = s.Value("emergency_rate", EmergencyRate);
             PaidWhileOwing = s.Value("paid_while_owing", PaidWhileOwing);
             s.Group("plan", x => Plan = BankPlan.Sync(x, Plan));
+            Style = (BankStyle)s.Value("style", (int)Style);
             Control = (PlanControl)s.Value("control", (int)Control);
             HasIdea = s.Value("has_idea", HasIdea);
             s.Group("idea", x => Idea = BankPlan.Sync(x, Idea));

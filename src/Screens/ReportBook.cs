@@ -9,15 +9,24 @@ namespace Tycoon.Screens
 {
     /// <summary>
     /// The reports that a test build sends to the maker of the game by itself: one about each day, each week and each
-    /// month in which somebody played. They go out the next time the app is open. There is no name in them, and nothing
-    /// is asked. Builds for players have no such book.
+    /// month in which somebody played. They go out the next time the app is open. One goes out at once when something new
+    /// breaks, and one when the maker asked for it. There is no name in them, and the player is asked nothing. Builds for players have no such book.
     /// </summary>
     public sealed class ReportBook
     {
         /// <summary>So that reports which cannot be sent never crowd out the player's own notes.</summary>
         public const int MostWaiting = 10;
 
-        private const int MostRefused = 40;
+        /// <summary>Reports in one day about something that broke.</summary>
+        public const int MostAboutFaults = 3;
+
+        /// <summary>So that everything that breaks together is in one report.</summary>
+        public const double SecondsAfterFault = 20;
+
+        /// <summary>How long a request waits for a run to be opened, so that the report is about the run as it is now.</summary>
+        public const double SecondsForRun = 120;
+
+        private const int MostRefused = 40, MostKinds = 100, LongestKind = 160;
         private static readonly string[] Names = { "DAILY", "WEEKLY", "MONTHLY" };
 
         private readonly Func<GameDate> _today;
@@ -25,12 +34,19 @@ namespace Tycoon.Screens
         private readonly HealthLog[] _logs = new HealthLog[Names.Length];
         private string _run = "", _page = "", _frame = "";
         private Money _best;
+        private readonly List<string> _told = new List<string>();
+        private GameDate _toldOn;
+        private int _toldTimes;
+        private bool _faultWaits;
+        private double _faultAt = -1, _askedAt = -1;
+        private long _request, _answered;
 
         /// <param name="today">The day by the phone's calendar.</param>
         public ReportBook(Func<GameDate> today, string version)
         {
             _today = today;
             _version = version;
+            _toldOn = today();
             for (int i = 0; i < _logs.Length; i++) _logs[i] = new HealthLog(today());
         }
 
@@ -63,11 +79,44 @@ namespace Tycoon.Screens
         public void Broke(string page, string text)
         {
             foreach (HealthLog log in _logs) log.Broke(page, text);
+            if (_told.Count >= MostKinds || _told.Contains(KindOf(text))) return;
+            _told.Add(KindOf(text));
+            _faultWaits = true;
         }
+
+        /// <summary>The first line without its numbers, so that the same fault with other amounts is not told again.</summary>
+        private static string KindOf(string text)
+        {
+            var kind = new StringBuilder();
+            foreach (char letter in text.Trim())
+            {
+                if (letter == '\n' || letter == '\r' || letter == '\t' || kind.Length == LongestKind) break;
+                if (letter < '0' || letter > '9') kind.Append(letter);
+            }
+            return kind.ToString();
+        }
+
+        /// <summary>The maker of the game asked for a report. Each request has a higher number than the one before.</summary>
+        public void Asked(long request) => _request = Math.Max(_request, request);
 
         internal void Use(string what, long amount = 1)
         {
             foreach (HealthLog log in _logs) log.Use(what, amount);
+        }
+
+        /// <summary>Takes down what the run noticed since the last time. Call often.</summary>
+        internal void Watch(LocalGameService? game)
+        {
+            if (game == null) return;
+            foreach (OwnMove move in game.Moves.Take())
+            {
+                foreach (HealthLog log in _logs) log.Moved(move);
+            }
+            if (game.Watcher.IsEmpty) return;
+            game.Watcher.Take(
+                fact => { foreach (HealthLog log in _logs) log.Add(fact); },
+                odd => { foreach (HealthLog log in _logs) log.Add(odd); },
+                jump => { foreach (HealthLog log in _logs) log.Jumped(jump); });
         }
 
         /// <summary>The app came to the front.</summary>
@@ -83,6 +132,7 @@ namespace Tycoon.Screens
         {
             IsOpen = false;
             if (game == null) return;
+            Watch(game);
             _run = game.GetRunReport();
             _best = game.BestWorth;
         }
@@ -91,11 +141,12 @@ namespace Tycoon.Screens
 
         /// <summary>Puts a report in the box about each stretch of time that is over. Call often.</summary>
         /// <param name="send">False if the player turned the reports off. Then what was noticed is thrown away.</param>
-        /// <returns>True if a stretch of time was over.</returns>
-        public bool Update(FeedbackBox box, bool send)
+        /// <param name="seconds">A clock that only goes forward while the app is open.</param>
+        /// <returns>True if something changed that should be kept.</returns>
+        public bool Update(FeedbackBox box, bool send, LocalGameService? game = null, double seconds = 0)
         {
             GameDate today = _today();
-            bool changed = false;
+            bool changed = SendAtOnce(box, send, game, seconds, today);
             for (int i = 0; i < _logs.Length; i++)
             {
                 HealthLog log = _logs[i];
@@ -113,6 +164,40 @@ namespace Tycoon.Screens
             return changed;
         }
 
+        private bool SendAtOnce(FeedbackBox box, bool send, LocalGameService? game, double seconds, GameDate today)
+        {
+            if (_toldOn != today)
+            {
+                _toldOn = today;
+                _toldTimes = 0;
+                _told.Clear();
+            }
+            bool asked = _request > _answered, broke = false;
+            if (asked && game == null)
+            {
+                // Without a run there are only its old numbers to tell. Most of the time one opens soon.
+                if (_askedAt < 0 || _askedAt > seconds) _askedAt = seconds;
+                asked = seconds >= _askedAt + SecondsForRun;
+            }
+            if (_faultWaits)
+            {
+                if (_faultAt < 0 || _faultAt > seconds + SecondsAfterFault) _faultAt = seconds + SecondsAfterFault;
+                broke = seconds >= _faultAt;
+            }
+            if (!asked && !broke) return false;
+            if (broke) (_faultWaits, _faultAt) = (false, -1);
+            bool faults = broke && _toldTimes < MostAboutFaults;
+            if (faults) _toldTimes++;
+            if (send && !box.IsClosed && (asked || faults))
+            {
+                LookAt(game);
+                DropOldest(box);
+                box.Add(FeedbackKind.Report, Make(asked ? 1 : 0, today, asked ? "REPORT ON REQUEST " + _request.ToString(CultureInfo.InvariantCulture) + ", this week" : "REPORT ABOUT A FAULT", game != null), "", out _);
+            }
+            if (asked) (_answered, _askedAt) = (_request, -1);
+            return true;
+        }
+
         private static long Stretch(int kind, GameDate day) => kind == 0 ? day.DayNumber : kind == 1 ? day.DayNumber - day.Weekday : day.Year * 12L + day.Month;
 
         private static void DropOldest(FeedbackBox box)
@@ -125,17 +210,37 @@ namespace Tycoon.Screens
         /// <summary>This week until now, for a player who wants to send a report at once.</summary>
         internal string SoFar(LocalGameService? game)
         {
-            if (game != null) (_run, _best) = (game.GetRunReport(), game.BestWorth);
+            LookAt(game);
             return Make(1, _today());
         }
 
+        private void LookAt(LocalGameService? game)
+        {
+            if (game == null) return;
+            try
+            {
+                Watch(game);
+                (_run, _best) = (game.GetRunReport(), game.BestWorth);
+            }
+            catch (Exception error) when (error is InvalidOperationException || error is ArgumentException || error is ArithmeticException || error is NullReferenceException)
+            {
+                // A game that broke may not be able to tell about itself. The rest of the report matters all the more.
+                _run = "THE RUN\n  could not be read: " + error.Message + "\n";
+            }
+        }
+
         /// <summary>What matters most comes first, because a very long report is cut off at the end.</summary>
-        private string Make(int kind, GameDate last)
+        private string Make(int kind, GameDate last, string title = "", bool isOpen = true)
         {
             HealthLog log = _logs[kind];
-            var text = new StringBuilder(Names[kind]).Append(" REPORT, ").Append(log.Since.Words);
+            var text = new StringBuilder(title.Length > 0 ? title : Names[kind] + " REPORT").Append(", ").Append(log.Since.Words);
             if (last > log.Since) text.Append(" to ").Append(last.Words);
-            text.Append("\nVersion ").Append(_version).Append('\n').Append(_run);
+            text.Append("\nVersion ").Append(_version).Append('\n');
+            log.AddOddThings(text);
+            if (!isOpen) text.Append("No run is open. Its numbers are from when one was last open.\n");
+            text.Append(_run);
+            log.AddMoves(text);
+            log.AddFacts(text);
             UsageLog.AddTo(text, log, _best, MostRefused);
             log.AddTo(text);
             text.Append("\nEVERYTHING COUNTED\n");
@@ -156,6 +261,9 @@ namespace Tycoon.Screens
         {
             var text = new StringBuilder("open\t").Append(IsOpen ? "yes" : "no").Append("\nbest\t").Append(_best.Cents.ToString(CultureInfo.InvariantCulture))
                 .Append("\nrun\t").Append(_run.Replace('\n', HealthLog.NewLine)).Append('\n');
+            text.Append("answered\t").Append(_answered.ToString(CultureInfo.InvariantCulture)).Append("\ntold\t").Append(_toldOn.DayNumber.ToString(CultureInfo.InvariantCulture))
+                .Append('\t').Append(_toldTimes.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(_faultWaits ? "waits" : "sent").Append('\n');
+            foreach (string kind in _told) text.Append("kind\t").Append(kind).Append('\n');
             foreach (HealthLog log in _logs) log.Write(text);
             return text.ToString();
         }
@@ -165,6 +273,7 @@ namespace Tycoon.Screens
         {
             var book = new ReportBook(today, version);
             int at = -1;
+            bool sameDay = false;
             foreach (string line in text.Split('\n'))
             {
                 if (line.StartsWith("since\t", StringComparison.Ordinal)) at++;
@@ -173,8 +282,19 @@ namespace Tycoon.Screens
                 else if (line == "open\tyes") book.IsOpen = true;
                 else if (line.StartsWith("run\t", StringComparison.Ordinal)) book._run = line.Substring(4).Replace(HealthLog.NewLine, '\n');
                 else if (line.StartsWith("best\t", StringComparison.Ordinal) && long.TryParse(line.Substring(5), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long cents)) book._best = Money.FromCents(cents);
+                else if (line.StartsWith("answered\t", StringComparison.Ordinal) && long.TryParse(line.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out long answered)) book._request = book._answered = answered;
+                else if (sameDay && line.StartsWith("kind\t", StringComparison.Ordinal) && book._told.Count < MostKinds) book._told.Add(line.Substring(5));
+                else if (line.StartsWith("told\t", StringComparison.Ordinal)) sameDay = book.ReadTold(line.Split('\t'));
             }
             return book;
+        }
+
+        private bool ReadTold(string[] parts)
+        {
+            if (parts.Length != 4 || !long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out long day) || day != _toldOn.DayNumber || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int times)) return false;
+            _toldTimes = times;
+            _faultWaits = parts[3] == "waits";
+            return true;
         }
     }
 }

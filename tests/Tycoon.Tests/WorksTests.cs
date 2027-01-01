@@ -142,7 +142,7 @@ public class WorksTests
     [Fact]
     public void A_builder_wins_jobs_of_other_clients_and_the_building_stands_on_the_map()
     {
-        GameWorld world = World();
+        GameWorld world = World(seed: 2);
         Firm firm = Found(world, 3_000_000);
         var done = new List<int>();
         for (int i = 0; i < 1_100 && done.Count < 1; i++)

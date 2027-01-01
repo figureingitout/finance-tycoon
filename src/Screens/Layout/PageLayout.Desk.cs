@@ -50,15 +50,15 @@ namespace Tycoon.Screens.Layout
             if (sideways)
             {
                 // The monitors on the sides reach past the edges of the phone, and what is on them keeps clear of its corners.
-                float text = Math.Min(Sized(12), 16), wide = _options.Width, high = Math.Max(LeastChart, room - foot);
+                float text = Math.Min(Sized(12), 14), wide = _options.Width, high = Math.Max(LeastChart, room - foot);
                 var left = Monitor(new View { WidthShare = 0.262f, Margin = new Edges(0, 9, 0, -Bezel) }, ListPart(item, text, safe.Left, 4, false), NewsPart(item, text, wide * 0.262f - safe.Left - 20, high - 4 * RowHeight(text) - 2 * HeadHeight(text) - 2 * Bezel - 6, safe.Left));
                 var middle = Monitor(new View { Grow = 1, Shrink = 1 }, ChartPart(item, wide * 0.476f - 26, high - Bezel * 2 - Touch, true));
-                var right = Monitor(new View { WidthShare = 0.262f, Margin = new Edges(0, -Bezel, 0, 9) }, OrdersPart(item, text, safe.Right, high < 200 ? 2 : 3));
+                var right = Monitor(new View { WidthShare = 0.262f, Margin = new Edges(0, -Bezel, 0, 9) }, OrdersPart(item, text, safe.Right, Math.Max(1, Math.Min(3, ((int)((high - 2 * Bezel - HeadHeight(text)) / (RowHeight(text) - 1)) - 1) / 2))));
                 var row = new View { Row = true, Grow = 1, Shrink = 1, MinHeight = 0 }.Add(left, middle, right);
                 return new View { Grow = 1, Shrink = 1, MinHeight = 0, Margin = new Edges(0, -safe.Right, 0, -safe.Left) }.Add(row, item.Pad == null ? null : SidewaysPad(item.Pad), floor);
             }
 
-            float size = Sized(_options.Width < 385 ? 12.5f : 13.5f), side = 12, across = _options.Width - 2 * side - 2 * Bezel;
+            float size = Math.Min(Sized(_options.Width < 385 ? 12.5f : 13.5f), 23), side = 12, across = _options.Width - 2 * side - 2 * Bezel;
             int lines = Math.Min(item.List.Count, room < 480 || _stacked ? 3 : 5);
             float top = HeadHeight(size) + lines * RowHeight(size) + 6;
             View list = ListPart(item, size, 0, lines, true);
@@ -90,7 +90,7 @@ namespace Tycoon.Screens.Layout
         /// <summary>About how high it comes out, with the space above it.</summary>
         private float PadHeight(DeskPad pad, bool sideways)
         {
-            float figures = (PadSmall + PadLarge) * LineHeight + 2;
+            float figures = Math.Max((PadSmall + PadLarge) * LineHeight + 2, pad.ChangeTrader == null ? 0 : Touch);
             if (sideways) return Gap + Math.Max(TradeHigh, figures) + 2 * 5;
             return Gap + 2 * PadEdge + (_stacked ? 2 * figures + 6 : figures) + 6 + (_stacked ? 2 * Touch + 6 : Touch) + 6 + TradeHigh;
         }
@@ -98,7 +98,7 @@ namespace Tycoon.Screens.Layout
         private View UprightPad(DeskPad pad, float wide)
         {
             float inside = wide - 2 * PadEdge;
-            View held = Won(pad.Held, pad.Gain, pad.GainTone, _stacked ? inside : inside * 0.58f), today = Won("All trades today", pad.Today, pad.TodayTone, _stacked ? inside : inside * 0.42f);
+            View held = Won(pad.Held, pad.Gain, pad.GainTone, _stacked ? inside : inside * 0.58f), today = Today(pad, "All trades today", _stacked ? inside : inside * 0.42f);
             if (_stacked) today.Margin = new Edges(6, 0, 0, 0);
             else
             {
@@ -124,7 +124,7 @@ namespace Tycoon.Screens.Layout
         {
             Edges safe = _options.Safe;
             float inside = _options.Width - safe.Left - safe.Right, figures = inside * (inside < 800 ? 0.13f : 0.145f), trades = inside * (pad.Trades.Count > 2 ? 0.34f : 0.28f);
-            View held = Won(pad.Held, pad.Gain, pad.GainTone, figures * 1.14f), today = Won("Today, all", pad.Today, pad.TodayTone, figures * 0.86f);
+            View held = Won(pad.Held, pad.Gain, pad.GainTone, figures * 1.14f), today = Today(pad, "Today, all", figures * 0.86f);
             held.Width = figures * 1.14f;
             today.Width = figures * 0.86f;
             var amounts = new View { Row = true, Across = Place.Center, Grow = 1, Shrink = 1, Margin = new Edges(0, Gap, 0, 0) }.Add(Amount(pad, true));
@@ -144,6 +144,20 @@ namespace Tycoon.Screens.Layout
             pad.Fill = Ink.Panel;
             pad.Corner = 12;
             return pad;
+        }
+
+        /// <summary>What was won or lost today. Where the player can also trade for a fund, a tap changes who trades.</summary>
+        private View Today(DeskPad pad, string title, float wide)
+        {
+            if (pad.ChangeTrader == null) return Won(title, pad.Today, pad.TodayTone, wide);
+            View view = Won(pad.TodayOf, pad.Today, pad.TodayTone, wide - 24), words = new View { Grow = 1, Shrink = 1, Clips = true };
+            string said = view.Spoken;
+            view.Children[0].Ink = Ink.Accent;
+            foreach (View child in view.Children.ToArray()) words.Add(child);
+            var both = new View { Row = true, Across = Place.Center, MinHeight = Touch, Corner = 8, Fill = Ink.Track, Padding = Edges.Of(0, 6), Shrink = 0 }.Add(words, Icon("swap", 14, Ink.Accent, 2));
+            Tappable(both, pad.ChangeTrader);
+            both.Spoken = said + ". " + pad.ChangeTrader.Spoken;
+            return both;
         }
 
         /// <summary>What was won or lost, in words above and as a figure below.</summary>
@@ -301,12 +315,15 @@ namespace Tycoon.Screens.Layout
         /// <param name="beside">True for the ranges beside the name, where the monitor is wide and low.</param>
         private View ChartPart(DeskItem item, float width, float height, bool beside)
         {
-            float text = Math.Min(Sized(beside ? 13 : 15), 20);
-            bool fits = item.Name.Length * text * 0.56f <= width - (beside ? item.Ranges.Choices.Count * Touch : (item.Price.Length + item.Change.Length + 8) * text * 0.56f);
+            float text = Math.Min(Sized(beside ? 13 : 15), beside ? _stacked ? 12 : 13 : 20);
+            float free = beside ? width - item.Ranges.Choices.Count * Touch - 4 : width - 20 - (item.Price.Length + item.Change.Length + 9) * text * WideLetter;
+            bool fits = item.Name.Length * text * 0.56f <= free;
             View name = Text(fits ? item.Name : item.Ticker, text, Ink.Text, 600), price = Text(item.Price, text, Ink.Text), change = Text(Arrow(item.Tone) + item.Change + (beside ? "" : " today"), Math.Max(SmallestText, text * 0.87f), InkOf(item.Tone), 500);
             name.OneLine = price.OneLine = change.OneLine = true;
             change.Margin = new Edges(0, 0, 0, 7);
-            var figures = new View { Row = true, Across = Place.Center, Shrink = 0 }.Add(price, change);
+            bool below = beside && _stacked;
+            if (below) change.Margin = default;
+            var figures = new View { Row = !below, Across = below ? Place.Start : Place.Center, Shrink = 0 }.Add(price, change);
             View title = new View { Row = !beside, Across = beside ? Place.Start : Place.Center, Grow = beside ? 1 : 0, Shrink = 1, Clips = true };
             if (beside) title.Add(name, figures);
             else title.Add(new View { Shrink = 1, Clips = true, Margin = new Edges(0, 7, 0, 0) }.Add(name), figures);
@@ -324,10 +341,10 @@ namespace Tycoon.Screens.Layout
             if (beside) part.Add(new View { Row = true, Across = Place.Center, Padding = new Edges(0, 2, 0, 10) }.Add(title, ranges));
             else part.Add(new View { Padding = new Edges(9, 10, 0, 10) }.Add(title), new View { Padding = Edges.Of(0, 7) }.Add(ranges));
 
-            // The chart has its own say in words, which the drawer reads from the drawing. A finger opens it instead of reading it.
+            // A tap opens the chart, and a finger that moves sideways slides it. It does not read it.
             float letters = Math.Min(BodySize, 18) * (beside ? 0.62f : 0.74f);
-            var chart = new View { Kind = ViewKind.Chart, Draw = (w, h) => item.Draw(w, h, letters), IsStill = true, Grow = 1, Shrink = 1, MinHeight = 0, LikelyWidth = width, LikelyHeight = height };
-            return part.Add(Tappable(new View { Grow = 1, Shrink = 1, MinHeight = Touch, Padding = new Edges(0, 2, 2, 2), Clips = true }.Add(chart), item.OpenChart));
+            var chart = new View { Kind = ViewKind.Chart, Draw = (w, h) => item.Draw(w, h, letters), Slide = item.Slide, Grow = 1, Shrink = 1, MinHeight = Touch, LikelyWidth = width, LikelyHeight = height };
+            return part.Add(new View { Grow = 1, Shrink = 1, MinHeight = Touch, Padding = new Edges(0, 2, 2, 2), Clips = true }.Add(Tappable(chart, item.OpenChart)));
         }
 
         /// <summary>Who sells and who buys, with the two best prices next to each other in the middle.</summary>

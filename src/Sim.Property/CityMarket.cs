@@ -96,6 +96,9 @@ namespace Tycoon.Sim.Property
         private readonly List<Space> _spaces = new List<Space>();
         private readonly List<CityState> _cities = new List<CityState>();
         private readonly Fix[] _firstPrice;
+
+        /// <summary>For the ranch land outside each city: the neighborhood whose prices, rents and wages it follows.</summary>
+        private readonly int[] _nearest;
         private Fix _firstSize, _firstLevel, _firstYield;
 
         /// <summary>Property tax compared with the first day, because the owner of the game can change it. The world keeps it up to date.</summary>
@@ -112,15 +115,18 @@ namespace Tycoon.Sim.Property
             _firstSize = macro.Size / macro.PriceLevel;
             _firstLevel = macro.PriceLevel;
             _firstYield = macro.Yield10Year;
-            _firstPrice = new Fix[map.Neighborhoods.Count * map.Uses.Count];
+            _firstPrice = new Fix[map.CityPlaces * map.Uses.Count];
+            _nearest = new int[map.Country == null ? 0 : map.Cities.Count];
+            for (int c = 0; c < _nearest.Length; c++) _nearest[c] = NearestTo(map, map.Cities[c]);
             foreach (City city in map.Cities)
             {
                 // Cities are at different points of their cycles on the first day.
                 var state = new CityState { Wave = rng.NextNormal() * Fix.Ratio(3, 100) * city.Swing, Push = rng.NextNormal() * Fix.Ratio(3, 1_000) * city.Swing };
                 _cities.Add(state);
             }
-            foreach (Neighborhood place in map.Neighborhoods)
+            for (int n = 0; n < map.CityPlaces; n++)
             {
+                Neighborhood place = map.Neighborhoods[n];
                 for (int u = 0; u < map.Uses.Count; u++)
                 {
                     SpaceUse use = map.Uses[u];
@@ -137,9 +143,23 @@ namespace Tycoon.Sim.Property
         public MapSettings Map => _map;
         public IReadOnlyList<CityState> Cities => _cities;
         /// <summary>What a square foot cost on the first day.</summary>
-        public Fix FirstPriceOf(int neighborhood, int use) => _firstPrice[neighborhood * _map.Uses.Count + use];
+        public Fix FirstPriceOf(int neighborhood, int use) => _firstPrice[InCity(neighborhood) * _map.Uses.Count + use];
 
-        public Space Of(int neighborhood, int use) => _spaces[neighborhood * _map.Uses.Count + use];
+        public Space Of(int neighborhood, int use) => _spaces[InCity(neighborhood) * _map.Uses.Count + use];
+
+        private int InCity(int neighborhood) => neighborhood < _map.CityPlaces ? neighborhood : _nearest[neighborhood - _map.CityPlaces];
+
+        /// <summary>The neighborhood where the city ends, or the one with the cheapest homes.</summary>
+        private static int NearestTo(MapSettings map, City city)
+        {
+            int best = city.First;
+            for (int n = city.First; n < city.First + MapSettings.PerCity; n++)
+            {
+                if (map.Characters[map.Neighborhoods[n].Character].IsCountry) return n;
+                if (map.LevelOf(map.Neighborhoods[n], 0) < map.LevelOf(map.Neighborhoods[best], 0)) best = n;
+            }
+            return best;
+        }
 
         /// <summary>How homes to rent in a city changed against other prices since the map opened. Tenants feel only a part of a sudden jump.</summary>
         public Fix HomeRentIn(int city)
@@ -154,7 +174,7 @@ namespace Tycoon.Sim.Property
 
         /// <summary>What keeping one square foot in shape costs in a year here, at today's prices.</summary>
         public Fix UpkeepOf(int neighborhood, int use) =>
-            Dollars(_map.Uses[use].Upkeep) * (Half + _map.LevelOf(_map.Neighborhoods[neighborhood], use) * Half) * _macro.PriceLevel;
+            Dollars(_map.Uses[use].Upkeep) * (Half + _map.LevelOf(_map.Neighborhoods[InCity(neighborhood)], use) * Half) * _macro.PriceLevel;
 
         /// <summary>What building one square foot costs today, before a builder's own margin.</summary>
         public Fix BuildCostOf(BuildingKind kind) => Dollars(kind.BuildCost) * _macro.PriceLevel;
@@ -184,6 +204,9 @@ namespace Tycoon.Sim.Property
             _cities[city].Liked += move;
             for (int i = _map.Cities[city].First * _map.Uses.Count; i < (_map.Cities[city].First + MapSettings.PerCity) * _map.Uses.Count; i++) _spaces[i].Price *= times;
         }
+
+        /// <summary>Many buyers, or many sellers, move what a city's buildings cost a little.</summary>
+        public void Pull(int city, Fix move) => MovePrices(city, move);
 
         /// <summary>Jobs begin to come to a city, or to leave it below zero.</summary>
         public void MoveJobs(int city, Fix push) => _cities[city].Push += push;
@@ -308,7 +331,7 @@ namespace Tycoon.Sim.Property
                     taken += space.Taken * share;
                     trend += space.Trend * share;
                 }
-                for (int n = places; n < _map.Neighborhoods.Count; n++)
+                for (int n = places; n < _map.CityPlaces; n++)
                 {
                     Space space = Of(n, u);
                     space.Rent = Dollars(_map.Uses[u].Rent) * _map.LevelOf(_map.Neighborhoods[n], u) * _firstLevel * rent;

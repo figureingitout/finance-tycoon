@@ -38,7 +38,10 @@ namespace Tycoon.Sim.World
         }
 
         /// <summary>The most that can be given or lent to a person at once.</summary>
-        public static readonly Money MostByHand = Money.FromUnits(1_000_000_000_000);
+        public static readonly Money MostByHand = Money.FromUnits(100_000_000_000_000);
+
+        /// <summary>The Central Bank gives and lends nothing beyond this fortune. Money is counted in whole cents, which ends at nine times as much, and a fortune must have room to grow.</summary>
+        public static readonly Money MostToOwn = Money.FromUnits(10_000_000_000_000_000);
         private const int MonthsOnTrust = 120;
 
         /// <summary>True for steps that change much at once. Each kind can be used once in a game day.</summary>
@@ -258,6 +261,7 @@ namespace Tycoon.Sim.World
         {
             if (person.Credit.Filing) return Deny("A court is settling this person's debts.", out message);
             if (amount < Money.FromUnits(1) || amount > MostByHand) return Most(MostByHand, out message);
+            if (TooRichFor(person, amount, out message)) return CommandCode.OutOfRange;
             _ledger.Transfer(MoneyIssuer, OutsideAccount, amount);
             int account = _life.OpenBankLoan(person, "Loan from the Central Bank", amount, rate, MonthsOnTrust, Today);
             AddLoan(BorrowerKind.Person, person.Actor.Value, _actors.NameOf(person.Actor), amount, rate, MonthsOnTrust, false, account);
@@ -266,9 +270,19 @@ namespace Tycoon.Sim.World
             return CommandCode.Accepted;
         }
 
+        /// <summary>Counts what is owned without what is owed, so that loans cannot go around it.</summary>
+        private bool TooRichFor(Person person, Money amount, out string message)
+        {
+            Money has = NetWorthOf(person) + _life.AllOwed(person, Today);
+            bool tooRich = has > MostToOwn - amount;
+            message = tooRich ? "The Central Bank stops at a fortune of " + MostToOwn.Said + ". Beyond that the game could no longer count every cent." : "";
+            return tooRich;
+        }
+
         private CommandCode ApplyGift(Person person, GiveMoney command, out string message)
         {
             if (command.Amount < Money.FromUnits(1) || command.Amount > MostByHand) return Most(MostByHand, out message);
+            if (TooRichFor(person, command.Amount, out message)) return CommandCode.OutOfRange;
             _ledger.Transfer(MoneyIssuer, person.Cash, command.Amount);
             Tell(person.Actor, NoticeKind.Income, "The Central Bank gave you " + command.Amount + ".", NoticeTopic.Other, command.Amount);
             message = "Gave " + command.Amount.Said + " to " + _actors.NameOf(person.Actor) + ".";

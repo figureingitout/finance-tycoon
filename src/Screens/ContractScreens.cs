@@ -5,6 +5,7 @@ using Tycoon.Service;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
 {
@@ -131,6 +132,22 @@ namespace Tycoon.Screens
                 .Add("Of it not paid yet", Words.Money(Words.Size(position.Unsettled)), _kit.Term("daily_settling"), Words.ToneOf(position.Unsettled))
                 .Add("Deposit that must stay", Words.Money(position.Deposit), _kit.Term("must_keep")));
             if (quote.Kind == AssetKind.Currency) figures.Add("Interest so far", Words.Money(Words.Size(position.Interest)), _kit.Term("carry"), Words.ToneOf(position.Interest));
+            if (quote.Kind != AssetKind.Future) return;
+
+            QuoteView? next = position.RollsTo;
+            if (next != null)
+                page.Add("roll", new RowItem
+                {
+                    Title = "Roll over to " + next.Ends.Words, Detail = (position.RollShares < Math.Abs(position.Shares) && position.RollShares > 0 ? "Moves " + Words.Units(position.RollShares, quote) + ", as many as one person may hold of the next," : "Closes this one and opens the same in the next") + " at " + Words.Price(position.RollPrice) + ". It needs a deposit of " + Words.Money(position.RollDeposit) + ".",
+                    Tap = _kit.Act("Roll over", "Roll " + quote.Name + " over to " + next.Ends.Words, new RollFuture(quote.Id, RollChoice.Now)),
+                });
+            else page.Text("roll-later", "You can roll it over once the next one trades. That starts when the one before it ends.");
+            page.Add("rolls", new ToggleItem
+            {
+                Title = "Roll over by itself", Detail = position.Rolls ? "At 3 PM on the workday before each last day." : "Off. It closes and pays out on " + quote.Ends.Words + ".", On = position.Rolls,
+                Tap = _kit.Act("Roll over by itself", position.Rolls ? "Stop rolling it over" : "Roll it over by itself before each last day", new RollFuture(quote.Id, position.Rolls ? RollChoice.Never : RollChoice.Always)),
+            });
+            page.Add("roll-means", new RowItem { Title = "What rolling over means", Detail = "And what it costs", Tap = _kit.Sheet("Open", "Explain rolling over", "term:roll_over") });
         }
 
         /// <summary>Buying power, what must stay, and the price at which the broker steps in: before every trade on borrowed money or on a deposit.</summary>

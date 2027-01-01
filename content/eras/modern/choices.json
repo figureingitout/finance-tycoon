@@ -1,0 +1,920 @@
+{
+  "days_until_first": [20, 45],
+  "days_between": [55, 130],
+  "days_to_decide": 30,
+  "again_after_years": 7,
+  "stories": [
+    {
+      "id": "cousin_app", "title": "Your cousin's big idea",
+      "needs": {"worth_from": 5000},
+      "text": "Your cousin {name} quit a good job last week to build an app that tells people when to leave for the airport. There is a plan on nine slides, and an empty line where the money goes.",
+      "says": "I only need a few people who believe in it. You're the first one I asked.",
+      "options": [
+        {"label": "Put {cost} in", "detail": "You own a small part. It may be worth nothing, and it may take years to find out.", "reply": "{name} hugs you twice and starts looking for an office.", "cost": {"share": 0.015, "least": 500, "most": 3000000},
+          "ends": [
+            {"chance": 0.46, "days": [300, 800], "text": "{name}'s app is closing. People liked it, but nobody wanted to pay for it. Your money is gone, and {name} pays for lunch.", "back": 0, "effects": {"management": 1}},
+            {"chance": 0.29, "days": [450, 900], "text": "An airline bought {name}'s app. It is not a fortune, but you get {back} for your part.", "back": 1.5},
+            {"chance": 0.25, "days": [400, 700], "text": "{name} calls. The app is on a million phones, and somebody wants to buy the whole thing.", "then": "cousin_offer"}
+          ]},
+        {"label": "Help with the plan instead", "detail": "Two long evenings, no money. You may learn something too.", "reply": "By midnight the nine slides are four, and much better.", "effects": {"energy": -8, "management": 2},
+          "ends": [
+            {"chance": 0.5, "days": [400, 800], "text": "{name} thanks you by name on a stage, in front of six hundred people. It was your four slides that did it.", "effects": {"reputation": 5}},
+            {"chance": 0.5, "days": [300, 700], "text": "{name}'s app is closing. “Your advice was the best part of it,” says the message.", "effects": {"reputation": 1}}
+          ]},
+        {"label": "Wish them luck", "detail": "It costs nothing.", "reply": "{name} nods. “You'll see,” and you might.",
+          "ends": [
+            {"chance": 0.5, "days": [500, 900], "text": "You see {name}'s app on a billboard at the airport. You were asked, once."},
+            {"chance": 0.5, "days": [500, 900], "text": "{name} is looking for a job again, and says you were right not to put money in."}
+          ]}
+      ]
+    },
+    {
+      "id": "cousin_offer", "title": "The airport app grows up",
+      "only_later": true,
+      "text": "A large company offers to buy {name}'s app. {name} wants to say no and go for something much bigger, and will buy your part if you would rather have the money now.",
+      "says": "We could take the money. Or we could find out how big this gets.",
+      "options": [
+        {"label": "Sell your part now", "detail": "You get three times what you put in.", "reply": "You sign on the hood of {name}'s car.",
+          "ends": [
+            {"chance": 1, "days": [5, 20], "text": "The money for your part of {name}'s app is here: {back}.", "back": 3}
+          ]},
+        {"label": "Stay in with {name}", "detail": "It could be worth much more, or much less.", "reply": "“I knew it,” says {name}.",
+          "ends": [
+            {"chance": 0.35, "days": [300, 700], "text": "The big company built the same thing itself. {name}'s app is sold for its furniture, and you get {back}.", "back": 0.4},
+            {"chance": 0.4, "days": [400, 800], "text": "{name} sold the app after all, for more than the first offer. Your part brings {back}.", "back": 3.5},
+            {"chance": 0.25, "days": [500, 900], "text": "{name}'s app is now what everybody opens before a trip. Your small part is worth {back}, and {name} still tells people who believed first.", "back": 9, "effects": {"reputation": 3}}
+          ]}
+      ]
+    },
+    {
+      "id": "wallet", "title": "A wallet on the sidewalk",
+      "text": "On your way home you find a worn wallet with {gain} in it, a photo of a dog, and a card with the name {full}.",
+      "options": [
+        {"label": "Take it back", "detail": "It takes an hour, and there may be nothing in it for you.", "reply": "The house is dark, so you leave it with the neighbor and a note.", "effects": {"energy": -1},
+          "ends": [
+            {"chance": 0.6, "days": [4, 20], "text": "A postcard from {full}, the owner of the wallet: “The photo is the only one I have. Thank you.”", "effects": {"reputation": 2}},
+            {"chance": 0.4, "days": [250, 700], "text": "You had nearly forgotten the wallet. Its owner had not.", "then": "wallet_thanks"}
+          ]},
+        {"label": "Keep the money", "detail": "{gain} is {gain}.", "reply": "You drop the empty wallet in a mailbox.", "gain": {"share": 0, "least": 320, "most": 320},
+          "ends": [
+            {"chance": 0.65, "days": [30, 120], "text": "Nobody ever asked about the wallet. Now and then you think of the dog."},
+            {"chance": 0.35, "days": [20, 90], "text": "The store across the street has a camera, and people in {city} talk. You hear about the wallet from somebody who should not know.", "effects": {"reputation": -5}}
+          ]}
+      ]
+    },
+    {
+      "id": "wallet_thanks", "title": "The owner of the wallet",
+      "only_later": true,
+      "text": "{full}, whose wallet you once returned, turns out to own the oldest workshop in {city} and is retiring. You are invited to coffee.",
+      "says": "You could have kept it. I've thought about that a good deal.",
+      "options": [
+        {"label": "Ask how it was done", "detail": "Forty years of making deals, in one afternoon.", "reply": "You stay until it is dark, and write most of it down.", "effects": {"negotiation": 4},
+          "ends": [
+            {"chance": 1, "days": [30, 60], "text": "You used something {name} taught you today, and it worked.", "effects": {"negotiation": 2}}
+          ]},
+        {"label": "Buy a part for {cost}", "detail": "{name} would like to see it with somebody honest.", "reply": "You shake hands. The hand is like wood.", "cost": {"share": 0.02, "least": 300, "most": 2000000},
+          "ends": [
+            {"chance": 0.75, "days": [400, 800], "text": "The workshop found a buyer who will keep everybody. Your part brings {back}.", "back": 1.5},
+            {"chance": 0.25, "days": [400, 800], "text": "The workshop had a hard couple of years, and your part brings {back}. {name} is sorry about it.", "back": 0.85}
+          ]},
+        {"label": "Just have the coffee", "detail": "No plans, no deals.", "reply": "It is very good coffee.", "effects": {"energy": 5},
+          "ends": [
+            {"chance": 1, "days": [60, 200], "text": "{name} told the whole street about the wallet. People greet you.", "effects": {"reputation": 4}}
+          ]}
+      ]
+    },
+    {
+      "id": "friend_loan", "title": "A friend asks for money",
+      "needs": {"worth_from": 3000},
+      "text": "Your friend {name} needs {cost} until things get better, and looks at the table while asking. There is no paper and no date.",
+      "says": "I wouldn't ask if I had anybody else.",
+      "options": [
+        {"label": "Lend it", "detail": "You may get it back. You may not.", "reply": "{name} says thank you three times, and means it each time.", "cost": {"share": 0.012, "least": 100, "most": 250000},
+          "ends": [
+            {"chance": 0.5, "days": [150, 450], "text": "{name} pays you back, all of it, in an envelope with a drawing on it.", "back": 1, "effects": {"reputation": 1}},
+            {"chance": 0.27, "days": [300, 600], "text": "{name} has stopped answering. You hear there is a new car, though.", "back": 0, "effects": {"negotiation": 1}},
+            {"chance": 0.23, "days": [500, 1100], "text": "{name} is back, and things did get better.", "then": "friend_back"}
+          ]},
+        {"label": "Give half, as a gift", "detail": "Then nobody owes anybody anything.", "reply": "{name} is quiet for a moment, then laughs. “You're strange. Thank you.”", "cost": {"share": 0.006, "least": 50, "most": 125000},
+          "ends": [
+            {"chance": 1, "days": [200, 500], "text": "{name} is doing fine again, and brings dinner. Nobody mentions the money.", "effects": {"reputation": 2, "energy": 5}}
+          ]},
+        {"label": "Say no, kindly", "detail": "It keeps money out of it.", "reply": "“I understand,” says {name}, and perhaps that is true.",
+          "ends": [
+            {"chance": 0.6, "days": [60, 200], "text": "{name} found another way, and is glad now that it was not your money."},
+            {"chance": 0.4, "days": [60, 200], "text": "{name} does not call as often as before.", "effects": {"reputation": -2}}
+          ]}
+      ]
+    },
+    {
+      "id": "friend_back", "title": "{name} remembers",
+      "only_later": true,
+      "text": "You lent {name} {stake} when nobody else would. Since then {name} has built up a small company that does very well, and wants to put things right.",
+      "says": "Everybody else told me to be realistic.",
+      "options": [
+        {"label": "Take the money back", "detail": "With something on top, says {name}.", "reply": "{name} had the check ready.",
+          "ends": [
+            {"chance": 1, "days": [1, 5], "text": "{name} paid you {back}. “Best loan I ever had.”", "back": 1.6}
+          ]},
+        {"label": "Take a part of the company", "detail": "It is worth more than the loan, if it lasts.", "reply": "{name} grins. “I was hoping you'd say that.”",
+          "ends": [
+            {"chance": 0.4, "days": [500, 900], "text": "{name}'s company did not get through the year. Your part brings {back}.", "back": 0.3},
+            {"chance": 0.6, "days": [600, 1100], "text": "{name} sold the company, and called you before anybody else. Your part brings {back}.", "back": 4}
+          ]},
+        {"label": "Ask for dinner instead", "detail": "{name} cooks very well.", "reply": "It takes four hours, and you laugh for most of them.", "effects": {"energy": 8},
+          "ends": [
+            {"chance": 1, "days": [90, 300], "text": "{name} tells the story of the loan at every party. You come off well in it.", "effects": {"reputation": 5}}
+          ]}
+      ]
+    },
+    {
+      "id": "flea_market", "title": "A painting at the flea market",
+      "needs": {"worth_from": 1500},
+      "text": "Between lamps and old boots there is a small painting of a harbor. The frame is broken, the light in it is not. The seller wants {cost} and says it is nothing special.",
+      "options": [
+        {"label": "Buy it", "detail": "You like it. That may be all you ever get.", "reply": "You carry it home under your coat.", "cost": {"share": 0.004, "least": 60, "most": 400000},
+          "ends": [
+            {"chance": 0.7, "days": [150, 500], "text": "An expert looked at your harbor. It was painted by a dentist, who was good at harbors. A shop gives you {back} for it.", "back": 0.35},
+            {"chance": 0.21, "days": [200, 600], "text": "A museum in another city collects this painter. It buys your harbor for {back}.", "back": 1.8},
+            {"chance": 0.09, "days": [300, 800], "text": "The harbor turns out to be an early work of somebody with a room of their own in the museum. It sells for {back}.", "back": 5.5, "effects": {"reputation": 2}}
+          ]},
+        {"label": "Ask where it came from", "detail": "The seller knows more than the sign does.", "reply": "You leave without the painting, but with half an hour of stories, and a feeling for when somebody is not sure of a price.", "effects": {"negotiation": 2}},
+        {"label": "Walk on", "detail": "You have walls full of things.", "reply": "The next table has very good boots."}
+      ]
+    },
+    {
+      "id": "chef", "title": "A chef without a kitchen",
+      "needs": {"worth_from": 15000},
+      "text": "{full} cooked for other people's restaurants for twenty years, and just cooked for you. Now {name} has found an empty shop in {city} with good windows, and is looking for people to share it with.",
+      "says": "I don't need a lot of tables. I need them to be mine.",
+      "options": [
+        {"label": "Put {cost} in", "detail": "You own a part. Most new restaurants have a hard first year.", "reply": "{name} writes your name on the wall behind the stove, where only the cooks can see it.", "cost": {"share": 0.02, "least": 1000, "most": 5000000},
+          "ends": [
+            {"chance": 0.38, "days": [250, 600], "text": "{name}'s restaurant is closed. The last evening was full, which made it worse. You get {back} back.", "back": 0.1},
+            {"chance": 0.32, "days": [500, 900], "text": "{name} bought out everybody who helped at the start. You get {back}, and a table whenever you like.", "back": 1.2, "effects": {"energy": 3}},
+            {"chance": 0.2, "days": [600, 1000], "text": "People wait five weeks for a table at {name}'s place. Your part is sold for {back}.", "back": 2.2, "effects": {"reputation": 2}},
+            {"chance": 0.1, "days": [700, 1200], "text": "{name} has four restaurants now, and just sold them to a hotel group. Your part brings {back}.", "back": 4, "effects": {"reputation": 3}}
+          ]},
+        {"label": "Lend {cost} instead", "detail": "At a fair rate, with a contract. You get less if it goes well, and lose less if it does not.", "reply": "{name} reads every line, and signs.", "cost": {"share": 0.02, "least": 1000, "most": 5000000},
+          "ends": [
+            {"chance": 0.75, "days": [400, 700], "text": "{name} paid back the whole loan, with interest: {back}. The last page came with a pie.", "back": 1.16},
+            {"chance": 0.25, "days": [300, 600], "text": "{name}'s restaurant is closed. The ovens were sold, and you get {back} of your loan back.", "back": 0.55}
+          ]},
+        {"label": "Only stay for dessert", "detail": "It is a very good dessert.", "reply": "“Come when we open,” says {name}."}
+      ]
+    },
+    {
+      "id": "battery", "title": "The engineer who does not blink",
+      "needs": {"worth_from": 250000},
+      "text": "{full} has a battery in a shoebox that charges in four minutes. It has worked eleven times. The twelfth time it burned a hole in the table.",
+      "says": "It's not a fire problem. It's a table problem.",
+      "options": [
+        {"label": "Pay for the laboratory", "detail": "{cost}, for a part of whatever comes out of it. Give it years.", "reply": "{name} asks whether the money can come today, and then whether you own a fire extinguisher.", "cost": {"share": 0.01, "least": 5000, "most": 60000000},
+          "ends": [
+            {"chance": 0.55, "days": [700, 1300], "text": "{name} could not make the battery last longer than a week. The laboratory is closed, and your money is gone.", "back": 0, "effects": {"finance": 1}},
+            {"chance": 0.27, "days": [800, 1400], "text": "The battery is too expensive for phones, but good for submarines. A maker pays, and your part brings {back}.", "back": 1.4},
+            {"chance": 0.18, "days": [900, 1500], "text": "{name}'s battery works, and will be in half of all new cars. Your part brings {back}.", "back": 5, "effects": {"reputation": 6}}
+          ]},
+        {"label": "Send {name} to somebody who knows", "detail": "You know who would understand this. It takes one call.", "reply": "The call lasts two hours. You are not needed for most of it.", "effects": {"negotiation": 1},
+          "ends": [
+            {"chance": 0.6, "days": [500, 1000], "text": "The people you sent {name} to are building a factory. Both of them say it began with your call.", "effects": {"reputation": 5}},
+            {"chance": 0.4, "days": [500, 1000], "text": "Nothing came of {name}'s battery, but the two of them are getting married.", "effects": {"reputation": 1, "energy": 3}}
+          ]},
+        {"label": "Leave the shoebox closed", "detail": "And yourself as well.", "reply": "You both look at the hole in the table for a while."}
+      ]
+    },
+    {
+      "id": "old_investor", "title": "Lunch with an old investor",
+      "text": "{full} made a fortune before you were born, and eats alone every day at the same table. Today the other chair is free. “One question,” says {name}. “Make it a good one.”",
+      "says": "Sit down, or don't. The soup is getting cold.",
+      "options": [
+        {"label": "Ask about money", "detail": "When to buy, and when to do nothing.", "reply": "“Mostly nothing,” says {name}, and then talks for an hour.", "effects": {"finance": 4},
+          "ends": [
+            {"chance": 1, "days": [500, 1200], "text": "{full} has died. A notebook came for you, full of prices and small drawings of birds.", "effects": {"finance": 3}}
+          ]},
+        {"label": "Ask about people", "detail": "How to know whom to trust.", "reply": "“Look at how they treat the waiter.” The waiter nods.", "effects": {"negotiation": 4},
+          "ends": [
+            {"chance": 1, "days": [500, 1200], "text": "{full} has died. At the funeral, the waiter gives you a letter: “You asked the right question.”", "effects": {"negotiation": 3}}
+          ]},
+        {"label": "Ask about running things", "detail": "How to lead a thousand people.", "reply": "“Hire three good ones and get out of the way.”", "effects": {"management": 4},
+          "ends": [
+            {"chance": 1, "days": [500, 1200], "text": "{full} has died. A desk was left to you. In its drawer is a list of everybody who ever worked for {name}, with birthdays.", "effects": {"management": 3}}
+          ]}
+      ]
+    },
+    {
+      "id": "bank_mistake", "title": "Money that is not yours",
+      "text": "Your bank's app shows a payment of $4,180 to you from somebody you have never heard of. It is not on any bill you know.",
+      "options": [
+        {"label": "Tell the bank", "detail": "It means a phone call, with music.", "reply": "After thirty-five minutes a person says “Oh.”", "effects": {"energy": -1},
+          "ends": [
+            {"chance": 0.7, "days": [5, 20], "text": "The bank thanks you for telling it about the mistake.", "effects": {"reputation": 2}},
+            {"chance": 0.3, "days": [5, 20], "text": "The money was a small bakery's rent. The bakery sends you a cake, and the bank sends you {gain}.", "gain": {"share": 0, "least": 250, "most": 250}, "effects": {"reputation": 2, "energy": 2}}
+          ]},
+        {"label": "Say nothing", "detail": "Perhaps nobody notices.", "reply": "You look at the number a few more times that evening.",
+          "ends": [
+            {"chance": 0.75, "days": [10, 40], "text": "The bank noticed. The money is gone again, and there is a letter with the word “disappointed” in it.", "effects": {"reputation": -3}},
+            {"chance": 0.25, "days": [10, 40], "text": "The bank noticed, and charges you {bill} for the trouble.", "bill": {"share": 0, "least": 120, "most": 120}, "effects": {"reputation": -3}}
+          ]}
+      ]
+    },
+    {
+      "id": "colleague", "title": "The colleague's mistake",
+      "needs": {"job": true},
+      "text": "{full} at work sent an offer with a zero missing. You are the only one who has seen it. {name} has gone pale and asks for one day to fix it.",
+      "options": [
+        {"label": "Help fix it tonight", "detail": "It will be a long night.", "reply": "At four in the morning the zero is back where it belongs.", "effects": {"energy": -12, "management": 2},
+          "ends": [
+            {"chance": 0.6, "days": [500, 1200], "text": "{full}, whose zero you once found, runs a company now, and tells a newspaper who taught them to stay calm.", "effects": {"reputation": 6}},
+            {"chance": 0.4, "days": [200, 500], "text": "{name} moved to another city. On the last day there was a zero made of chocolate on your desk.", "effects": {"energy": 4}}
+          ]},
+        {"label": "Give {name} the day", "detail": "You saw nothing, for now.", "reply": "{name} fixes it with an hour to spare.",
+          "ends": [
+            {"chance": 0.7, "days": [100, 300], "text": "Nobody ever heard about the zero. {name} checks everything twice now, also yours.", "effects": {"management": 1}},
+            {"chance": 0.3, "days": [60, 200], "text": "It came out that you knew about the zero.", "effects": {"reputation": -3}}
+          ]},
+        {"label": "Tell the boss now", "detail": "It is what the rules say.", "reply": "The boss calls the customer, who laughs about it.",
+          "ends": [
+            {"chance": 0.5, "days": [60, 200], "text": "The boss remembers that you spoke up.", "effects": {"reputation": 2}},
+            {"chance": 0.5, "days": [60, 200], "text": "People at work are careful around you now.", "effects": {"reputation": -2}}
+          ]}
+      ]
+    },
+    {
+      "id": "reporter", "title": "A reporter calls",
+      "needs": {"worth_from": 750000},
+      "text": "{full} from the biggest paper in {city} is writing about people who made their own money, and wants to follow you for a day.",
+      "options": [
+        {"label": "Say yes", "detail": "A whole day, with every word on record.", "reply": "{name} is friendly, and writes down everything.", "effects": {"energy": -3},
+          "ends": [
+            {"chance": 0.6, "days": [10, 40], "text": "The story is out: two pages, and a photo in which you look like yourself. People you have not heard from in years write to you.", "effects": {"reputation": 7}},
+            {"chance": 0.4, "days": [10, 40], "text": "The story is out. One joke of yours is the headline, and it was not a good joke.", "effects": {"reputation": -4}}
+          ]},
+        {"label": "Answer in writing", "detail": "Less fun, less risk.", "reply": "You take out every joke, and then put one back.",
+          "ends": [
+            {"chance": 1, "days": [10, 40], "text": "A short piece about you in the paper, with nothing wrong in it.", "effects": {"reputation": 2}}
+          ]},
+        {"label": "Say no", "detail": "You would rather be left alone.", "reply": "“That's usually what the interesting ones say,” says {name}."}
+      ]
+    },
+    {
+      "id": "old_school", "title": "A letter from your old school",
+      "needs": {"worth_from": 60000},
+      "text": "Your old school writes that the roof is fine again, thank you, but that there are students this year who will not go to college because of money.",
+      "options": [
+        {"label": "Pay for one of them", "detail": "{cost}, for four years. You will never see it again.", "reply": "The school sends a photo of a sign with your name, spelled correctly.", "cost": {"share": 0.005, "least": 2000, "most": 5000000}, "effects": {"reputation": 3},
+          "ends": [
+            {"chance": 0.55, "days": [1200, 1500], "text": "The student you paid for finished college today, and writes you a letter by hand.", "effects": {"reputation": 6, "energy": 6}},
+            {"chance": 0.45, "days": [1300, 1700], "text": "The student you paid for finished college, and asks whether you have an hour.", "then": "student"}
+          ]},
+        {"label": "Teach an evening class", "detail": "About money, on Thursdays, for a while.", "reply": "Eleven people come. Two of them argue with everything you say.", "effects": {"energy": -8},
+          "ends": [
+            {"chance": 1, "days": [150, 300], "text": "The evening class is over. The two who argued ask whether it goes on.", "effects": {"reputation": 3, "management": 2}}
+          ]},
+        {"label": "Put the letter away", "detail": "It is one of many.", "reply": "It stays in the drawer with the others."}
+      ]
+    },
+    {
+      "id": "student", "title": "The student you paid for",
+      "only_later": true,
+      "text": "{full} was the first in the family to go to college, and you paid for it. Now {name} has a small company that finds leaks in old water pipes, and a list of people who might help it grow. You are at the top of it.",
+      "says": "I didn't come to ask for a favor. Well, I did. But look at this first.",
+      "options": [
+        {"label": "Put {cost} in", "detail": "You have seen what {name} does with money.", "reply": "{name} has brought a pipe to show you.", "cost": {"share": 0.02, "least": 2000, "most": 20000000},
+          "ends": [
+            {"chance": 0.3, "days": [500, 900], "text": "The leaks were easy to find and hard to get paid for. {name} closes the company and gives you back {back}.", "back": 0.4},
+            {"chance": 0.45, "days": [600, 1100], "text": "Eleven cities use what {name} built. Your part brings {back}.", "back": 1.5, "effects": {"reputation": 2}},
+            {"chance": 0.25, "days": [700, 1300], "text": "{name}'s company has been bought for a sum that is in all the papers. Your part brings {back}.", "back": 3, "effects": {"reputation": 3}}
+          ]},
+        {"label": "Open a few doors", "detail": "You know people with old pipes.", "reply": "Three calls, three meetings.",
+          "ends": [
+            {"chance": 1, "days": [300, 700], "text": "{name}'s company has forty people now. The first meeting room is named after you, which is embarrassing.", "effects": {"reputation": 6}}
+          ]},
+        {"label": "Say that you are proud", "detail": "And leave it there. It is true, after all.", "reply": "{name} did not come only for the money, and stays for lunch.", "effects": {"energy": 4}}
+      ]
+    },
+    {
+      "id": "uncle_papers", "title": "An envelope from your uncle",
+      "needs": {"worth_from": 4000},
+      "text": "In your uncle's things there was an envelope for you: twelve old certificates of a company nobody has heard of. A searcher would find out what became of it, for {cost}.",
+      "options": [
+        {"label": "Pay the searcher", "detail": "It may be nothing but nice paper.", "reply": "The searcher puts on gloves, which seems a good sign.", "cost": {"share": 0.004, "least": 150, "most": 60000},
+          "ends": [
+            {"chance": 0.62, "days": [60, 250], "text": "Your uncle's company went under eighty years ago. The certificates sell for {back}, to somebody who collects ships.", "back": 0.3},
+            {"chance": 0.27, "days": [100, 300], "text": "Your uncle's company was bought, and that one was bought too. There was still money waiting: {back}.", "back": 2},
+            {"chance": 0.11, "days": [150, 400], "text": "Your uncle's company still exists, under another name, and owes you eighty years of patience: {back}.", "back": 4.5}
+          ]},
+        {"label": "Frame one of them", "detail": "They have ships on them.", "reply": "It looks good over the desk.", "effects": {"energy": 3}},
+        {"label": "Look for yourself", "detail": "Evenings in old registers. You learn how companies die.", "reply": "You find out more than you wanted to know about steam.", "effects": {"energy": -6},
+          "ends": [
+            {"chance": 0.85, "days": [60, 200], "text": "You know now how your uncle's company ended: badly, in 1931.", "effects": {"finance": 2}},
+            {"chance": 0.15, "days": [60, 200], "text": "You found it. A bank had kept {gain} for your uncle all this time.", "gain": {"share": 0.004, "least": 400, "most": 150000}, "effects": {"finance": 2}}
+          ]}
+      ]
+    },
+    {
+      "id": "barn_car", "title": "The car in the barn",
+      "needs": {"worth_from": 20000},
+      "text": "A farmer outside {city} has a car under a sheet that nobody has driven for forty years. {cost}, as it stands. There is a family of mice in the back seat.",
+      "options": [
+        {"label": "Buy it as it is", "detail": "Somebody will want it one day.", "reply": "The mice are asked to leave.", "cost": {"share": 0.006, "least": 800, "most": 300000},
+          "ends": [
+            {"chance": 0.6, "days": [300, 700], "text": "Somebody who collects them has bought the car from the barn, for {back}.", "back": 1.15},
+            {"chance": 0.4, "days": [300, 700], "text": "It turns out that there were many of these cars, and nobody liked them. You get {back} for it.", "back": 0.6}
+          ]},
+        {"label": "Buy it and restore it", "detail": "{cost} with everything. Two years, if the parts can be found.", "reply": "The first thing the mechanic says is “Oh dear.”", "cost": {"share": 0.018, "least": 2500, "most": 900000},
+          "ends": [
+            {"chance": 0.35, "days": [500, 800], "text": "The car from the barn runs, and is lovely, and cost more than it is worth. You sell it for {back}.", "back": 0.75},
+            {"chance": 0.45, "days": [600, 900], "text": "The car from the barn won second prize at a show, and was sold in the parking lot for {back}.", "back": 1.35, "effects": {"energy": 3}},
+            {"chance": 0.2, "days": [600, 1000], "text": "The car from the barn is the last one with that engine. Two people wanted it very much: {back}.", "back": 2.4, "effects": {"reputation": 2}}
+          ]},
+        {"label": "Leave it to the mice", "detail": "They were there first.", "reply": "The farmer puts the sheet back."}
+      ]
+    },
+    {
+      "id": "no_road", "title": "Land without a road",
+      "needs": {"worth_from": 12000},
+      "text": "A plot far outside {city} is for sale for {cost}. It has a view, a fence and no road. {full} from the land office says that there has been talk of a road since 1974.",
+      "options": [
+        {"label": "Buy it and wait", "detail": "Land does not eat anything.", "reply": "You own a view.", "cost": {"share": 0.01, "least": 1000, "most": 8000000},
+          "ends": [
+            {"chance": 0.55, "days": [1000, 1500], "text": "Still no road to your plot, but a neighbor wants it for goats. You get {back}.", "back": 0.7},
+            {"chance": 0.3, "days": [900, 1500], "text": "A small road now goes past your plot. It sells for {back}.", "back": 1.7},
+            {"chance": 0.15, "days": [1000, 1600], "text": "The road is being built, with an exit exactly there. Your plot sells for {back}.", "back": 4, "effects": {"reputation": 1}}
+          ]},
+        {"label": "Walk over it with {name}", "detail": "It is a nice day, and {name} knows every fence in the county.", "reply": "You learn how land is really sold: slowly, and over coffee.", "effects": {"negotiation": 2, "energy": 3}},
+        {"label": "Pass", "detail": "A view is not a road.", "reply": "The fence creaks as you drive off.",
+          "ends": [
+            {"chance": 0.2, "days": [900, 1500], "text": "They built the road. You drive past the plot now and then."},
+            {"chance": 0.8, "days": [900, 1500], "text": "Somebody keeps goats on the plot without a road. They seem happy."}
+          ]}
+      ]
+    },
+    {
+      "id": "orchestra", "title": "The roof of the concert hall",
+      "needs": {"worth_from": 4000000},
+      "text": "It rains on the second violins. The orchestra of {city} plays under an old roof, and {full}, who conducts it, has come to you with a bucket.",
+      "says": "Forte we can manage. It's the quiet parts where you hear it drip.",
+      "options": [
+        {"label": "Pay for the roof", "detail": "{cost}. Your name would be on the hall.", "reply": "{name} leaves the bucket with you, as a present.", "cost": {"share": 0.006, "least": 20000, "most": 100000000}, "effects": {"reputation": 4},
+          "ends": [
+            {"chance": 1, "days": [400, 800], "text": "The concert hall is open again, and dry. They play something written for you. It is modern, but everybody stands up at the end.", "effects": {"reputation": 9, "energy": 12}}
+          ]},
+        {"label": "Match what others give", "detail": "{cost}, and only if the city finds the other half.", "reply": "“Clever,” says {name}, and goes to find the city.", "cost": {"share": 0.003, "least": 10000, "most": 50000000},
+          "ends": [
+            {"chance": 0.7, "days": [300, 700], "text": "The city found its half. The hall has a new roof, and nobody knows whose idea it was except everybody.", "effects": {"reputation": 7}},
+            {"chance": 0.3, "days": [300, 600], "text": "The city did not find its half. Your money comes back, and the bucket stays where it is.", "back": 1}
+          ]},
+        {"label": "Buy two tickets", "detail": "And an umbrella.", "reply": "The second violins play very well for people with wet shoes.", "effects": {"energy": 4}}
+      ]
+    },
+    {
+      "id": "book", "title": "Somebody should write this down",
+      "needs": {"worth_from": 2000000},
+      "text": "A publisher asks for a book about how you did it. “Two hundred pages,” says {full}. “People will want to know. You could also have it written.”",
+      "options": [
+        {"label": "Write it yourself", "detail": "A few months of early mornings.", "reply": "The first page takes a week.", "effects": {"energy": -14, "management": 2},
+          "ends": [
+            {"chance": 0.5, "days": [250, 500], "text": "Your book is out. It sold three thousand copies, which makes {gain}, and forty people wrote to say that it helped.", "gain": {"share": 0, "least": 4000, "most": 4000}, "effects": {"reputation": 4}},
+            {"chance": 0.3, "days": [250, 500], "text": "Your book is out. A critic calls it “long.”", "effects": {"reputation": -1, "management": 1}},
+            {"chance": 0.2, "days": [250, 500], "text": "Your book is on every table in every airport. It earned you {gain}, and strangers quote it to you.", "gain": {"share": 0, "least": 180000, "most": 180000}, "effects": {"reputation": 9}}
+          ]},
+        {"label": "Have it written", "detail": "{cost} for somebody who writes better than you.", "reply": "The writer asks about your childhood, and seems disappointed.", "cost": {"share": 0.002, "least": 8000, "most": 150000},
+          "ends": [
+            {"chance": 0.65, "days": [200, 400], "text": "Your book is out, and reads well. It brought back {back}.", "back": 0.6, "effects": {"reputation": 2}},
+            {"chance": 0.35, "days": [200, 400], "text": "Your book is out, and sells. It brought back {back}. The writer sounds more like you than you do.", "back": 1.8, "effects": {"reputation": 5}}
+          ]},
+        {"label": "Say that it is not over yet", "detail": "A book has an end.", "reply": "“That's a good first line,” says {name}."}
+      ]
+    },
+    {
+      "id": "stage", "title": "Twenty minutes on a stage",
+      "text": "You are asked to speak to four hundred people in {city}, in three weeks. {full} from the organizers says that everybody is nervous, and that it helps to know it.",
+      "options": [
+        {"label": "Practice every evening", "detail": "It takes a lot out of you.", "reply": "By the second week the neighbors know it by heart.", "effects": {"energy": -8},
+          "ends": [
+            {"chance": 0.85, "days": [21, 28], "text": "Four hundred people, twenty minutes, and nobody looked at a phone. Your speech is what they talk about on the stairs.", "effects": {"reputation": 6, "negotiation": 2}},
+            {"chance": 0.15, "days": [21, 28], "text": "The microphone failed after two minutes. You finished your speech without it, and they liked you for it.", "effects": {"reputation": 4}}
+          ]},
+        {"label": "Trust yourself", "detail": "You know what you want to say. More or less.", "reply": "You write three words on your hand.",
+          "ends": [
+            {"chance": 0.45, "days": [21, 28], "text": "You made it up as you went, and it was the best speech of the evening.", "effects": {"reputation": 6}},
+            {"chance": 0.55, "days": [21, 28], "text": "You lost the thread in minute six and found it in minute fourteen. People were kind about your speech.", "effects": {"reputation": -2, "negotiation": 1}}
+          ]},
+        {"label": "Decline", "detail": "Four hundred is a lot of people.", "reply": "They ask somebody else, who says yes at once."}
+      ]
+    },
+    {
+      "id": "slow_down", "title": "Your doctor has an opinion",
+      "needs": {"age_from": 38},
+      "text": "“Nothing is wrong with you yet,” says Dr. {last}, and lets the last word hang in the air. “Take three weeks off. Completely off.”",
+      "options": [
+        {"label": "Take the three weeks", "detail": "{cost} for a small house with no reception.", "reply": "On the second day you notice birds.", "cost": {"share": 0.0015, "least": 300, "most": 40000},
+          "ends": [
+            {"chance": 1, "days": [21, 25], "text": "You are back from your three weeks. Things went on without you, which is good news if you think about it.", "effects": {"energy": 22}}
+          ]},
+        {"label": "Take the evenings off", "detail": "Nobody has to know.", "reply": "You are in bed at ten, looking at the ceiling.",
+          "ends": [
+            {"chance": 1, "days": [20, 40], "text": "The free evenings helped, a bit.", "effects": {"energy": 9}}
+          ]},
+        {"label": "Keep going", "detail": "There is too much to do.", "reply": "“They all say that,” says Dr. {last}.", "effects": {"management": 1},
+          "ends": [
+            {"chance": 0.6, "days": [30, 90], "text": "You feel fine. You do not tell the doctor, who asks."},
+            {"chance": 0.4, "days": [30, 90], "text": "One morning you cannot get up, and stay in bed for a week. It costs {bill} and a good deal of pride.", "bill": {"share": 0.0005, "least": 150, "most": 15000}, "effects": {"energy": -22}}
+          ]}
+      ]
+    },
+    {
+      "id": "dog", "title": "The dog that chose you",
+      "text": "A dog has followed you for nine blocks. It has no collar, one ear up, one ear down, and has now sat down on your foot.",
+      "options": [
+        {"label": "Take it home", "detail": "{cost} for the vet, food and one chewed shoe.", "reply": "It picks the best chair, without looking for long.", "cost": {"share": 0.0005, "least": 90, "most": 2000}, "effects": {"energy": 8},
+          "ends": [
+            {"chance": 0.8, "days": [300, 900], "text": "The dog knows by now when you have had a bad day before you do. Somebody in the park says that you look younger.", "effects": {"energy": 12, "reputation": 1}},
+            {"chance": 0.2, "days": [20, 60], "text": "A girl on a bicycle knows the dog, and the dog knows her. It looks back at you once. Her parents pay for the vet: {back}.", "back": 1, "effects": {"reputation": 3}}
+          ]},
+        {"label": "Find its owner", "detail": "It means putting up notes with a bad drawing of the dog.", "reply": "The drawing is really quite bad.", "effects": {"energy": -2},
+          "ends": [
+            {"chance": 0.6, "days": [5, 20], "text": "Somebody knew the dog from your drawing, which says something about the dog. Its owner cries, and shakes your hand for a long time.", "effects": {"reputation": 3}},
+            {"chance": 0.4, "days": [5, 20], "text": "Nobody called about the dog, but the woman from the bakery has taken it in. It still sits on your foot when you buy bread.", "effects": {"energy": 4}}
+          ]},
+        {"label": "Keep walking", "detail": "Slowly, because of the foot.", "reply": "It watches you to the corner."}
+      ]
+    },
+    {
+      "id": "shelter", "title": "A chair that nobody wants",
+      "needs": {"worth_from": 2000},
+      "text": "The animal shelter of {city} needs somebody at the head of its board. The last one left in the middle of a sentence. {full} asks whether you would.",
+      "options": [
+        {"label": "Take the chair", "detail": "A year of long evenings with people who love animals and dislike each other.", "reply": "The first meeting ends at midnight, about a goat.", "effects": {"energy": -10},
+          "ends": [
+            {"chance": 1, "days": [360, 380], "text": "Your year at the shelter is over. Every cage is empty, the books are in order, and you can now settle a fight between any two people.", "effects": {"management": 4, "negotiation": 2, "reputation": 4}}
+          ]},
+        {"label": "Put its books in order", "detail": "One weekend, and then never again.", "reply": "There are receipts in a shoebox. There are three shoeboxes.", "effects": {"energy": -5},
+          "ends": [
+            {"chance": 1, "days": [10, 30], "text": "The shelter's books are in order for the first time since it opened.", "effects": {"finance": 2, "reputation": 2}}
+          ]},
+        {"label": "Give {cost} and stay home", "detail": "Food for a winter.", "reply": "{full} writes you a receipt, and puts it in a shoebox.", "cost": {"share": 0.001, "least": 100, "most": 250000},
+          "ends": [
+            {"chance": 1, "days": [100, 200], "text": "The shelter made it through the winter. There is a card, signed with paws.", "effects": {"reputation": 3}}
+          ]}
+      ]
+    },
+    {
+      "id": "two_dates", "title": "Two things on one evening",
+      "needs": {"family": "school_child"},
+      "text": "{relative} has the lead in the school play tonight, as a tree with a long speech. At the same hour, somebody who could bring you a lot of business is in {city} for one evening only.",
+      "options": [
+        {"label": "Go to the play", "detail": "You promised.", "reply": "It is a very long speech for a tree.", "effects": {"closeness": 8, "energy": 2},
+          "ends": [
+            {"chance": 0.7, "days": [700, 1500], "text": "{relative} still knows the speech of the tree, and that you sat in the second row."},
+            {"chance": 0.3, "days": [20, 60], "text": "The one you did not meet that evening heard why, and called. “I have children too.” It turned into {gain}.", "gain": {"share": 0.002, "least": 300, "most": 2000000}, "effects": {"reputation": 2}}
+          ]},
+        {"label": "Go to the meeting", "detail": "There will be other plays.", "reply": "The dinner goes well. You look at your phone twice.", "effects": {"closeness": -9},
+          "ends": [
+            {"chance": 0.6, "days": [20, 60], "text": "The meeting on the evening of the play was worth it, in one way: {gain}.", "gain": {"share": 0.006, "least": 800, "most": 6000000}},
+            {"chance": 0.4, "days": [20, 60], "text": "Nothing came of the meeting on the evening of the play."}
+          ]}
+      ]
+    },
+    {
+      "id": "lemonade", "title": "A business plan in crayon",
+      "needs": {"family": "school_child"},
+      "text": "{relative} sells lemonade in front of the house and wants to grow. There is a plan in crayon. It asks for {cost}, for “a real sign and ice.”",
+      "says": "I did the math. Mostly it's the ice.",
+      "options": [
+        {"label": "Lend it, with a contract", "detail": "With interest, and a date.", "reply": "{relative} reads the contract twice, and asks what “interest” is. It takes the whole evening.", "cost": {"share": 0, "least": 45, "most": 45}, "effects": {"closeness": 5},
+          "ends": [
+            {"chance": 0.7, "days": [30, 90], "text": "{relative} pays you back in coins, with interest, and wants a receipt: {back}.", "back": 1.1, "effects": {"closeness": 4}},
+            {"chance": 0.3, "days": [1200, 2000], "text": "You find the lemonade contract framed on {relative}'s wall. The money is still owed.", "back": 0, "effects": {"closeness": 6}}
+          ]},
+        {"label": "Give it as a present", "detail": "It is lemonade.", "reply": "The sign is very large.", "cost": {"share": 0, "least": 45, "most": 45}, "effects": {"closeness": 5},
+          "ends": [
+            {"chance": 1, "days": [20, 60], "text": "The lemonade stand has closed. {relative} spent the rest on ice cream for the whole street.", "effects": {"closeness": 3}}
+          ]},
+        {"label": "Say: earn it first", "detail": "The way you had to.", "reply": "{relative} squeezes harder.",
+          "ends": [
+            {"chance": 0.6, "days": [30, 60], "text": "{relative} bought the sign for the lemonade stand without your help, and lets you know it.", "effects": {"closeness": 3}},
+            {"chance": 0.4, "days": [30, 60], "text": "The lemonade stand has closed. {relative} says that the market was not ready.", "effects": {"closeness": -2}}
+          ]}
+      ]
+    },
+    {
+      "id": "year_abroad", "title": "A year on the other side of the world",
+      "needs": {"family": "grown_child"},
+      "text": "{relative} wants to go away for a year, to work on a boat, see things, and think. It would take {cost}. Your own year like that never happened.",
+      "options": [
+        {"label": "Pay for it", "detail": "And try not to call every day.", "reply": "{relative} is packed before you have finished the sentence.", "cost": {"share": 0.003, "least": 3000, "most": 120000}, "effects": {"closeness": 6},
+          "ends": [
+            {"chance": 1, "days": [360, 400], "text": "{relative} is back, brown and louder than before, and hugs you for a long time. There is a stone from a beach for your desk.", "effects": {"closeness": 10, "energy": 5}}
+          ]},
+        {"label": "Pay half", "detail": "The other half comes from work.", "reply": "{relative} finds work in a kitchen the same evening.", "cost": {"share": 0.0015, "least": 1500, "most": 60000}, "effects": {"closeness": 3},
+          "ends": [
+            {"chance": 0.8, "days": [420, 500], "text": "{relative} is back from the year away, and says that the kitchen was the best part.", "effects": {"closeness": 9}},
+            {"chance": 0.2, "days": [60, 120], "text": "{relative} liked the kitchen so much that the boat is off. Your money comes back.", "back": 1, "effects": {"closeness": 4}}
+          ]},
+        {"label": "Say that now is not the time", "detail": "There are more sensible things.", "reply": "“Fine,” says {relative}. It does not sound fine.", "effects": {"closeness": -8},
+          "ends": [
+            {"chance": 1, "days": [300, 700], "text": "{relative} brings up the boat at dinner. It has become a joke, mostly.", "effects": {"closeness": -2}}
+          ]}
+      ]
+    },
+    {
+      "id": "partner_shop", "title": "What {relative} has always wanted",
+      "needs": {"family": "partner", "worth_from": 25000},
+      "text": "{relative} has found a small shop with a bell on the door, and has wanted one for as long as you have known each other. It would sell old maps. {cost} would do it.",
+      "options": [
+        {"label": "Do it", "detail": "Maps are not a big market.", "reply": "The bell rings for the first time. It is you.", "cost": {"share": 0.012, "least": 4000, "most": 1500000}, "effects": {"closeness": 10},
+          "ends": [
+            {"chance": 0.4, "days": [500, 900], "text": "{relative} is closing the map shop, and is not sad about it. “I know now.” There is {back} left.", "back": 0.3, "effects": {"closeness": 3}},
+            {"chance": 0.4, "days": [600, 1000], "text": "The map shop pays for itself, and {relative} has paid you back {back}.", "back": 1.05, "effects": {"closeness": 5}},
+            {"chance": 0.2, "days": [600, 1100], "text": "Collectors fly in for {relative}'s maps. A museum bought half the shop, and you get {back}.", "back": 2.6, "effects": {"closeness": 5, "reputation": 2}}
+          ]},
+        {"label": "Try it for one summer", "detail": "A stand at the market first, with a borrowed bell.", "reply": "{relative} looks at you, and at the bell. “All right.”", "effects": {"closeness": 3},
+          "ends": [
+            {"chance": 0.5, "days": [90, 140], "text": "The summer with the maps is over. {relative} sold eleven, and would rather travel to the places.", "effects": {"closeness": 5, "energy": 4}},
+            {"chance": 0.5, "days": [90, 140], "text": "The summer with the maps is over. {relative} made {gain}, and is already looking at the shop again.", "gain": {"share": 0, "least": 900, "most": 900}, "effects": {"closeness": 5}}
+          ]},
+        {"label": "Say that it will not pay", "detail": "It probably will not.", "reply": "{relative} folds up the plan, carefully.", "effects": {"closeness": -7},
+          "ends": [
+            {"chance": 1, "days": [200, 500], "text": "Somebody else has opened a shop with a bell on the door. {relative} goes in now and then.", "effects": {"closeness": -3}}
+          ]}
+      ]
+    },
+    {
+      "id": "tenant_time", "title": "A tenant asks for time",
+      "needs": {"owns": "let_building"},
+      "text": "{full} has lived at {place} for years and never paid late. Now the job is gone, and {name} asks for two months.",
+      "says": "I'm not asking for less. I'm asking for later.",
+      "options": [
+        {"label": "Carry the rent for them", "detail": "{cost} until {name} has work again.", "reply": "{name} cannot speak for a moment, and then sweeps the whole path to the door.", "cost": {"share": 0.0015, "least": 1500, "most": 9000},
+          "ends": [
+            {"chance": 0.55, "days": [90, 250], "text": "{name} at {place} has work again, and paid back every cent: {back}. The kitchen has been painted too.", "back": 1, "effects": {"condition": 0.03, "reputation": 2}},
+            {"chance": 0.25, "days": [90, 200], "text": "{name} moved out of {place} at night. The key was under the mat, with a note: “Sorry.”", "back": 0},
+            {"chance": 0.2, "days": [600, 1200], "text": "You remember {name} from {place}, who needed two months once.", "then": "tenant_cafe"}
+          ]},
+        {"label": "Find {name} a job", "detail": "You know a few people who need somebody.", "reply": "You make five calls. The fifth one works.", "effects": {"energy": -4},
+          "ends": [
+            {"chance": 0.8, "days": [30, 90], "text": "{name} from {place} starts on Monday, and is on time with the rent again.", "effects": {"reputation": 4}},
+            {"chance": 0.2, "days": [30, 90], "text": "The job was nothing for {name}, who has moved in with a sister. It ends well, and you find a new tenant.", "effects": {"reputation": 1}}
+          ]},
+        {"label": "Go by the lease", "detail": "It is a contract, after all.", "reply": "{name} nods, and starts packing.",
+          "ends": [
+            {"chance": 0.5, "days": [40, 90], "text": "The flat at {place} is let again, to somebody who also seems nice."},
+            {"chance": 0.5, "days": [20, 60], "text": "People at {place} remember how it went with {name}.", "effects": {"reputation": -4}}
+          ]}
+      ]
+    },
+    {
+      "id": "tenant_cafe", "title": "Two months, years ago",
+      "only_later": true,
+      "text": "{full} has opened a café around the corner from {place}. There is a table by the window with a small sign: your name, and “paid in advance.”",
+      "says": "I counted it once. It was exactly sixty-one days.",
+      "options": [
+        {"label": "Sit down", "detail": "Coffee for life, it seems.", "reply": "It is a good table.", "effects": {"energy": 8},
+          "ends": [
+            {"chance": 1, "days": [60, 200], "text": "People in {city} know the story of the table by the window.", "effects": {"reputation": 5}}
+          ]},
+        {"label": "Offer to help it grow", "detail": "{cost} for a second café.", "reply": "{name} says yes before you have finished.", "cost": {"share": 0.01, "least": 2000, "most": 1500000},
+          "ends": [
+            {"chance": 0.3, "days": [500, 900], "text": "The second café was one too many. You get {back} back, and the first one is still full.", "back": 0.4},
+            {"chance": 0.7, "days": [500, 1000], "text": "{name}'s cafés did well, and {name} buys your part back for {back}.", "back": 1.7, "effects": {"reputation": 2}}
+          ]}
+      ]
+    },
+    {
+      "id": "behind_wall", "title": "Something behind the wall",
+      "needs": {"owns": "building"},
+      "text": "While fixing a pipe at {place}, the workers have found a small iron door behind the wall. No key. It is heavy when you knock on it.",
+      "options": [
+        {"label": "Have it opened", "detail": "{cost} for the last person in {city} who still knows how.", "reply": "It takes two days, and everybody in the building has a reason to walk past.", "cost": {"share": 0.0008, "least": 400, "most": 60000},
+          "ends": [
+            {"chance": 0.6, "days": [3, 12], "text": "Behind the iron door at {place}: newspapers, a hat, and half a sandwich older than you. The newspapers bring {back}.", "back": 0.3},
+            {"chance": 0.28, "days": [3, 12], "text": "Behind the iron door at {place}: a tin box of silver coins, worth {back}.", "back": 2.2},
+            {"chance": 0.12, "days": [3, 12], "text": "Behind the iron door at {place}: the wages of a factory that closed a hundred years ago. A collector pays {back}.", "back": 5, "effects": {"reputation": 2}}
+          ]},
+        {"label": "Give it to the museum", "detail": "Door, wall and all.", "reply": "The museum sends four people and a crane.",
+          "ends": [
+            {"chance": 1, "days": [60, 200], "text": "The iron door from {place} is in the museum, closed. People stand in front of it and guess. Your name is on the sign.", "effects": {"reputation": 6}}
+          ]},
+        {"label": "Close the wall again", "detail": "Some things are better as a story.", "reply": "The workers sign their names on the bricks before they close it.",
+          "ends": [
+            {"chance": 1, "days": [200, 500], "text": "People at {place} still tell each other what is behind the wall. Last week it was a submarine.", "effects": {"reputation": 1}}
+          ]}
+      ]
+    },
+    {
+      "id": "mural", "title": "A wall for a painter",
+      "needs": {"owns": "building"},
+      "text": "{full} would like to paint the big bare wall at {place}, from the ground to the roof, for nothing. The sketch shows a whale in a business suit.",
+      "options": [
+        {"label": "Say yes to the whale", "detail": "You will be the owner of the whale.", "reply": "{name} needs nine days and a great deal of blue.",
+          "ends": [
+            {"chance": 0.65, "days": [60, 200], "text": "People cross {city} to be photographed with your whale at {place}.", "effects": {"reputation": 6, "condition": 0.02}},
+            {"chance": 0.35, "days": [40, 120], "text": "The neighbors across from {place} have looked at the whale for long enough, and say so in the paper.", "effects": {"reputation": -3}}
+          ]},
+        {"label": "Ask for something quieter", "detail": "Trees, perhaps.", "reply": "“Trees,” says {name}, and writes it down as if it hurt.",
+          "ends": [
+            {"chance": 1, "days": [60, 200], "text": "There are trees on the wall at {place}. Birds have flown into it twice, which {name} takes as praise.", "effects": {"reputation": 2, "condition": 0.02}}
+          ]},
+        {"label": "Keep the wall bare", "detail": "It is a wall.", "reply": "{name} looks at it a little longer before leaving.",
+          "ends": [
+            {"chance": 1, "days": [200, 500], "text": "The whale is on somebody else's wall now, and on every postcard of {city}."}
+          ]}
+      ]
+    },
+    {
+      "id": "storeroom", "title": "Smoke in the storeroom",
+      "needs": {"owns": "firm"},
+      "text": "It was only a cable at {firm}, and somebody was there with a bucket. But the electrician says that all the wiring is as old as that cable.",
+      "options": [
+        {"label": "Replace all of it", "detail": "{cost}, and a week of dust.", "reply": "The electrician whistles while working, which costs extra.", "cost": {"share": 0.006, "least": 1500, "most": 600000},
+          "ends": [
+            {"chance": 1, "days": [20, 40], "text": "All the wiring at {firm} is new. The people there noticed that you did not hesitate.", "effects": {"morale": 0.06, "firm_reputation": 0.02}}
+          ]},
+        {"label": "Replace the worst of it", "detail": "{cost}. The rest has held for thirty years.", "reply": "“Your place,” says the electrician.", "cost": {"share": 0.0015, "least": 400, "most": 150000},
+          "ends": [
+            {"chance": 0.72, "days": [200, 500], "text": "The old wiring at {firm} has held. You have stopped thinking about it."},
+            {"chance": 0.28, "days": [60, 400], "text": "There was a fire at {firm} at night, from a cable that was not the worst one. Nobody was hurt. It costs {bill}.", "bill": {"share": 0.018, "least": 4000, "most": 1800000}, "effects": {"morale": -0.06, "firm_reputation": -0.03}}
+          ]},
+        {"label": "Buy more buckets", "detail": "It worked, after all.", "reply": "There are now eleven buckets.",
+          "ends": [
+            {"chance": 0.5, "days": [100, 400], "text": "Nothing has burned at {firm}. The buckets are used for umbrellas."},
+            {"chance": 0.5, "days": [40, 300], "text": "There was a fire at {firm}, and eleven buckets were not enough. Nobody was hurt. It costs {bill}, and people ask what you knew.", "bill": {"share": 0.022, "least": 5000, "most": 2200000}, "effects": {"morale": -0.12, "firm_reputation": -0.06, "reputation": -4}}
+          ]}
+      ]
+    },
+    {
+      "id": "star", "title": "Your best person has an offer",
+      "needs": {"owns": "firm"},
+      "text": "{full}, who knows where everything is at {firm}, has an offer from somebody bigger, and tells you before saying yes to it. That alone is worth something.",
+      "options": [
+        {"label": "Pay to keep {name}", "detail": "A bonus of {cost}, today.", "reply": "{name} calls the others from your office, and says no.", "cost": {"share": 0.004, "least": 1500, "most": 800000},
+          "ends": [
+            {"chance": 0.75, "days": [300, 700], "text": "{name} is still at {firm}, and trained half of the people there.", "effects": {"morale": 0.05, "firm_reputation": 0.04, "management": 1}},
+            {"chance": 0.25, "days": [100, 250], "text": "{name} left {firm} after all. The second offer was even bigger.", "effects": {"morale": -0.04}}
+          ]},
+        {"label": "Give {name} more to decide", "detail": "It costs nothing but control.", "reply": "“Say that again,” says {name}, and sits down.",
+          "ends": [
+            {"chance": 0.6, "days": [300, 600], "text": "Things are done differently at {firm} since {name} decides more. Better, mostly.", "effects": {"morale": 0.06, "firm_reputation": 0.05, "management": 2}},
+            {"chance": 0.4, "days": [200, 500], "text": "{name} was a wonderful expert and is not a wonderful boss. You have an honest talk, and {firm} calms down again.", "effects": {"morale": -0.05, "management": 2}}
+          ]},
+        {"label": "Wish {name} well", "detail": "And mean it. Doors can stay open.", "reply": "There is a cake, and a speech that is too long.",
+          "ends": [
+            {"chance": 0.6, "days": [20, 60], "text": "Nobody at {firm} can find anything since {name} left.", "effects": {"morale": -0.05}},
+            {"chance": 0.4, "days": [700, 1300], "text": "{name} is back at {firm}, with everything they learned at the big place. “You left the door open.”", "effects": {"morale": 0.06, "firm_reputation": 0.06, "management": 1}}
+          ]}
+      ]
+    },
+    {
+      "id": "big_customer", "title": "A customer with sharp elbows",
+      "needs": {"owns": "firm"},
+      "text": "The biggest customer that ever called {firm} wants everything you have, for a year, and wants it cheaper than you can really do it. {full} says that it is a chance. {full} says that to everybody.",
+      "options": [
+        {"label": "Take it anyway", "detail": "{cost} out of your pocket to make it work. Everybody will see the name.", "reply": "The first order arrives before you have hung up.", "cost": {"share": 0.008, "least": 2000, "most": 2500000},
+          "ends": [
+            {"chance": 0.55, "days": [350, 400], "text": "The year with the big customer is over. {firm} was tired and is now known everywhere. What was left over brings {back}.", "back": 1.1, "effects": {"firm_reputation": 0.08, "morale": -0.03}},
+            {"chance": 0.45, "days": [150, 350], "text": "The big customer found somebody cheaper, as they do. {firm} keeps {back} and a full storeroom.", "back": 0.45, "effects": {"morale": -0.05, "negotiation": 2}}
+          ]},
+        {"label": "Name a fair price", "detail": "They may hang up.", "reply": "There is a very long silence on the phone.",
+          "ends": [
+            {"chance": 0.4, "days": [10, 30], "text": "The big customer took your price at {firm}, for half of what they first wanted. It brings {gain}.", "gain": {"share": 0.004, "least": 1000, "most": 1200000}, "effects": {"firm_reputation": 0.03, "negotiation": 2}},
+            {"chance": 0.6, "days": [10, 30], "text": "The big customer went elsewhere. {firm} sleeps well.", "effects": {"negotiation": 1}}
+          ]},
+        {"label": "Say no at once", "detail": "There are other customers, with softer elbows.", "reply": "You hear a pen being put down.",
+          "ends": [
+            {"chance": 1, "days": [200, 400], "text": "The place that took the big customer has closed. Two of its best people now work at {firm}.", "effects": {"morale": 0.04, "firm_reputation": 0.02}}
+          ]}
+      ]
+    },
+    {
+      "id": "regulars", "title": "The regulars want a word",
+      "needs": {"owns": "firm"},
+      "text": "Six people who have been customers of {firm} since the first day have written you a letter by hand. It used to be better, they say, and they list how.",
+      "options": [
+        {"label": "Invite them in", "detail": "An evening with six honest people. Bring something to write with.", "reply": "They bring cake, and nine pages.", "effects": {"energy": -4},
+          "ends": [
+            {"chance": 1, "days": [60, 150], "text": "You changed four of the nine pages of things at {firm}. The six regulars bring friends now.", "effects": {"firm_reputation": 0.07, "management": 2}}
+          ]},
+        {"label": "Change it all, right away", "detail": "{cost}, by the end of the month.", "reply": "The people at {firm} work late, and seem glad that somebody asked.", "cost": {"share": 0.003, "least": 800, "most": 400000},
+          "ends": [
+            {"chance": 0.7, "days": [40, 90], "text": "{firm} feels like the first day again. The regulars say so, and they do not say such things.", "effects": {"firm_reputation": 0.1, "morale": 0.03}},
+            {"chance": 0.3, "days": [40, 90], "text": "Everything at {firm} is as it used to be, and half of the new customers liked it the other way.", "effects": {"firm_reputation": 0.01}}
+          ]},
+        {"label": "Thank them for the letter", "detail": "Things change.", "reply": "You sign the answer by hand, at least.",
+          "ends": [
+            {"chance": 1, "days": [60, 150], "text": "You see the six regulars of {firm} on the other side of the street, going into another place.", "effects": {"firm_reputation": -0.05}}
+          ]}
+      ]
+    },
+    {
+      "id": "city_run", "title": "A bet with {rival}",
+      "needs": {"owns": "rival"},
+      "text": "{rival} has signed up for the city run and has signed you up too. Whoever comes in last pays {cost} to the children's hospital, and pays it with a smile.",
+      "says": "Unless your knees are as old as your ideas.",
+      "options": [
+        {"label": "Take the bet", "detail": "{cost} set aside, and six weeks of running in the rain.", "reply": "“Bring good shoes,” says {rival}.", "cost": {"share": 0.002, "least": 300, "most": 1000000}, "effects": {"energy": -4},
+          "ends": [
+            {"chance": 0.5, "days": [40, 50], "text": "You beat {rival} by eleven seconds, and will mention it for years. Your {back} is yours again.", "back": 1, "effects": {"energy": 6, "rival": 6, "reputation": 3}},
+            {"chance": 0.5, "days": [40, 50], "text": "{rival} was faster. The hospital thanks you, and there is a photo of the two of you that everybody likes.", "back": 0, "effects": {"energy": 6, "rival": 12, "reputation": 4}}
+          ]},
+        {"label": "Both pay, nobody runs", "detail": "{cost}, and your knees stay whole.", "reply": "{rival} is quiet for a moment. “That's not even a joke. All right.”", "cost": {"share": 0.002, "least": 300, "most": 1000000},
+          "ends": [
+            {"chance": 1, "days": [40, 50], "text": "The children's hospital opened a new playroom. Your name is on it, next to {rival}'s.", "effects": {"reputation": 5, "rival": 10}}
+          ]},
+        {"label": "Say that you do not run", "detail": "Not for anybody.", "reply": "“I'll wave when I pass your house,” says {rival}.", "effects": {"rival": -6}}
+      ]
+    },
+    {
+      "id": "rival_table", "title": "{rival} needs a favor",
+      "needs": {"owns": "rival", "worth_from": 30000},
+      "text": "{rival} never asks anybody for anything, and is now standing at your door. A deal has gone wrong, and {cost} is missing until Friday.",
+      "options": [
+        {"label": "Lend it until Friday", "detail": "It would be in very good hands. Probably.", "reply": "{rival} says thank you so quietly that you ask to hear it again.", "cost": {"share": 0.02, "least": 1000, "most": 20000000}, "effects": {"rival": 15},
+          "ends": [
+            {"chance": 0.8, "days": [4, 9], "text": "{rival} paid back {back}, on Friday at noon, with a bottle of very old vinegar. It is a joke you do not understand.", "back": 1.03, "effects": {"rival": 35}},
+            {"chance": 0.2, "days": [30, 60], "text": "{rival} paid in the end, and hates that it took so long. You have {back} back.", "back": 1, "effects": {"rival": 10}}
+          ]},
+        {"label": "Lend it, for a price", "detail": "Ten percent, for four days.", "reply": "“I'd have done the same,” says {rival}. It is not a compliment.", "cost": {"share": 0.02, "least": 1000, "most": 20000000}, "effects": {"rival": -8},
+          "ends": [
+            {"chance": 1, "days": [4, 9], "text": "{rival} paid back {back} to the cent, and will remember the ten percent.", "back": 1.1, "effects": {"rival": -10, "negotiation": 1}}
+          ]},
+        {"label": "Close the door", "detail": "It is a race, after all.", "reply": "You hear the footsteps for quite a while.", "effects": {"rival": -25}}
+      ]
+    },
+    {
+      "id": "childhood_home", "title": "The house you grew up in",
+      "needs": {"worth_from": 400000},
+      "text": "The house you grew up in is for sale. {cost}, says the sign. The mark on the door frame that shows how tall you were at nine is still there; you asked.",
+      "options": [
+        {"label": "Buy it for a while", "detail": "You could never live there. But somebody nice could.", "reply": "You sit on the back steps for an hour before you lock up.", "cost": {"share": 0.03, "least": 60000, "most": 700000},
+          "ends": [
+            {"chance": 0.6, "days": [700, 1200], "text": "A young family has bought the house you grew up in, for {back}. They promised to leave the door frame alone.", "back": 1.2, "effects": {"energy": 4}},
+            {"chance": 0.4, "days": [700, 1200], "text": "The house you grew up in needed a new everything. You sold it for {back}, to somebody who sings.", "back": 0.92, "effects": {"energy": 2}}
+          ]},
+        {"label": "Ask for one last look", "detail": "The agent does not mind.", "reply": "The rooms are much smaller than they were. You take a photo of the door frame.", "effects": {"energy": 9}},
+        {"label": "Leave it as you remember it", "detail": "Bigger, and with your people in it.", "reply": "You drive past, but only once.", "effects": {"energy": 2}}
+      ]
+    },
+    {
+      "id": "piano", "title": "A piano on the third floor",
+      "text": "Your friend {name} is moving on Saturday, and has a piano, a narrow staircase, and the wrong idea of how strong you are.",
+      "options": [
+        {"label": "Carry the piano", "detail": "Bring gloves.", "reply": "It takes four people, two hours, and one word you did not know you knew.", "effects": {"energy": -9},
+          "ends": [
+            {"chance": 0.6, "days": [200, 600], "text": "{name} remembers who was on the stairs that Saturday, and has told a few people with interesting jobs about you.", "effects": {"reputation": 4}},
+            {"chance": 0.4, "days": [100, 400], "text": "{name} plays the piano again, and invites everybody who carried it. It is not good, but it is loud.", "effects": {"energy": 5, "reputation": 1}}
+          ]},
+        {"label": "Pay for movers", "detail": "{cost} for three people who do this every day.", "reply": "They have it upstairs in eleven minutes. {name} is a little disappointed.", "cost": {"share": 0.0005, "least": 120, "most": 900},
+          "ends": [
+            {"chance": 1, "days": [60, 200], "text": "{name} still tells people that you sent professionals.", "effects": {"reputation": 1}}
+          ]},
+        {"label": "Say that your back hurts", "detail": "It does, now.", "reply": "“Your back,” says {name}.",
+          "ends": [
+            {"chance": 0.5, "days": [20, 60], "text": "{name} saw you carry something heavy in town.", "effects": {"reputation": -2}},
+            {"chance": 0.5, "days": [20, 60], "text": "The piano is upstairs. You were asked how your back is, twice."}
+          ]}
+      ]
+    },
+    {
+      "id": "misplaced_letter", "title": "A letter for somebody else",
+      "text": "There is a letter in your mailbox for {full}, two doors down. It looks as if somebody wrote the address with a shaking hand, and then thought about it for a while.",
+      "options": [
+        {"label": "Bring it over", "detail": "And ring the bell.", "reply": "{name} reads the back of the envelope, and has to sit down.",
+          "ends": [
+            {"chance": 0.5, "days": [20, 80], "text": "The letter was from a brother {name} had not spoken to in thirty years. Both of them were at your door today, with a very large cake.", "effects": {"energy": 6, "reputation": 3}},
+            {"chance": 0.5, "days": [20, 80], "text": "{name} never said what was in the letter, but has greeted you by name ever since.", "effects": {"reputation": 1}}
+          ]},
+        {"label": "Put it in the right mailbox", "detail": "Quick and correct.", "reply": "The lid squeaks.",
+          "ends": [
+            {"chance": 1, "days": [30, 90], "text": "There were lights on at {name}'s house all night. You wonder about the letter now and then."}
+          ]},
+        {"label": "Leave it on top of the boxes", "detail": "Somebody will see to it.", "reply": "It is windy.",
+          "ends": [
+            {"chance": 0.6, "days": [10, 40], "text": "The letter for {name} lay in the rain for two days. Somebody asked whose box it had been in.", "effects": {"reputation": -3}},
+            {"chance": 0.4, "days": [10, 40], "text": "The letter is gone. With luck, {name} has it."}
+          ]}
+      ]
+    },
+    {
+      "id": "soup", "title": "The soup next door",
+      "text": "Your neighbor {name} sells soup from the kitchen window, three days a week. There is always a line, and at the end of the month there is never any money. “What am I doing wrong?”",
+      "options": [
+        {"label": "Go through the numbers", "detail": "One evening, one shoebox, one calculator.", "reply": "By ten you know it: the soup costs more to make than it sells for.", "effects": {"energy": -4, "finance": 2},
+          "ends": [
+            {"chance": 0.6, "days": [300, 700], "text": "{name} raised the price, and the line got longer. There is a shop now, and a soup with your name on the board.", "effects": {"reputation": 4, "finance": 1}},
+            {"chance": 0.4, "days": [60, 200], "text": "{name} raised the price, nobody came for a week, and then they all came back.", "effects": {"finance": 1, "energy": 3}}
+          ]},
+        {"label": "Say: charge more", "detail": "It is almost always that.", "reply": "“People won't pay more,” says {name}. Twelve of them are listening.",
+          "ends": [
+            {"chance": 0.5, "days": [60, 200], "text": "{name} charges more for the soup now, and nobody left.", "effects": {"negotiation": 1}},
+            {"chance": 0.5, "days": [60, 200], "text": "{name} still sells soup at a loss, happily."}
+          ]},
+        {"label": "Buy a soup", "detail": "It is what the line is for.", "reply": "It is wonderful soup, and far too cheap.", "effects": {"energy": 3}}
+      ]
+    },
+    {
+      "id": "contest", "title": "A prize for a good idea",
+      "text": "The city of {city} has announced a contest: what should be done with the empty lot by the station? There is prize money for the best idea. “Nobody ever enters,” says {name} at the counter.",
+      "options": [
+        {"label": "Work out an idea", "detail": "Three weekends with paper and scissors.", "reply": "Your model has very small trees.", "effects": {"energy": -7, "management": 1},
+          "ends": [
+            {"chance": 0.2, "days": [60, 120], "text": "Your idea for the lot by the station won. The city pays you {gain}, and builds it, trees and all.", "gain": {"share": 0, "least": 5000, "most": 5000}, "effects": {"reputation": 5}},
+            {"chance": 0.45, "days": [60, 120], "text": "Your idea for the lot by the station came in third. There is a certificate, and a long handshake.", "effects": {"reputation": 2, "management": 1}},
+            {"chance": 0.35, "days": [60, 120], "text": "A parking lot won the contest for the lot by the station.", "effects": {"management": 1}}
+          ]},
+        {"label": "Send in a note", "detail": "One page, in five minutes.", "reply": "“A garden,” you write, and add a drawing.",
+          "ends": [
+            {"chance": 0.06, "days": [60, 120], "text": "You would not believe it: the garden won the contest. The city pays you {gain}.", "gain": {"share": 0, "least": 5000, "most": 5000}, "effects": {"reputation": 3}},
+            {"chance": 0.94, "days": [60, 120], "text": "Your note about the garden is on a wall at city hall, with nine others."}
+          ]},
+        {"label": "Tell {name} your idea", "detail": "For free.", "reply": "{name} writes it down, which you had not expected.",
+          "ends": [
+            {"chance": 0.5, "days": [200, 500], "text": "There is a garden by the station now. {name} waters it, and winks."},
+            {"chance": 0.5, "days": [200, 500], "text": "The lot by the station is still empty."}
+          ]}
+      ]
+    },
+    {
+      "id": "chess", "title": "A game on the train",
+      "text": "The train stands still between two stations. The person across from you opens a small chessboard. “{full},” says the stranger. “White or black?”",
+      "options": [
+        {"label": "Play to win", "detail": "You used to be good at this.", "reply": "The train moves again long before the game is over. Neither of you looks up.", "effects": {"finance": 1},
+          "ends": [
+            {"chance": 0.4, "days": [100, 400], "text": "{full}, from the train, was looking for somebody who thinks three moves ahead, and has told the right people about you.", "effects": {"reputation": 5}},
+            {"chance": 0.6, "days": [100, 400], "text": "A postcard with a chess move on it, from {full}. You send one back. It may take years.", "effects": {"energy": 3}}
+          ]},
+        {"label": "Play and talk", "detail": "The game matters less.", "reply": "{name} negotiates ship cargo for a living, and has stories from every port.", "effects": {"negotiation": 3}},
+        {"label": "Look out of the window", "detail": "There is a field, and a cow.", "reply": "“The cow it is,” says {name}, and plays alone.", "effects": {"energy": 2}}
+      ]
+    },
+    {
+      "id": "radio", "title": "The radio in the attic",
+      "text": "Behind the suitcases you find your grandparents' radio. It hums when you plug it in, and then, very quietly, there is a voice.",
+      "options": [
+        {"label": "Have it repaired", "detail": "{cost}, says {name}, who repairs nothing else.", "reply": "{name} takes it in both arms, like a cat.", "cost": {"share": 0.0008, "least": 60, "most": 900},
+          "ends": [
+            {"chance": 0.7, "days": [20, 60], "text": "The radio plays again, and sounds the way you remember. You keep it.", "effects": {"energy": 9}},
+            {"chance": 0.3, "days": [20, 60], "text": "{name} found a name scratched inside the radio, and somebody who collects them. You let it go for {back}.", "back": 3.5, "effects": {"energy": 2}}
+          ]},
+        {"label": "Sell it as it is", "detail": "Somebody will like the look of it.", "reply": "Somebody does. You get {gain}.", "gain": {"share": 0, "least": 85, "most": 85}},
+        {"label": "Leave it where it is", "detail": "It has waited this long.", "reply": "You close the attic door slowly.", "effects": {"energy": 1}}
+      ]
+    },
+    {
+      "id": "goalkeeper", "title": "Somebody has to stand in the goal",
+      "text": "The Sunday team from your street has lost its goalkeeper to a new knee. {name}, the captain, looks you up and down. “You're tall enough.”",
+      "options": [
+        {"label": "Stand in the goal", "detail": "Every Sunday, in all weather.", "reply": "You lose the first game 9 to 0. Somebody buys you breakfast.", "effects": {"energy": -5},
+          "ends": [
+            {"chance": 0.5, "days": [200, 350], "text": "The season is over. You won one game, 1 to 0, and still talk about it.", "effects": {"energy": 10, "reputation": 3}},
+            {"chance": 0.5, "days": [200, 350], "text": "The season is over. You finished last, and know eleven people who would do anything for you.", "effects": {"energy": 6, "reputation": 4}}
+          ]},
+        {"label": "Run the team instead", "detail": "Somebody has to know when the games are.", "reply": "It turns out that nobody ever did.", "effects": {"energy": -3, "management": 1},
+          "ends": [
+            {"chance": 1, "days": [200, 350], "text": "The season is over. The team finished fourth, on time for every game.", "effects": {"management": 3, "reputation": 1}}
+          ]},
+        {"label": "Watch from the side", "detail": "With an umbrella and an opinion.", "reply": "“That was offside,” you say. It was not.", "effects": {"energy": 2}}
+      ]
+    },
+    {
+      "id": "weekend_work", "title": "Everybody else has said no",
+      "needs": {"job": true},
+      "text": "Your boss has a job that must be done by Monday, and it is Friday, four o'clock. {full} from two floors up is coming down in person to see who does it.",
+      "options": [
+        {"label": "Do it", "detail": "The whole weekend.", "reply": "On Sunday night you turn off the last light in the building.", "effects": {"energy": -14, "management": 1},
+          "ends": [
+            {"chance": 0.45, "days": [5, 20], "text": "{full} remembers who was there on that weekend. There is a bonus: {gain}.", "gain": {"share": 0.002, "least": 900, "most": 20000}, "effects": {"reputation": 3}},
+            {"chance": 0.35, "days": [5, 20], "text": "Nobody said a word about your weekend. You did learn how the whole thing works, though.", "effects": {"management": 3}},
+            {"chance": 0.2, "days": [300, 800], "text": "{full} has gone to another company, and has not forgotten your weekend. People there ask about you.", "effects": {"reputation": 6}}
+          ]},
+        {"label": "Do half of it well", "detail": "And say which half.", "reply": "{full} raises an eyebrow, and nods.", "effects": {"energy": -5},
+          "ends": [
+            {"chance": 0.7, "days": [5, 20], "text": "Half of the weekend work was enough. The other half, it turned out, nobody needed.", "effects": {"reputation": 2, "negotiation": 1}},
+            {"chance": 0.3, "days": [5, 20], "text": "Half of the weekend work was not enough, says {full}.", "effects": {"reputation": -2}}
+          ]},
+        {"label": "Say no as well", "detail": "It is Friday, four o'clock.", "reply": "“Fair enough,” says {full}, and goes to ask somebody younger.",
+          "ends": [
+            {"chance": 0.7, "days": [5, 20], "text": "The weekend was lovely.", "effects": {"energy": 5}},
+            {"chance": 0.3, "days": [20, 60], "text": "The one who did the weekend work has your old desk by the window now.", "effects": {"reputation": -2}}
+          ]}
+      ]
+    },
+    {
+      "id": "found_recipe", "title": "A page in a library book",
+      "text": "In a library book about bridges there is a handwritten page: a recipe for a cake, and under it “for {name}, if I am not there on the 14th.” The book was last borrowed eleven years ago.",
+      "options": [
+        {"label": "Find out who {name} is", "detail": "It could take a while.", "reply": "The library is not allowed to tell you, and tells you which street to try.", "effects": {"energy": -3},
+          "ends": [
+            {"chance": 0.6, "days": [40, 200], "text": "You found {name}, who is seventy, and who read the page standing up. It was from a mother. The cake is on the table now.", "effects": {"energy": 8, "reputation": 4}},
+            {"chance": 0.4, "days": [60, 200], "text": "You never found {name}. But three people on that street have baked the cake, and one of them hired somebody because of you.", "effects": {"reputation": 2}}
+          ]},
+        {"label": "Bake the cake", "detail": "On the 14th, of course.", "reply": "It is a very good cake, with too much lemon.", "effects": {"energy": 5}},
+        {"label": "Put the page back", "detail": "It is not yours.", "reply": "You leave it between two bridges.",
+          "ends": [
+            {"chance": 1, "days": [300, 900], "text": "Somebody in the paper tells how they found a page with their name on it, in a library book about bridges. You were the last but one.", "effects": {"energy": 4}}
+          ]}
+      ]
+    }
+  ]
+}

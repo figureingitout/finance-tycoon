@@ -252,6 +252,63 @@ public class BankTests
         Assert.NotEqual(60, bank.Plan.Mortgage);
     }
 
+    /// <summary>Careful, balanced or aggressive sets everything else, and whoever sets a rate by hand is on their own again.</summary>
+    [Fact]
+    public void One_choice_sets_the_whole_plan()
+    {
+        GameWorld world = World();
+        Bank bank = Bought(world);
+        Assert.Equal(BankStyle.Own, bank.Style);
+        Refused(Do(world, new SetBankStyle(bank.Number, BankStyle.Own)), "careful, balanced or aggressive");
+        Refused(Do(world, new SetBankStyle(world.Banks.Banks.First(item => item.Owner == null).Number, BankStyle.Careful)), "");
+
+        var outlooks = new List<BankOutlook>();
+        foreach (BankStyle style in BankEngine.Styles)
+        {
+            BankPlan foreseen = world.Banks.PlanFor(bank, style);
+            outlooks.Add(world.Banks.OutlookOf(bank, foreseen, style));
+            Ok(world, new SetBankStyle(bank.Number, style));
+            Assert.Equal(style, bank.Style);
+            Assert.Equal(PlanControl.Manager, bank.Control);
+            Assert.True(bank.Plan.Same(foreseen));
+        }
+        for (int i = 1; i < outlooks.Count; i++)
+        {
+            Assert.True(outlooks[i].Normal > outlooks[i - 1].Normal, "More risk brings more in a normal year.");
+            Assert.True(outlooks[i].Crisis < outlooks[i - 1].Crisis, "And less in a deep crisis.");
+        }
+        Assert.True(world.Banks.PlanFor(bank, BankStyle.Careful).LowestBand > world.Banks.PlanFor(bank, BankStyle.Aggressive).LowestBand);
+
+        // Who wants to be asked is still asked after choosing another way.
+        Ok(world, new SetBankControl(bank.Number, PlanControl.Asks));
+        Ok(world, new SetBankStyle(bank.Number, BankStyle.Balanced));
+        Assert.Equal((BankStyle.Balanced, PlanControl.Asks), (bank.Style, bank.Control));
+
+        BankPlan mine = bank.Plan;
+        mine.Fees += Fix.Ratio(10, 100);
+        Ok(world, new SetBankPlan(bank.Number, mine, false));
+        Assert.Equal(BankStyle.Own, bank.Style);
+        Ok(world, new SetBankStyle(bank.Number, BankStyle.Careful));
+        Ok(world, new SetBankControl(bank.Number, PlanControl.Owner));
+        Assert.Equal(BankStyle.Own, bank.Style);
+    }
+
+    /// <summary>Nobody has to look after a bank that runs in one of the three ways: it stays above the rules and passes its exam.</summary>
+    [Theory]
+    [InlineData(BankStyle.Careful)]
+    [InlineData(BankStyle.Balanced)]
+    public void A_bank_left_alone_passes_its_exam(BankStyle style)
+    {
+        GameWorld world = World();
+        Bank bank = Bought(world);
+        Ok(world, new SetBankStyle(bank.Number, style));
+        Days(world, 500);
+        Assert.Equal(style, bank.Style);
+        Assert.Equal(BankStage.Sound, bank.Stage);
+        Assert.True(Money.FromCents(bank.Reports.Sum(report => report.Profit.Cents)) > Money.Zero);
+        Assert.Equal(Money.Zero, bank.LastYear(report => report.Fines));
+    }
+
     [Fact]
     public void A_bank_manager_asks_first()
     {

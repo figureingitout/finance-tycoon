@@ -2,7 +2,7 @@
 # The shape, the size of the picture and the lot's corner stay the same, so the game can swap one picture for the other.
 # Usage: worn.py <folder> <part> <parts> [names...]
 import colorsys, json, os, random, sys, time
-import kit, city, grand, ranch
+import kit, city, grand, ranch, shore
 plain = kit.mat
 ROOFS = {'shingle', 'tile', 'slate', 'slated', 'metal', 'metalb', 'metalw', 'bitumen', 'gravel', 'tin', 'rust', 'copper'}
 WALLS = {'redbrick', 'brown', 'tan', 'buff', 'lime', 'concrete', 'dark', 'bluegray', 'teal', 'terra', 'sage', 'white', 'trim', 'clap', 'clapb', 'clapy', 'marble', 'stone', 'framew', 'barn', 'plank', 'fieldstone', 'rail', 'steel'}
@@ -97,7 +97,7 @@ def draw(n, f, w, d):
 def name_of(n): kind, k = n.rsplit('-', 1); return kind + '_worn-' + k
 if __name__ == '__main__':
     folder = os.path.abspath(sys.argv[1]); part, parts = int(sys.argv[2]), int(sys.argv[3])
-    skip = ('land-', 'site', 'front-') + (('street-',) if os.environ.get('TURNS', '0') != '0' else ())
+    skip = ('land-', 'site', 'front-', 'beach-', 'beach_calm-', 'palm-') + (('street-',) if os.environ.get('TURNS', '0') != '0' else ())
     names = sys.argv[4:] or sorted((n for n in city.T if not n.startswith(skip)), key=lambda n: -city.T[n][0] * city.T[n][1] * (city.T[n][2] + 10))
     for i, n in enumerate(names):
         if i % parts != part or os.path.exists('%s/%s.json' % (folder, name_of(n))): continue

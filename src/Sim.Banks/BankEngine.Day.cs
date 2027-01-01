@@ -33,13 +33,14 @@ namespace Tycoon.Sim.Banks
         }
 
         /// <summary>What people would keep in the bank with this plan once word has spread.</summary>
-        public Money DepositsWanted(Bank bank, BankPlan plan)
+        public Money DepositsWanted(Bank bank, BankPlan plan) => DepositsWanted(bank, plan, bank.Known, bank.Trust);
+        private Money DepositsWanted(Bank bank, BankPlan plan, Fix known, Fix trust)
         {
             Fix extra = Fix.Max(Fix.Zero, MarketDepositRate + plan.DepositExtra) - MarketDepositRate;
             Fix pull = Fix.Clamp(FixMath.Exp(extra * Fix.FromInt(40)), Fix.Ratio(3, 10), Fix.FromInt(3));
             Fix fees = Fix.One - (plan.Fees - Fix.One) * Fix.Ratio(30, 100), staff = Fix.One + (Fix.Min(plan.Staff, Fix.Ratio(12, 10)) - Fix.One) * Half;
             Fix share = Fix.Min(Fix.One, Ratio(bank.Deposits, MarketOf(bank))), crowd = (Fix.One - share) * (Fix.One - share);
-            return Reach(bank) * (pull * fees * staff * crowd) * (bank.Known * (Fix.Ratio(4, 10) + bank.Trust * Fix.Ratio(6, 10)));
+            return Reach(bank) * (pull * fees * staff * crowd) * (known * (Fix.Ratio(4, 10) + trust * Fix.Ratio(6, 10)));
         }
 
         /// <summary>The part of deposits that is above the insured limit. A high rate draws large sums that also leave first.</summary>
