@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
@@ -37,6 +38,46 @@ namespace Tycoon.Service
         public bool OnTurn;
     }
 
+    /// <summary>Somebody at a poker table, as the player sees them.</summary>
+    public sealed class PokerSeatView
+    {
+        public string Name = "";
+        public string About = "";
+
+        /// <summary>What is in front of them, what they bet since the last cards, what they have in the pot, and what they got out of it.</summary>
+        public Money Stack, Bet, In, Won;
+        public bool Folded, IsButton;
+
+        /// <summary>Empty as long as the player may not see them.</summary>
+        public List<int> Cards = new List<int>();
+
+        /// <summary>Such as "Pair of kings", if the cards can be seen.</summary>
+        public string Hand = "";
+    }
+
+    public sealed class PokerStepView
+    {
+        public PokerStepKind Kind;
+        public int Who;
+        public Money Amount;
+        public bool AllIn;
+    }
+
+    /// <summary>The poker table. The player has the first seat.</summary>
+    public sealed class PokerView
+    {
+        public Money Blind, Pot, Taken;
+        public List<PokerSeatView> Seats = new List<PokerSeatView>();
+        public List<int> Board = new List<int>();
+        public List<PokerStepView> Steps = new List<PokerStepView>();
+        public bool IsOver, IsShown;
+
+        // What the player can do.
+        public Money ToCall, LeastRaise, MostRaise, High;
+        public bool CanRaise;
+        public PokerSeatView Me => Seats[0];
+    }
+
     /// <summary>The casinos, and the table the player sits at.</summary>
     public sealed class CasinosView
     {
@@ -66,6 +107,10 @@ namespace Tycoon.Service
         public int Pocket;
         public List<RouletteBet> Bets = new List<RouletteBet>();
         public List<SlotSymbol> Reels = new List<SlotSymbol>();
+
+        /// <summary>The poker table of the last hand, or null, and the tables to choose from by their big blind.</summary>
+        public PokerView? Poker;
+        public List<Money> Blinds = new List<Money>();
 
         // What the house keeps of a bet on average.
         public Fix BlackjackEdge, RouletteEdge, SlotEdge;
@@ -124,6 +169,8 @@ namespace Tycoon.Service
             (view.Tonight, view.Rounds, view.HighestPull) = (guest.Tonight, guest.Rounds, world.HighestPull(guest));
             (view.Game, view.IsPlaying, view.Staked, view.Paid, view.Pocket) = (guest.Game, guest.IsPlaying, guest.Staked, guest.Paid, guest.Pocket);
             (view.CanDouble, view.CanSplit) = (world.CanDouble(guest), world.CanSplit(guest));
+            view.Blinds = world.BlindsFor(guest);
+            if (guest.Poker != null) view.Poker = TableOf(guest.Poker, all.Regulars);
             view.Bets.AddRange(guest.Bets);
             foreach (int symbol in guest.Reels) view.Reels.Add(all.Symbols[symbol]);
             for (int i = 0; i < guest.Hands.Count; i++)
@@ -137,6 +184,56 @@ namespace Tycoon.Service
                 view.Dealer.Total = Blackjack.Total(view.Dealer.Cards);
             }
             return view;
+        }
+
+        private static PokerView TableOf(PokerTable table, List<PokerRegular> regulars)
+        {
+            var view = new PokerView
+            {
+                Blind = Money.FromUnits(table.Blind), Pot = Money.FromUnits(table.Pot), Taken = Money.FromUnits(table.Taken), IsOver = table.IsOver, IsShown = table.IsShown, Board = new List<int>(table.Board),
+                ToCall = Money.FromUnits(table.ToCall(0)), High = Money.FromUnits(table.High), CanRaise = !table.IsOver && table.CanRaise(0), LeastRaise = Money.FromUnits(table.RaiseOf(0).Least), MostRaise = Money.FromUnits(table.RaiseOf(0).Most),
+            };
+            for (int i = 0; i < table.Seats.Count; i++)
+            {
+                PokerSeat seat = table.Seats[i];
+                var shown = new PokerSeatView
+                {
+                    Name = seat.Regular < 0 ? "You" : regulars[seat.Regular].Name, About = seat.Regular < 0 ? "" : regulars[seat.Regular].About, Folded = seat.Folded, IsButton = table.Button == i,
+                    Stack = Money.FromUnits(seat.Stack), Bet = Money.FromUnits(seat.Bet), In = Money.FromUnits(seat.In), Won = Money.FromUnits(seat.Won),
+                };
+                if (i == 0 || (table.IsShown && !seat.Folded))
+                {
+                    shown.Cards.AddRange(seat.Cards);
+                    shown.Hand = HandName(seat.Cards, table.Board);
+                }
+                view.Seats.Add(shown);
+            }
+            foreach (PokerStep step in table.Steps) view.Steps.Add(new PokerStepView { Kind = step.Kind, Who = step.Who, Amount = Money.FromUnits(step.Dollars), AllIn = step.AllIn });
+            return view;
+        }
+
+        private static readonly string[] Ranks = { "twos", "threes", "fours", "fives", "sixes", "sevens", "eights", "nines", "tens", "jacks", "queens", "kings", "aces" };
+        private static readonly string[] High = { "2", "3", "4", "5", "6", "7", "8", "9", "10", "jack", "queen", "king", "ace" };
+
+        /// <summary>The best five cards in words, such as "Pair of kings".</summary>
+        public static string HandName(List<int> own, List<int> board)
+        {
+            int value = Poker.ValueOf(own, board), first = ((value >> 12) & 15) - 2, top = ((value >> 16) & 15) - 2;
+            switch (Poker.HandOf(value))
+            {
+                case PokerHand.RoyalFlush: return "Royal flush";
+                case PokerHand.StraightFlush: return "Straight flush up to the " + High[first];
+                case PokerHand.FourOfAKind: return "Four " + Ranks[first];
+                case PokerHand.FullHouse: return "Full house, " + Ranks[first] + " over " + Ranks[(value & 15) - 2];
+                case PokerHand.Flush: return "Flush, " + High[top] + " high";
+                case PokerHand.Straight: return "Straight up to the " + High[first];
+                case PokerHand.ThreeOfAKind: return "Three " + Ranks[first];
+                case PokerHand.TwoPair: return "Two pairs, " + Ranks[top] + " and " + Ranks[first];
+                case PokerHand.Pair: return "Pair of " + Ranks[first];
+                default:
+                    string high = High[(board.Count == 0 ? Math.Max(Poker.RankOf(own[0]), Poker.RankOf(own[1])) : (value >> 16) & 15) - 2];
+                    return char.ToUpperInvariant(high[0]) + high.Substring(1) + " high";
+            }
         }
     }
 }

@@ -81,7 +81,7 @@ namespace Tycoon.Service
 
         /// <summary>The last round at a casino that was counted, and every game since the watch began: rounds, bet, and how far off what is usual.</summary>
         private (int Visit, int Round) _round;
-        private readonly GameLook[] _games = new GameLook[4];
+        private readonly GameLook[] _games = new GameLook[5];
 
         private struct GameLook
         {
@@ -452,6 +452,9 @@ namespace Tycoon.Service
             {
                 case CasinoGame.Blackjack: (share, spread) = ((double)Blackjack.Edge.ToDecimal() * bet, 1.4 * bet * bet); break;
                 case CasinoGame.Roulette: (share, spread) = ((double)Roulette.Edge.ToDecimal() * bet, SpreadOf(guest.Bets, bet)); break;
+                case CasinoGame.Holdem:
+                    Dollars("casino", "taken from pots", Money.FromUnits(guest.Poker?.Taken ?? 0));
+                    return;
                 case CasinoGame.Slots: (share, spread) = ((1 - (double)_world.Settings.Casinos!.SlotReturn.ToDecimal()) * bet, _slotSpread ??= SpreadOf(_world.Settings.Casinos)); spread *= bet * bet; break;
                 default: return;
             }

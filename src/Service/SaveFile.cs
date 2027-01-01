@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 31;
+        public const int Format = 32;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -724,6 +724,13 @@ namespace Tycoon.Service
                 var state = (JObject)CommandLog.Need(body, "state");
                 state["casino"] = new JObject { ["houses"] = new JObject { ["tables"] = new JArray() }, ["open"] = 0 };
                 foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["year"]!["winnings"] = 0;
+            },
+
+            // Format 31 had casinos without poker.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (CommandLog.Need(state, "casino")["guests"] is JArray guests) foreach (JToken guest in guests) guest["at_poker"] = 0;
             },
         };
 

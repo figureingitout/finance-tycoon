@@ -83,6 +83,38 @@ namespace Tycoon.Sim.World
         public override void Sync(StateSync s) => Stake = s.Value("stake", Stake);
     }
 
+    /// <summary>Sits down at a poker table, if the guest does not sit there already, and gets new cards.</summary>
+    public sealed class DealHoldem : CasinoCommand
+    {
+        public DealHoldem(Money blind) { Blind = blind; }
+
+        /// <summary>The big blind, which says how high the table plays.</summary>
+        public Money Blind { get; private set; }
+        public override string Kind => "deal_holdem";
+        public override void Sync(StateSync s) => Blind = s.Value("blind", Blind);
+    }
+
+    public sealed class PlayHoldem : CasinoCommand
+    {
+        public PlayHoldem(PokerMove move, Money to = default)
+        {
+            Move = move;
+            To = to;
+        }
+
+        public PokerMove Move { get; private set; }
+
+        /// <summary>For a bet or a raise: what the guest then has in the pot since the last cards.</summary>
+        public Money To { get; private set; }
+        public override string Kind => "play_holdem";
+
+        public override void Sync(StateSync s)
+        {
+            Move = (PokerMove)s.Value("move", (int)Move);
+            To = s.Value("to", To);
+        }
+    }
+
     /// <summary>How high guests may bet at the tables of a casino that a player owns.</summary>
     public sealed class SetTableLimits : FirmCommand
     {

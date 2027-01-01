@@ -500,6 +500,21 @@ public sealed class PageTests : IDisposable
         Assert.Equal(CasinoGame.Roulette, guest.Game);
         Assert.Equal(Money.FromUnits(20), guest.Staked);
 
+        _app.Show("holdem");
+        await Tap("Sit down");
+        for (int hand = 0; hand < 12 || guest.IsPlaying; hand++)
+        {
+            Page page = await Front();
+            Assert.Equal(CasinoGame.Holdem, guest.Game);
+            string[] labels = page.AllButtons().Select(button => button.Label).ToArray();
+            if (!guest.IsPlaying) await Tap("Next hand");
+            else if (hand % 4 == 3 && guest.Poker!.CanRaise(0)) await page.AllButtons().First(button => button.Label.StartsWith("Raise to $", StringComparison.Ordinal) || button.Label.StartsWith("Bet $", StringComparison.Ordinal) || button.Label.StartsWith("All in with", StringComparison.Ordinal)).Run();
+            else await page.AllButtons().First(button => button.Label == "Check" || button.Label.StartsWith("Call $", StringComparison.Ordinal) || button.Label.StartsWith("All in for", StringComparison.Ordinal)).Run();
+            if (!guest.IsPlaying) continue;
+            _app.Show("slots");
+            await Tap("Texas hold 'em"); // A hand that waits is the only way on.
+        }
+
         _app.Show("slots");
         await Tap("Pull for $10");
         Assert.Equal(CasinoGame.Slots, guest.Game);
@@ -639,6 +654,57 @@ public sealed class PageTests : IDisposable
             for (int i = 0; i < still.Lines.Count; i++) Assert.True(Math.Abs(still.Lines[i].X1 - last.Lines[i].X1) + Math.Abs(still.Lines[i].Y1 - last.Lines[i].Y1) < 0.2f && still.Lines[i].Ink == last.Lines[i].Ink);
         }
         Assert.True(splits > 5 && doubles > 50, splits + " splits, " + doubles + " doubles");
+    }
+
+    /// <summary>What is seen of a hand of poker adds up at every moment, tells nothing too early, and ends as the table lies.</summary>
+    [Fact]
+    public async Task A_hand_of_poker_plays_back_exactly_as_it_happened()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(5_000_000)));
+        await game.SubmitAsync(new VisitCasino("brass_magpie"));
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        var show = new CasinoShow { Moves = true };
+        int shown = 0, folded = 0;
+        for (int round = 0; round < 700; round++)
+        {
+            CasinosView before = await game.GetCasinosAsync();
+            PokerTable? poker = guest.Poker;
+            Command command = !guest.IsPlaying ? new DealHoldem(Money.FromUnits(10)) : round % 9 == 0 && poker!.ToCall(0) > 0 ? new PlayHoldem(PokerMove.Fold) : round % 7 == 0 && poker!.CanRaise(0) ? new PlayHoldem(PokerMove.Raise, Money.FromUnits(poker.RaiseOf(0).Least)) : new PlayHoldem(PokerMove.Call);
+            Assert.True((await game.SubmitAsync(command)).Accepted);
+            CasinosView after = await game.GetCasinosAsync();
+            PokerView table = after.Poker!;
+            if (!table.IsShown) Assert.All(table.Seats.Skip(1), seat => Assert.Empty(seat.Cards));
+            shown += table.IsShown ? 1 : 0;
+            folded += table.Me.Folded ? 1 : 0;
+            show.Start(before, after);
+            PokerMoment first = show.Poker!.At(0), still = PokerShow.Still(table);
+            if (before.IsPlaying)
+            {
+                Assert.Equal(before.Poker!.Board.Count, first.OldBoard);
+                for (int i = 1; i < 6; i++) if (show.After.Poker!.Steps[0].Who != i) Assert.Equal((before.Poker.Seats[i].Stack, before.Poker.Seats[i].Folded), (first.Stacks[i], first.Folded[i]));
+            }
+            Money all = first.Stacks.Aggregate(Money.Zero, (sum, stack) => sum + stack) + first.Pot;
+            Drawing last = CasinoDrawings.Holdem(table, show, 358, 420, 14);
+            while (show.IsRunning)
+            {
+                PokerMoment now = show.Poker.At(show.Seconds);
+                if (!now.IsPaid) Assert.Equal(all, now.Stacks.Aggregate(Money.Zero, (sum, stack) => sum + stack) + now.Pot);
+                Assert.True(now.Bets.All(bet => bet >= Money.Zero) && now.Stacks.All(stack => stack >= Money.Zero) && now.Pot >= Money.Zero && (now.IsPaid || now.Bets.Aggregate(Money.Zero, (sum, bet) => sum + bet) <= now.Pot));
+                last = CasinoDrawings.Holdem(table, show, 358, 420, 14);
+                if (!now.IsPaid) Assert.DoesNotContain(last.Labels, label => label.Text.Contains("wins") || label.Text == "You get");
+                foreach (BoxShape box in last.Boxes) Assert.True(box.Width > 0 && box.Height > 0 && box.Y >= 0 && box.Y + box.Height <= 420.1f);
+                show.Pass(40);
+            }
+            Assert.InRange(show.Poker.Ends, 0.1f, 25f);
+            Drawing end = CasinoDrawings.Holdem(table, show, 358, 420, 14);
+            Assert.Equal(end.Labels.Select(label => label.Text), last.Labels.Select(label => label.Text));
+            Assert.Equal(table.Seats.Select(seat => seat.Stack), still.Stacks);
+            Assert.Equal(table.Pot, still.Pot);
+        }
+        Assert.True(shown > 30 && folded > 20, shown + " shown, " + folded + " folded");
     }
 
     /// <summary>Every kind of building in every condition has its photos in the app.</summary>
@@ -995,7 +1061,7 @@ public sealed class PageTests : IDisposable
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
             {
                 string[] places = { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet", "firmshares", "firmowner" };
-                _app.Show((places.FirstOrDefault(place => !seen.Contains(place)) ?? places[(step / 40 + step / 440) % 11]) + ":" + mine[step / 40 % mine.Count].Number);
+                _app.Show((places.FirstOrDefault(place => !seen.Contains(place)) ?? places[(step / 40 + step / 440) % places.Length]) + ":" + mine[step / 40 % mine.Count].Number);
             }
             if (step % 200 == 130)
             {
@@ -1037,7 +1103,7 @@ public sealed class PageTests : IDisposable
                 string place = new[] { "brass_magpie", "marigold_court", "midnight_orchard" }[choices.NextBelow(3)];
                 Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(2_000_000)));
                 await _session.Game.SubmitAsync(new VisitCasino(place));
-                _app.Show(new[] { "casinos", "casino:" + place, "blackjack", "roulette", "slots" }[step / 40 % 5]);
+                _app.Show(new[] { "casinos", "casino:" + place, "blackjack", "roulette", "slots", "holdem" }[step / 40 % 6]);
             }
             if (step % 200 == 90)
             {
@@ -1168,7 +1234,7 @@ public sealed class PageTests : IDisposable
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
             "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "casinos", "casino", "blackjack", "roulette", "slots", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "casinos", "casino", "blackjack", "roulette", "slots", "holdem", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");

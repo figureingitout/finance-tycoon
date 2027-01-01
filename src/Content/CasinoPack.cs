@@ -38,6 +38,15 @@ namespace Tycoon.Content
                     slots.Problem("symbols", "pay back " + all.SlotReturn.RoundTo(Fix.Ratio(1, 1_000)) + " of each dollar, but it must be from 0.8 to 0.98");
                 slots.RejectUnknownFields();
             }
+            if (file.Has("poker"))
+            {
+                var regulars = new HashSet<string>();
+                foreach (FieldReader item in file.Items("poker", Poker.Seats, 40))
+                {
+                    all.Regulars.Add(new PokerRegular { Id = item.NewId("id", regulars), Name = item.Text("name"), About = item.Text("about"), Careful = item.WholeNumber("careful", -100, 200), Bold = item.WholeNumber("bold", 0, 1_000), Bluffs = item.WholeNumber("bluffs", 0, 500) });
+                    item.RejectUnknownFields();
+                }
+            }
             file.RejectUnknownFields();
             return all;
         }

@@ -95,6 +95,197 @@ namespace Tycoon.Screens
         }
     }
 
+    /// <summary>What can be seen at a poker table at one moment.</summary>
+    internal sealed class PokerMoment
+    {
+        public readonly Money[] Stacks, Bets;
+        public readonly bool[] Folded;
+
+        /// <summary>The last thing each of them did since the last cards came, or empty.</summary>
+        public readonly string[] Words;
+        public Money Pot;
+
+        /// <summary>Cards on the table, how far the newest have come from 0 to 1, and how far the first two cards have.</summary>
+        public int Board;
+        public float NewCards = 1, OwnCards = 1;
+        public int OldBoard;
+        public bool IsShown, IsPaid;
+
+        /// <summary>Who does something right now, or -1.</summary>
+        public int Now = -1;
+        public PokerMoment(int seats) => (Stacks, Bets, Folded, Words) = (new Money[seats], new Money[seats], new bool[seats], new string[seats]);
+    }
+
+    /// <summary>Plays back what happened at the poker table since the player's last tap, one person after the other.</summary>
+    internal sealed class PokerShow
+    {
+        private readonly PokerView _after;
+        private readonly List<float> _at = new List<float>();
+        public readonly List<(float At, Cue Cue)> Sounds = new List<(float, Cue)>();
+        public float Ends { get; private set; }
+
+        public PokerShow(PokerView after)
+        {
+            _after = after;
+            float now = 0;
+            bool isOut = false;
+            foreach (PokerStepView step in after.Steps)
+            {
+                _at.Add(now);
+                isOut |= step.Kind == PokerStepKind.Fold && step.Who == 0;
+                Cue cue = Sound(step.Kind);
+                if (cue != Cue.None) Sounds.Add((now, cue));
+
+                // Nobody wants to wait long for a hand they are not in.
+                now += Lasts(step) * (isOut ? 0.45f : 1);
+            }
+            Ends = now;
+        }
+
+        private static Cue Sound(PokerStepKind kind)
+        {
+            switch (kind)
+            {
+                case PokerStepKind.Deal:
+                case PokerStepKind.Street:
+                case PokerStepKind.Show: return Cue.Card;
+                case PokerStepKind.Call:
+                case PokerStepKind.Bet:
+                case PokerStepKind.Raise: return Cue.ReelStop;
+                default: return Cue.None;
+            }
+        }
+
+        private static float Lasts(PokerStepView step)
+        {
+            switch (step.Kind)
+            {
+                case PokerStepKind.Blind: return 0.2f;
+                case PokerStepKind.Deal: return 0.7f;
+                case PokerStepKind.Fold: return step.Who == 0 ? 0.1f : 0.45f;
+                case PokerStepKind.Check: return step.Who == 0 ? 0.1f : 0.5f;
+                case PokerStepKind.Call: return step.Who == 0 ? 0.25f : 0.6f;
+                case PokerStepKind.Bet:
+                case PokerStepKind.Raise: return step.Who == 0 ? 0.3f : 0.9f;
+                case PokerStepKind.Street: return 0.9f;
+                case PokerStepKind.Show: return 1.2f;
+                default: return 0.5f;
+            }
+        }
+
+        /// <summary>What somebody did, in a word or two.</summary>
+        public static string WordsOf(PokerStepView step)
+        {
+            switch (step.Kind)
+            {
+                case PokerStepKind.Fold: return "Folds";
+                case PokerStepKind.Check: return "Checks";
+                case PokerStepKind.Blind: return "Blind";
+                case PokerStepKind.Call: return step.AllIn ? "All in" : "Calls";
+                case PokerStepKind.Bet: return step.AllIn ? "All in" : "Bets";
+                case PokerStepKind.Raise: return step.AllIn ? "All in" : "Raises";
+                default: return "";
+            }
+        }
+
+        /// <summary>The table as it lies now, after everything.</summary>
+        public static PokerMoment Still(PokerView view) => At(view, null, 0);
+        public PokerMoment At(float seconds) => At(_after, _at, seconds);
+
+        private static PokerMoment At(PokerView view, List<float>? times, float seconds)
+        {
+            // Going back from how it ended gives how it began.
+            var table = new PokerMoment(view.Seats.Count) { Pot = view.Pot, Board = view.Board.Count };
+            bool isNew = view.Steps.Exists(step => step.Kind == PokerStepKind.Deal);
+            for (int i = 0; i < view.Seats.Count; i++)
+            {
+                PokerSeatView seat = view.Seats[i];
+                table.Stacks[i] = seat.Stack;
+                table.Folded[i] = seat.Folded;
+                table.Words[i] = seat.Folded ? "Folded" : "";
+            }
+            var since = new Money[view.Seats.Count];
+            foreach (PokerStepView step in view.Steps)
+            {
+                if (step.Kind == PokerStepKind.Street)
+                {
+                    table.Board = Math.Min(table.Board, step.Who == 3 ? 0 : step.Who - 1);
+                    for (int i = 0; i < since.Length; i++) since[i] = Money.Zero;
+                }
+                else if (step.Kind == PokerStepKind.Win) table.Stacks[step.Who] -= step.Amount;
+                else if (step.Kind == PokerStepKind.Fold) (table.Folded[step.Who], table.Words[step.Who]) = (false, "");
+                else if (step.Amount > Money.Zero)
+                {
+                    table.Stacks[step.Who] += step.Amount;
+                    table.Pot -= step.Amount;
+                }
+            }
+
+            // What lay in front of them before the first step: the same as at the end, less what came since, if no cards came in between.
+            bool sameStreet = !view.Steps.Exists(step => step.Kind == PokerStepKind.Street);
+            if (!isNew)
+            {
+                Money high = Money.Zero;
+                for (int i = 0; i < view.Seats.Count; i++)
+                {
+                    Money own = sameStreet ? view.Seats[i].Bet : Money.Zero;
+                    foreach (PokerStepView step in view.Steps) if (sameStreet && step.Who == i && (step.Kind == PokerStepKind.Call || step.Kind == PokerStepKind.Bet || step.Kind == PokerStepKind.Raise)) own -= step.Amount;
+                    table.Bets[i] = own;
+                    high = Money.Max(high, own);
+                }
+            }
+            else table.OwnCards = 0;
+            table.OldBoard = table.Board;
+            for (int i = 0; i < view.Steps.Count; i++)
+            {
+                if (times != null && times[i] > seconds) break;
+                PokerStepView step = view.Steps[i];
+                float since0 = times == null ? 10 : seconds - times[i];
+                bool isLast = times != null && (i + 1 == times.Count || times[i + 1] > seconds);
+                table.Now = -1;
+                switch (step.Kind)
+                {
+                    case PokerStepKind.Deal:
+                        table.OwnCards = Math.Min(1, since0 / 0.5f);
+                        break;
+                    case PokerStepKind.Street:
+                        table.OldBoard = table.Board;
+                        table.Board = step.Who;
+                        table.NewCards = Math.Min(1, since0 / 0.4f);
+                        for (int k = 0; k < view.Seats.Count; k++)
+                        {
+                            table.Bets[k] = Money.Zero;
+                            if (!table.Folded[k]) table.Words[k] = table.Stacks[k] == Money.Zero ? "All in" : "";
+                        }
+                        break;
+                    case PokerStepKind.Show:
+                        table.IsShown = true;
+                        break;
+                    case PokerStepKind.Win:
+                        table.Stacks[step.Who] += step.Amount;
+                        table.Words[step.Who] = "Gets";
+                        table.Bets[step.Who] = step.Amount;
+                        table.IsPaid = true;
+                        break;
+                    case PokerStepKind.Fold:
+                        table.Folded[step.Who] = true;
+                        table.Words[step.Who] = "Folds";
+                        if (isLast) table.Now = step.Who;
+                        break;
+                    default:
+                        table.Stacks[step.Who] -= step.Amount;
+                        table.Bets[step.Who] += step.Amount;
+                        table.Pot += step.Amount;
+                        table.Words[step.Who] = WordsOf(step);
+                        if (isLast && step.Kind != PokerStepKind.Blind) table.Now = step.Who;
+                        break;
+                }
+            }
+            if (table.IsPaid) for (int i = 0; i < view.Seats.Count; i++) if (table.Words[i] != "Gets") table.Bets[i] = Money.Zero;
+            return table;
+        }
+    }
+
     /// <summary>
     /// The movement at a casino table: cards come one by one, the wheel spins, the reels roll. The game has already
     /// decided everything. This only keeps what is said about it back until it can be seen.
@@ -123,6 +314,7 @@ namespace Tycoon.Screens
         public CasinosView Before { get; private set; } = new CasinosView();
         public CasinosView After { get; private set; } = new CasinosView();
         public Deal? Cards { get; private set; }
+        public PokerShow? Poker { get; private set; }
         public float Seconds => _passed / 1000f;
 
         /// <summary>What was won, as long as nobody may know. It is already in the bank.</summary>
@@ -135,13 +327,14 @@ namespace Tycoon.Screens
             After = after;
             if (!Moves)
             {
-                _cues.Enqueue(IsWon ? Cue.Winnings : after.Game == CasinoGame.Blackjack ? Cue.Card : Cue.ReelStop);
+                _cues.Enqueue(IsWon ? Cue.Winnings : after.Game == CasinoGame.Blackjack || after.Game == CasinoGame.Holdem ? Cue.Card : Cue.ReelStop);
                 return;
             }
             _plan.Clear();
             _passed = 0;
             IsRunning = true;
             Cards = null;
+            Poker = null;
             switch (after.Game)
             {
                 case CasinoGame.Blackjack:
@@ -152,6 +345,11 @@ namespace Tycoon.Screens
                 case CasinoGame.Roulette:
                     _plan.Add((0, Cue.Wheel));
                     _ends = WheelTurns;
+                    break;
+                case CasinoGame.Holdem:
+                    Poker = new PokerShow(after.Poker!);
+                    foreach ((float at, Cue cue) in Poker.Sounds) _plan.Add((at, cue));
+                    _ends = Poker.Ends;
                     break;
                 default:
                     _plan.Add((0, Cue.Reels));

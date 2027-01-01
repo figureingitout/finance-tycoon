@@ -61,9 +61,9 @@ namespace Tycoon.Cli
             }
         }
 
-        /// <summary>A casino of their own with high limits, and a hand of blackjack waiting at another one, after a few rounds of everything.</summary>
+        /// <summary>A casino of their own with high limits, and a hand of poker waiting at another one, after a few rounds of everything.</summary>
         private static bool HasCasino(GameWorld world) =>
-            world.Firms.Firms.Any(firm => firm.Owner == world.Player && firm.Kind.IsCasino && firm.Tables.Limits == TableLimits.High) && world.GuestOf(world.Player) is CasinoGuest { IsPlaying: true } guest && guest.Firm == 0 && guest.Rounds > 3;
+            world.Firms.Firms.Any(firm => firm.Owner == world.Player && firm.Kind.IsCasino && firm.Tables.Limits == TableLimits.High) && world.GuestOf(world.Player) is CasinoGuest { IsPlaying: true, Game: CasinoGame.Holdem } guest && guest.Firm == 0 && guest.Rounds > 3;
 
         private static void OpenCasino(GameWorld world)
         {
@@ -82,6 +82,8 @@ namespace Tycoon.Cli
             Do(world, new SpinRoulette(new RouletteBet(RouletteSpot.Red, 0, bet), new RouletteBet(RouletteSpot.Number, 17, bet)));
             for (int i = 0; i < 20 && world.GuestOf(world.Player)?.IsPlaying != true; i++) Do(world, new DealBlackjack(bet));
             for (int i = 0; i < 20 && world.GuestOf(world.Player) is CasinoGuest guest && (!guest.IsPlaying || guest.Rounds < 4); i++) Do(world, guest.IsPlaying ? new PlayBlackjack(BlackjackMove.Stand) : (Command)new DealBlackjack(bet));
+            while (world.GuestOf(world.Player) is { IsPlaying: true }) Do(world, new PlayBlackjack(BlackjackMove.Stand));
+            for (int i = 0; i < 20 && world.GuestOf(world.Player)?.IsPlaying != true; i++) Do(world, new DealHoldem(bet));
         }
 
         private static void BuyThings(GameWorld world)

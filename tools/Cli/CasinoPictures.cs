@@ -60,6 +60,48 @@ namespace Tycoon.Cli
                 await shoot("slots-" + name, small);
             }
 
+            // Poker: before, on turn with bets on the table, and after open cards.
+            app.Show("holdem");
+            await shoot("holdem-new", Tall(1_900));
+            async Task Until(Money blind, Func<PokerTable, bool> good)
+            {
+                for (int hand = 0; hand < 600; hand++)
+                {
+                    await game.SubmitAsync(new DealHoldem(blind));
+                    while (true)
+                    {
+                        if (good(guest.Poker!)) return;
+                        if (!guest.IsPlaying) break;
+                        await game.SubmitAsync(new PlayHoldem(PokerMove.Call));
+                    }
+                }
+            }
+            Money big = Money.FromUnits(10);
+            await Until(big, table => !table.IsOver && table.Board.Count == 0 && table.ToCall(0) > 0);
+            await shoot("holdem-first", null);
+            await Until(big, table => !table.IsOver && table.Board.Count == 4 && table.ToCall(0) > 0 && table.CanRaise(0));
+            await shoot("holdem-turn", Tall(1_300));
+            await shoot("holdem-small", small);
+            await shoot("holdem-large-text", new LayoutOptions { Width = 390, Height = 2_000, TextScale = 1.9f, Safe = new Edges(50, 0, 34, 0) });
+            await Until(big, table => table.IsShown && table.Guest.Won > 0 && table.Seats.Count(seat => !seat.Folded) >= 3);
+            await shoot("holdem-won", Tall(1_900));
+            app.TablesMove = true;
+            app.Show("holdem");
+            async Task Watch(string name, string begins, int every, int frames)
+            {
+                await (await app.BuildAsync()).Page.AllButtons().First(button => button.Label.StartsWith(begins, StringComparison.Ordinal) || button.Label == "Sit down").Run();
+                for (int i = 0; i < frames; i++)
+                {
+                    app.Played(every);
+                    await shoot("moving-" + name + "-" + (i + 1), small);
+                }
+                app.Played(60_000);
+            }
+            await Watch("holdem-deal", "Next hand", 350, 12);
+            if (guest.IsPlaying) await Watch("holdem-call", guest.Poker!.ToCall(0) > 0 ? "Call" : "Check", 450, 12);
+            while (guest.IsPlaying) await game.SubmitAsync(new PlayHoldem(PokerMove.Call));
+            app.TablesMove = false;
+
             // The same tables while they move.
             app.TablesMove = true;
             async Task Moments(string page, string name, string begins, params int[] steps)

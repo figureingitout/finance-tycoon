@@ -403,7 +403,7 @@ namespace Tycoon.Screens
         private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "change", "alert", "statement", "sheet", "tools" };
 
         /// <summary>Tables where a round is played. Its movement ends when the player leaves them.</summary>
-        private static readonly string[] CasinoPages = { "blackjack", "roulette", "slots" };
+        private static readonly string[] CasinoPages = { "blackjack", "roulette", "slots", "holdem" };
 
         /// <summary>Pages with a map of streets, where the city can be heard.</summary>
         private static readonly string[] CityPages = { "city", "town", "townmap" };
@@ -620,6 +620,7 @@ namespace Tycoon.Screens
                 case "casinos": await _casinos.AddCasinosAsync(page); break;
                 case "casino": await _casinos.AddCasinoAsync(page, about); break;
                 case "blackjack": await _casinos.AddBlackjackAsync(page); break;
+                case "holdem": await _casinos.AddHoldemAsync(page); break;
                 case "roulette": await _casinos.AddRouletteAsync(page); break;
                 case "slots": await _casinos.AddSlotsAsync(page); break;
                 case "firmtables": await _casinos.AddTablesAsync(page, about); break;

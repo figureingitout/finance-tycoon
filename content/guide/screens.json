@@ -1913,6 +1913,12 @@
       "terms": []
     },
     {
+      "id": "holdem",
+      "title": "Texas hold 'em",
+      "text": "Your two cards are below, and the cards for everybody are in the middle. The best five of these seven win the pot.\nCheck or Call keeps you in, Fold gives up the hand, and a bet or a raise makes the others pay to stay. If everybody else folds, you win without showing your cards.\nA good rule to start with: fold most hands, and bet when you have a high pair or better. Somebody who never folds loses a lot.",
+      "terms": []
+    },
+    {
       "id": "roulette",
       "title": "Roulette",
       "text": "Pick one or more places, choose the bet for each, and spin. The ball lies at the top of the wheel, and the number is in the middle.\nA single number pays 35 times your bet but wins only once in 38 spins. Red or black wins almost every second time. On average all bets cost the same.",
@@ -1921,7 +1927,7 @@
     {
       "id": "slots",
       "title": "Slot machines",
-      "text": "Three equal pictures win, and two bricks win a little. The pictures that pay the most are the rarest.\nOf the three games this one costs the most, because the house keeps more of every dollar.",
+      "text": "Three equal pictures win, and two bricks win a little. The pictures that pay the most are the rarest.\nOf the games against the house this one costs the most, because the house keeps more of every dollar.",
       "terms": []
     },
     {
