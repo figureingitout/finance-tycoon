@@ -617,12 +617,13 @@ namespace Tycoon.Sim.Companies
 
         /// <summary>
         /// The debt that investors know of. What was borrowed in a quarter that is not published yet is left out, because the
-        /// cash it brought is not in <see cref="SeenCash"/> either. Otherwise a price would fall on the day a quarter ends, without any news.
+        /// cash it brought is not in <see cref="SeenCash"/> either, and a damage that it paid for still counts. Otherwise a price would
+        /// jump on the day a quarter ends, without any news.
         /// </summary>
         private static Money SeenDebt(Company c, GameDate today) => Money.Max(Money.Zero, c.Debt - Unpublished(c, today));
 
         private static Money Unpublished(Company c, GameDate today) =>
-            c.Waiting == null || (c.LastCase.DayNumber != 0 && today.DayNumber - c.LastCase.DayNumber < CautiousDays) ? Money.Zero : c.Waiting.Borrowed;
+            c.Waiting == null || (c.LastCase.DayNumber != 0 && today.DayNumber - c.LastCase.DayNumber < CautiousDays) ? Money.Zero : c.Waiting.Borrowed - c.Waiting.OneTime;
 
         private static Money SeenCash(Company c) => c.Statements[c.Statements.Count - 1].Cash + c.NewCash;
 
@@ -733,7 +734,7 @@ namespace Tycoon.Sim.Companies
                 wear += c.Statements[i].Depreciation;
             }
             Statement newest = c.Statements[c.Statements.Count - 1];
-            return RatingMath.Points(profit, wear, c.YearRevenue(), newest.Debt + c.Damage, newest.Cash, c.DebtRate, c.Settings.Sector == Sector.RealEstate || c.Settings.Sector == Sector.Utilities ? newest.Property : Money.Zero);
+            return RatingMath.Points(profit, wear, c.YearRevenue(), newest.Debt + c.Damage, newest.Cash, c.DebtRate, LivesOffProperty(c) ? newest.Property : Money.Zero);
         }
 
         private static void Rate(Company c, List<CompanyNews> news)
@@ -741,6 +742,26 @@ namespace Tycoon.Sim.Companies
             CreditRating before = c.Rating;
             c.Rating = RatingMath.Next(before, RatingPoints(c));
             if (c.Rating != before) news.Add(new CompanyNews(c.Listing, CompanyNewsKind.Rating, Fix.FromInt(before - c.Rating)));
+        }
+
+        private static bool LivesOffProperty(Company c) => c.Settings.Sector == Sector.RealEstate || c.Settings.Sector == Sector.Utilities;
+
+        /// <summary>
+        /// For a game from before landlords and power companies were rated by what they own. They get the better rating and
+        /// its rate at once, and their shares keep today's price, so nobody is given anything.
+        /// </summary>
+        public void RateAnew(GameDate today)
+        {
+            foreach (Company c in _companies)
+            {
+                if (!LivesOffProperty(c) || c.State != CompanyState.Listed || c.InCourt) continue;
+                CreditRating rating = RatingMath.For(RatingPoints(c));
+                if (rating >= c.Rating) continue;
+                long before = ValueNow(c, today);
+                c.Rating = rating;
+                c.DebtRate = Fix.Min(c.DebtRate, RateFor(c));
+                c.StartFactor *= Fix.Ratio(before, ValueNow(c, today));
+            }
         }
 
         /// <summary>Worth less than $2 billion, in the money of the first year. Smaller companies can go bankrupt or be bought.</summary>
