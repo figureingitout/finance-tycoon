@@ -1,12 +1,12 @@
 # Puts what draw/beaches.sh drew into the app, next to the pictures that are there. Everything else stays as it is.
-# Usage: take_beaches.py <drawn> <folder with the shapes of these buildings>
+# Usage: take_beaches.py <drawn> [<folder with the shapes of these buildings>]. Without shapes the models for turning stay as they are.
 import glob, json, os, shutil, subprocess, sys
-here = os.path.dirname(os.path.abspath(__file__)); drawn, shapes = map(os.path.abspath, sys.argv[1:3]); root = os.path.abspath(here + '/../..'); art = root + '/app/Unity/Assets/Resources/Art'
+here = os.path.dirname(os.path.abspath(__file__)); drawn, shapes = os.path.abspath(sys.argv[1]), len(sys.argv) > 2 and os.path.abspath(sys.argv[2]); root = os.path.abspath(here + '/../..'); art = root + '/app/Unity/Assets/Resources/Art'
 OURS = ('beach-', 'beach_calm', 'beach_cottage', 'beach_shop', 'palm-'); number = lambda v: ('%.1f' % v).removesuffix('.0')
 folders = {}
 for path in sorted(glob.glob(drawn + '/*/*')):
     folder, name = path.split(os.sep)[-2:]
-    if name.endswith('.json') and folder[:-1] not in ('lights', 'snow', 'leaves') or not name.startswith(OURS): continue
+    if name.endswith('.json') and folder[:-1] not in ('lights', 'snow') or folder.startswith('leaves') or not name.startswith(OURS): continue
     what = folder[:-1]; to = {'sand': 'city', 'city': 'city'}.get(what, what) + folder[-1] if folder not in ('photo', 'markphoto') else folder; to = 'city' if to == 'city0' else to
     if name.endswith('.json'): folders.setdefault(folder, {})[name[:-5]] = json.load(open(path)); continue
     os.makedirs(art + '/' + to, exist_ok=True); shutil.copy(path, '%s/%s/%s' % (art, to, name))
@@ -20,6 +20,7 @@ block('Places', [' '.join([f + '/' + n] + [number(v) for v in o['cut']]) for f, 
 block('Roofs', [' '.join([f[-1] + '/' + n] + [number(v) for side in o['roof'] for v in side]) for f, names in folders.items() for n, o in names.items() if o['roof'] and o['roof'][0] and o['roof'][1]])
 open(target, 'w').write(text)
 subprocess.run([sys.executable, here + '/../coats_to_file.py', art, art + '/city-coats.bytes'], check=True)
+if not shapes: sys.exit()
 # The models: each begins with its name, so ours are taken out and put in again at the end.
 old = open(art + '/city-shapes.bytes', 'rb').read(); kept = b''; at = 0
 while at < len(old):
