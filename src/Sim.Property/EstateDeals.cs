@@ -59,6 +59,9 @@ namespace Tycoon.Sim.Property
         public static readonly Fix QuickPart = Fix.Ratio(85, 100);
         private static readonly Fix OnMarket = Fix.Ratio(9, 100);
 
+        /// <summary>A city has only ten ranches outside, so more of them have a sign: about two at any time.</summary>
+        private static readonly Fix RanchOnMarket = Fix.Ratio(45, 100);
+
         /// <summary>What an owner who has to sell asks, against others, and how much further down they go.</summary>
         private static readonly Fix HurryAsks = Fix.Ratio(94, 100), HurryGives = Fix.Ratio(4, 100);
 
@@ -108,7 +111,7 @@ namespace Tycoon.Sim.Property
             rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":" + at / SaleDays);
             GameDate since = known?.Since ?? holding.Since;
             bool newOwner = since != default && _today.DayNumber - since.DayNumber < 365;
-            return rng.Chance(OnMarket) && days < DaysOnMarket && !newOwner && known?.Decides != true;
+            return rng.Chance(_map.IsRange(LotMaker.PlaceOf(holding.Lot)) ? RanchOnMarket : OnMarket) && days < DaysOnMarket && !newOwner && known?.Decides != true;
         }
 
         /// <summary>
@@ -124,8 +127,9 @@ namespace Tycoon.Sim.Property
             if (lot.Building < 0) return (0, Money.Zero);
             Rng rng = Rng.ForStream(_seed, "sold:" + holding.Lot);
             int year = Math.Max(lot.YearBuilt, Lots.FirstYear - 1 - (int)rng.NextBelow(24));
-            Fix luck = Fix.Ratio(88 + rng.NextBelow(25), 100), price = Market.FirstPriceOf(lot.Neighborhood, _map.Buildings[lot.Building].Use) * _map.Buildings[lot.Building].Luxury;
-            Money sold = Total(price * lot.Quality * luck, lot.Area);
+            Fix luck = Fix.Ratio(88 + rng.NextBelow(25), 100), price = Market.FirstPriceOf(lot.Neighborhood, _map.Buildings[lot.Building].Use) * _map.Buildings[lot.Building].Luxury * (_map.SeaOf(lot)?.Price ?? Fix.One);
+            Money sold = Total(price * PartOfCity(lot.Neighborhood, _map.Buildings[lot.Building]) * lot.Quality * luck, lot.Area);
+            if (IsRange(lot)) sold += RangeValue(lot) * (luck * Market.FirstPriceOf(lot.Neighborhood, 0) / Market.Of(lot.Neighborhood, 0).Price);
 
             // Prices rose about four in a hundred each year.
             for (int back = Lots.FirstYear; back > year; back--) sold *= Fix.Ratio(962, 1_000);

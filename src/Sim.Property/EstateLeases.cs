@@ -136,7 +136,7 @@ namespace Tycoon.Sim.Property
             if (_leasebacks.Count >= MostLeasebacks) return null;
             for (int left = SiteTries; left > 0; left--)
             {
-                IReadOnlyList<Lot> lots = Lots.In((int)_rng.NextBelow(_map.Neighborhoods.Count));
+                IReadOnlyList<Lot> lots = Lots.In((int)_rng.NextBelow(_map.CityPlaces));
                 Holding holding = Of(lots[(int)_rng.NextBelow(lots.Count)]);
                 BuildingKind? kind = KindOf(holding);
                 if (kind == null || holding.Owner != null || kind.Use == 0 || !(kind.Units == 1 || kind.Area >= 50_000) || isTaken(holding.Lot) || AuctionOf(holding.Lot) != null || LeasebackOf(holding.Lot) != null) continue;

@@ -29,7 +29,8 @@ namespace Tycoon.Sim.World
             _assetTraders.HandOut();
             _crowd!.SettleClientMoney();
             _crowd.ForFunds = _assets.SharesForFunds;
-            AssetHistory.Fill(Exchange, _assets, Rng.ForStream(Seed, "asset history"));
+            _assets.GapOf = _crowd.GapOf;
+            if (!_awaitsSave) AssetHistory.Fill(Exchange, _assets, Rng.ForStream(Seed, "asset history"));
         }
 
         private void SyncAssets(StateSync s)
@@ -74,7 +75,7 @@ namespace Tycoon.Sim.World
             {
                 if (company.Rating == CreditRating.D && company.State == CompanyState.Listed && !company.InCourt) CannotPay(company);
             }
-            foreach (Fund fund in _assets.Funds)
+            foreach (Fund fund in _assets.All())
             {
                 if (fund.PaysOut && Today >= fund.NextPayout) PayOut(fund);
                 Resize(fund);
@@ -90,6 +91,7 @@ namespace Tycoon.Sim.World
             long perUnit = fund.Collected;
             if (perUnit > 0) Exchange.PayDividend(fund.Listing, OutsideAccount, perUnit, (trader, amount) => Broker.RecordDividend(trader, fund.Listing, amount));
             Assets.RecordPayout(fund, perUnit);
+            if (perUnit > 0) Assets.RecordDividend(fund.Listing, perUnit);
         }
 
         private void PayInterest(Bond bond)
@@ -134,6 +136,7 @@ namespace Tycoon.Sim.World
                 Exchange.Split(listing, parts);
                 Broker.RecordSplit(listing, parts);
                 Assets.RecordFundSplit(fund, parts, false);
+                Assets.RecordCompanySplit(listing, parts);
                 if (holds) Tell(Player, NoticeKind.Info, "Each of your " + NameOf(listing) + " shares became " + parts + " shares, each worth that much less. Your total is the same.", NoticeTopic.Orders, Money.Zero, listing);
             }
             else if (price < MergeBelow)
@@ -141,6 +144,7 @@ namespace Tycoon.Sim.World
                 Exchange.Merge(listing, MergeParts, OutsideAccount, (trader, held, amount) => Broker.RecordClosing(trader, listing, held, amount, false));
                 Broker.RecordMerge(listing, MergeParts);
                 Assets.RecordFundSplit(fund, MergeParts, true);
+                Assets.RecordCompanyMerge(listing, MergeParts);
                 if (holds) Tell(Player, NoticeKind.Info, "Every " + MergeParts + " of your " + NameOf(listing) + " shares became 1 share worth " + MergeParts + " times as much. Any left over were paid out.", NoticeTopic.Orders, Money.Zero, listing);
             }
         }

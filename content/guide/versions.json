@@ -1,5 +1,30 @@
 {
   "versions": [
+    {"number": "0.40.0", "date": "2027-01-01", "changes": [
+      "Sharper pictures. Every building on the maps, every street photo and every room is drawn anew, with real brick, glass and plants, cars that light up at night and snow in winter.",
+      "Beaches. Eleven neighborhoods in ten cities now lie at the open sea, with waves, a boardwalk, umbrellas and a pier. Find them in Miami, Los Angeles, Honolulu, Virginia Beach, New York, The Hamptons, San Diego, San Francisco, Charleston and Portland.",
+      "Oceanfront property. A new row of lots lies right at the sand. They cost about twice as much as inland, bring more rent and are nicer to live in, but storms make their insurance dearer.",
+      "Two new buildings that stand only there: the beach cottage, which you can paint, build higher and give a pool, and the beach shop.",
+      "See every place for sale by the sea on one page: Property, then Oceanfront property.",
+      "Texas hold 'em at the casino. Sit down with five computer players and check, call, raise or go all in. Ten regulars take turns at the table, and each plays in a way of their own.",
+      "Big blinds go from $10 at The Brass Magpie to $1 billion at The Midnight Orchard. You never lose more in a hand than the chips in front of you.",
+      "The casino takes 5% of a pot, at most three big blinds, and nothing when the hand ends before the first three cards are open. At your own casino that money is yours.",
+      "Ranch country: about ten ranches outside each of the sixty cities, from a few hundred acres to tens of thousands. What an acre costs depends on the state, as in real life.",
+      "Raise cattle, bison, horses, sheep and goats. Young ones are born in April and sold in October, and you decide how many stay.",
+      "Animals roam over the land. They walk, graze and look up, on the map and on the page of your own ranch.",
+      "The ranches you already own stay as they are. The ones with land for it can have animals too.",
+      "Banks are simple to run now. Choose careful, balanced or aggressive, and rates, loans, cash and checks follow from that. Each choice shows what it would earn in a normal year and what a deep crisis would do.",
+      "The page of your bank says in plain words how safe it is and what it earns you. Everything you could set before is still there, under Advanced.",
+      "How to run a bank: run a small practice bank for three years, with a rumor, an examiner and a bad year. It takes about five minutes and never touches your money. You find it on the page about banks.",
+      "Start your own asset manager and make ETFs. Choose up to 50 shares, gold and bond funds, decide how much of each, and see how that mix would have done before.",
+      "Take your ETF public with a name, a ticker and a yearly fee. It trades on the exchange like any share, and its price follows what is inside.",
+      "People join an ETF that beats the market and costs little, and leave one that does not. Their money buys the shares inside.",
+      "Your business earns the fee on all the money in its ETFs, in good and bad years. Change what is inside, end an ETF, or sell the whole business.",
+      "A hedge fund is still its own thing: there you trade the money of a few rich clients yourself. You can have both.",
+      "Easier on the battery. The phone draws the screen far less often while nothing on it moves. Everything that moves is as smooth as before.",
+      "The pictures of lights, snow and leaves take less room in the app.",
+      "Your game opens faster, and the Portfolio and Market pages need less work."
+    ]},
     {"number": "0.38.0", "date": "2026-12-31", "changes": [
       "Casinos. Go to The Brass Magpie, Marigold Court or The Midnight Orchard whenever you like and play blackjack, American roulette or the slot machines. Cards are dealt, the wheel turns and the reels roll, and a tap skips ahead.",
       "Every game shows its odds. The house wins a little more than it pays, as in real life, so playing for long costs money. What you win counts as income for your taxes.",

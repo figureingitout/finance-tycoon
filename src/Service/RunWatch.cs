@@ -61,7 +61,7 @@ namespace Tycoon.Service
         private const long Jump = 2_000, LastHour = 23;
         private const int MessagesADay = 40, Most = 3_000;
         private static readonly Money LeastJump = Money.FromUnits(1_000), NearTheLargest = Money.FromUnits(40_000_000_000_000_000), LargeCompany = Money.FromUnits(50_000_000_000);
-        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things", "the hedge fund" };
+        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things", "the hedge fund", "the asset manager" };
 
         private readonly GameWorld _world;
         private readonly Dictionary<int, Money> _worths = new Dictionary<int, Money>();
@@ -81,7 +81,7 @@ namespace Tycoon.Service
 
         /// <summary>The last round at a casino that was counted, and every game since the watch began: rounds, bet, and how far off what is usual.</summary>
         private (int Visit, int Round) _round;
-        private readonly GameLook[] _games = new GameLook[4];
+        private readonly GameLook[] _games = new GameLook[5];
 
         private struct GameLook
         {
@@ -181,7 +181,11 @@ namespace Tycoon.Service
             LookAtTrades();
             LookAtThings();
             LookAtCasino();
-            if (_acted || _day != _world.Today) LookAtPaint();
+            if (_acted || _day != _world.Today)
+            {
+                LookAtPaint();
+                LookAtHerds();
+            }
             _acted = false;
             if (_world.Hour == LastHour && _late != _world.Today) LookAtTheClose();
             if (_day == _world.Today) return;
@@ -235,7 +239,8 @@ namespace Tycoon.Service
             parts[5] = world.HasEstate ? world.EstateWorth(person) : Money.Zero;
             parts[6] = world.ThingsWorth(person);
             parts[7] = world.FundOf(world.Player) is OwnFund fund ? world.StakeIn(fund) : Money.Zero;
-            parts[0] = world.NetWorthOf(person) - parts[1] - parts[2] - parts[3] - parts[4] - parts[5] - parts[6] - parts[7];
+            parts[8] = world.ManagerWorth(person);
+            parts[0] = world.NetWorthOf(person) - parts[1] - parts[2] - parts[3] - parts[4] - parts[5] - parts[6] - parts[7] - parts[8];
         }
 
         private static Money Sum(Money[] parts)
@@ -372,6 +377,8 @@ namespace Tycoon.Service
             _nextParty = _world.NextParty;
         }
 
+        private int _herdMonth;
+
         /// <summary>Homes that were ordered in a style, and painted houses. A look or a color that changes by itself is a fault.</summary>
         private void LookAtPaint()
         {
@@ -409,6 +416,27 @@ namespace Tycoon.Service
                 if (before.Painting && !lot.Painting) Count("homes", "painted");
             }
             RememberHomes();
+        }
+
+        /// <summary>Animals on the player's land: how many months they were there, and what cannot be right.</summary>
+        private void LookAtHerds()
+        {
+            if (!_world.HasAnimals) return;
+            bool has = false;
+            foreach (Holding lot in _world.Estate.Holdings)
+            {
+                if (lot.Herds.Count == 0) continue;
+                if (lot.Owner == _world.Player) has = true;
+                Fix room = _world.Estate.RoomFor(_world.Estate.GroundOf(lot)), taken = _world.Estate.RoomTaken(lot);
+                if (taken > room * Fix.FromInt(2)) Odd("more animals than fit on the land", (taken - room).Raw / Fix.Scale, "room for " + Whole(room.Raw / Fix.Scale) + " cows");
+                foreach (Herd herd in lot.Herds)
+                {
+                    if (herd.Grown < 1 || herd.Young < 0 || herd.Paid < Money.Zero) Odd("a herd with a wrong number", herd.Grown, herd.Kind + ", " + Whole(herd.Young) + " young, paid " + herd.Paid.Said);
+                    if (herd.Young > 0 && (_world.Today.Month < 4 || _world.Today.Month > 10)) Odd("young animals outside their season", herd.Young, herd.Kind);
+                }
+            }
+            if (has && _world.Today.Month != _herdMonth) Count("homes", "months with animals on a ranch");
+            _herdMonth = _world.Today.Month;
         }
 
         private void RememberHomes()
@@ -452,6 +480,9 @@ namespace Tycoon.Service
             {
                 case CasinoGame.Blackjack: (share, spread) = ((double)Blackjack.Edge.ToDecimal() * bet, 1.4 * bet * bet); break;
                 case CasinoGame.Roulette: (share, spread) = ((double)Roulette.Edge.ToDecimal() * bet, SpreadOf(guest.Bets, bet)); break;
+                case CasinoGame.Holdem:
+                    Dollars("casino", "taken from pots", Money.FromUnits(guest.Poker?.Taken ?? 0));
+                    return;
                 case CasinoGame.Slots: (share, spread) = ((1 - (double)_world.Settings.Casinos!.SlotReturn.ToDecimal()) * bet, _slotSpread ??= SpreadOf(_world.Settings.Casinos)); spread *= bet * bet; break;
                 default: return;
             }

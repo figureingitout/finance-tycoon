@@ -33,11 +33,14 @@ Shader "Tycoon/PaintedHome"
                 float3 lit = seen * (after.rgb + 0.004) / (before.rgb + 0.004);
 
                 // A strong color such as brick red has almost no blue, and dividing by that turns mortar and white frames blue.
-                // So there the old color is taken out as far as the picture shows it, the new one comes in, and all else stays.
+                // So there the old color is taken out as far as the picture shows it, the new one comes in, and all else stays. What stays is nearly gray,
+                // or tiles that are a little redder or browner than the others would come out purple and green.
                 float high = max(before.r, max(before.g, before.b)), low = min(before.r, min(before.g, before.b));
                 float3 top = step(high, before.rgb), bottom = step(before.rgb, low);
                 float there = max(0, dot(seen, top) / dot(top, float3(1, 1, 1)) - dot(seen, bottom) / dot(bottom, float3(1, 1, 1))) / max(high - low, 0.001);
-                lit = lerp(lit, max(0, seen + there * (after.rgb - before.rgb)), smoothstep(0.35, 0.7, (high - low) / (high + 0.004)));
+                float3 rest = seen - there * before.rgb;
+                rest = lerp(rest, dot(rest, float3(1, 1, 1)) / 3, 0.85);
+                lit = lerp(lit, max(0, rest + there * after.rgb), smoothstep(0.35, 0.7, (high - low) / (high + 0.004)));
                 float most = max(lit.r, max(lit.g, lit.b)), least = 0.15, held = most;
                 if (most > least) held = least + (1 - least) * (1 - exp(-(most - least) / (1 - least)));
                 float brighter = max(after.r, max(after.g, after.b)) / max(before.r, max(before.g, before.b)) - 1;

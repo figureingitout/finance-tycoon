@@ -14,7 +14,7 @@ namespace Tycoon.Tests;
 public class TurnTests
 {
     private static readonly GameWorld World = new(3, TestPack.Modern.Settings.WithoutMarket(), new RunRules { Surprises = false });
-    private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.Neighborhoods.Count).Select(n => EstateReader.Town(World, n)!).ToList();
+    private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.CityPlaces).Select(n => EstateReader.Town(World, n)!).ToList();
 
     private static MapScene Scene(TownView town, int turn, int picked = -1, Sky? sky = null) => CityMap.Town(town, sky ?? Sky.Plain, MapLayer.Price, picked, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
 
@@ -110,19 +110,20 @@ public class TurnTests
         foreach (string name in CitySprites.Names)
         {
             // Roads, street trees and the colored edges look the same from everywhere.
-            bool same = name.StartsWith("street", StringComparison.Ordinal) || name.StartsWith("front", StringComparison.Ordinal) || name.StartsWith("edge", StringComparison.Ordinal);
+            bool same = name.StartsWith("street", StringComparison.Ordinal) || name.StartsWith("front", StringComparison.Ordinal) || name.StartsWith("edge", StringComparison.Ordinal) || name.StartsWith("palm", StringComparison.Ordinal);
+            bool isBeach = name.StartsWith("beach-", StringComparison.Ordinal) || name.StartsWith("beach_calm", StringComparison.Ordinal); // sand and sea hold little that is fine
             for (int turn = 0; turn < (same ? 1 : 4); turn++)
             {
                 string file = Path.Combine(art, turn == 0 ? "city" : "city" + turn, name + ".png");
                 if (!File.Exists(file)) missing.Add(file);
-                else if (turn > 0)
+                else if (!name.StartsWith("edge", StringComparison.Ordinal))
                 {
-                    // Bytes 16 to 23 of a PNG are its width and height. Pictures from other sides are a little smaller, but show the same part.
+                    // Bytes 16 to 23 of a PNG are its width and height. The front is sharper than the usual size and the other sides are a little smaller, but all show the same part.
                     byte[] head = new byte[24];
                     using (FileStream open = File.OpenRead(file)) open.ReadExactly(head);
                     int wide = head[18] << 8 | head[19], high = head[22] << 8 | head[23];
                     CitySprite sprite = CitySprites.Of(name);
-                    float size = HomeColors.HasStyle(name) ? 0.7f : 0.8f;
+                    float size = turn == 0 ? isBeach ? 1.2f : 1.6f : HomeColors.HasStyle(name) ? 0.7f : 0.8f;
                     if (Math.Abs(wide - sprite.Width * size) > 1.5f || Math.Abs(high - sprite.Height * size) > 1.5f) missing.Add(file + " has another size: " + wide + " by " + high);
                 }
             }

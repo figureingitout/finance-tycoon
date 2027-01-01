@@ -32,7 +32,18 @@ namespace Tycoon.Sim.Property
         public int YearBuilt;
 
         /// <summary>True on the street behind the others: a grand street, the only place for luxury and landmark buildings, or a country road with ranches.</summary>
-        public bool IsGrand => Block >= LotMaker.Blocks;
+        public bool IsGrand => Block >= LotMaker.Blocks && Block < LotMaker.AllBlocks;
+
+        /// <summary>True in the row of blocks between the last street and the beach.</summary>
+        public bool IsShore => Block >= LotMaker.AllBlocks;
+
+        /// <summary>True if the lot touches the sand. The others of the row lie one lot back.</summary>
+        public bool IsOceanfront => IsShore && Corner + Size > 2;
+
+        /// <summary>For ranch land outside a city: how many fields it covers across and down, its acres, and how good the grass is, around 1. Otherwise 0.</summary>
+        public int Wide, Deep;
+        public int Acres;
+        public Fix Grass = Fix.One;
 
         /// <summary>What the city planned here: the kind that stands or will stand on the lot, or -1.</summary>
         public int Planned => Building >= 0 ? Building : Grows;
@@ -52,6 +63,9 @@ namespace Tycoon.Sim.Property
 
         /// <summary>Good neighborhoods have one more row of blocks behind the others: the grand street. Where the city ends it is a country road. Its blocks are counted after all others.</summary>
         public const int AllBlocks = Blocks + Side;
+
+        /// <summary>Neighborhoods at the sea have a row in front of all others, along the beach. Its blocks are counted last. The numbers of a neighborhood have room for one block more.</summary>
+        public const int ShoreBlocks = AllBlocks + Side;
 
         /// <summary>Lot numbers of the next neighborhood start this much higher.</summary>
         public const int NumbersPerPlace = 256;
@@ -102,6 +116,7 @@ namespace Tycoon.Sim.Property
 
         private Lot[] Make(Neighborhood place)
         {
+            if (_map.IsRange(place.Index)) return MakeRange(place);
             Rng rng = Rng.ForStream(_seed, "lots:" + place.Index);
             Character character = _map.Characters[place.Character];
             int land = _map.Buildings.Count, total = 0;
@@ -130,7 +145,76 @@ namespace Tycoon.Sim.Property
                 }
             }
             if (character.Grand.Count > 0) AddGrandStreet(place, character, streets, lots);
+            if (place.Shore >= 0) AddShore(place, _map.Shores[place.Shore], streets, lots);
             return lots.ToArray();
+        }
+
+        // ---- Ranch land ------------------------------------------------------------------------------------
+
+        /// <summary>Ranch land is a square of this many fields on each side.</summary>
+        public const int Fields = 4;
+        private const int LargeFields = 4, MediumFields = 2, Mediums = 3;
+        private static readonly Fix ElevenTimes = Fix.Ratio(24, 10);
+
+        /// <summary>
+        /// One ranch of two by two fields, three of two fields, and six of one field. How many acres that is depends on how
+        /// much land a cow needs there: where it rains a ranch is small and dear, and in the desert it is huge and cheap.
+        /// </summary>
+        private Lot[] MakeRange(Neighborhood place)
+        {
+            Rng rng = Rng.ForStream(_seed, "country:" + place.Index);
+            Character character = _map.Characters[place.Character];
+            Fix scale = Fix.Clamp(_map.LandOf(place.City).AcresPerCow * Fix.Ratio(1, 10), Fix.Ratio(20, 100), Fix.FromInt(3));
+            int total = 0, road = 10 + (int)rng.NextBelow(80);
+            foreach (int weight in character.Mix) total += weight;
+            var taken = new bool[Fields * Fields];
+            var lots = new List<Lot>();
+            Settle((int)rng.NextBelow(Fields - 1), (int)rng.NextBelow(Fields - 1), 2, 2);
+            for (int left = Mediums; left > 0;)
+            {
+                bool across = rng.NextBelow(2) == 0;
+                int wide = across ? 2 : 1, deep = across ? 1 : 2, column = (int)rng.NextBelow(Fields - wide + 1), row = (int)rng.NextBelow(Fields - deep + 1);
+                if (taken[row * Fields + column] || taken[(row + deep - 1) * Fields + column + wide - 1]) continue;
+                Settle(row, column, wide, deep);
+                left--;
+            }
+            for (int i = 0; i < taken.Length; i++) if (!taken[i]) Settle(i / Fields, i % Fields, 1, 1);
+            lots.Sort((a, b) => a.Number.CompareTo(b.Number));
+            return lots.ToArray();
+
+            void Settle(int row, int column, int wide, int deep)
+            {
+                for (int y = row; y < row + deep; y++) for (int x = column; x < column + wide; x++) taken[y * Fields + x] = true;
+                int kind = Pick(rng, character.Mix, total, 0), age = (int)(rng.NextBelow(60) + rng.NextBelow(40)), fields = wide * deep, block = row * Fields + column;
+                bool isLand = kind == _map.Buildings.Count;
+                int acres = AcresOf(rng, fields, scale);
+                var lot = new Lot
+                {
+                    Number = place.Index * NumbersPerPlace + block * 4, Neighborhood = place.Index, Block = block, Size = 4, Building = isLand ? -1 : kind, Wide = wide, Deep = deep, Acres = acres,
+                    Grass = Fix.Clamp(Fix.One + rng.NextNormal() * Fix.Ratio(12, 100), Fix.Ratio(75, 100), Fix.Ratio(130, 100)).RoundTo(Fix.Ratio(1, 100)),
+                    Quality = QualityOf(rng.NextNormal() * Fix.Ratio(1, 10)), Condition = ConditionOf(age, rng.NextNormal() * Fix.Ratio(1, 10)), YearBuilt = _year - 1 - age,
+                };
+                long floor = 85 + rng.NextBelow(31);
+                if (!isLand) lot.Area = (int)(_map.Buildings[kind].Area * floor / 100);
+                lot.Address = (row * 2 + 1) * 1_000 + column * 200 + rng.NextBelow(90) * 2 + " County Road " + (road + row);
+                string name = _map.Owners[(int)rng.NextBelow(_map.Owners.Count)];
+                bool family = !isLand && rng.NextBelow(3) > 0;
+                lot.Owner = family ? "The " + name + " family" : name + CompanyWords[(int)rng.NextBelow(CompanyWords.Length)];
+                lots.Add(lot);
+            }
+        }
+
+        /// <summary>Up to eleven times as large as the smallest with as many fields.</summary>
+        private static int AcresOf(Rng rng, int fields, Fix scale)
+        {
+            long least = 160, spread = 85;
+            if (fields == MediumFields) (least, spread) = (1_200, 75);
+            if (fields == LargeFields) (least, spread) = (6_000, 75);
+            Fix times = FixMath.Exp(Fix.Ratio(rng.NextBelow(1_000), 1_000) * ElevenTimes * Fix.Ratio(spread, 100));
+            Fix acres = Fix.FromInt(least) * times * scale;
+            long whole = acres.Raw / Fix.Scale, step = 50;
+            if (whole < 1_000) step = 5;
+            return (int)(whole - whole % step);
         }
 
         /// <summary>The grand street has its own random numbers, so the lots that were there before it stay as they were.</summary>
@@ -141,14 +225,7 @@ namespace Tycoon.Sim.Property
             int street = (int)rng.NextBelow(_map.Streets.Count);
             while (System.Array.IndexOf(old, _map.Streets[street]) >= 0) street = (street + 1) % _map.Streets.Count;
             var streets = new[] { _map.Streets[street], old[0] };
-            var weights = new List<int>();
-            int total = 0;
-            for (int i = 0; i <= _map.Buildings.Count; i++)
-            {
-                bool fits = i == _map.Buildings.Count || _map.Cities[place.City].Size >= _map.Buildings[i].LeastCity;
-                weights.Add(fits ? character.Grand[i] : 0);
-                total += weights[i];
-            }
+            List<int> weights = WeightsIn(place, character.Grand, out int total);
             for (int block = Blocks; block < AllBlocks; block++)
             {
                 for (int corner = 0; corner < 4;)
@@ -161,6 +238,42 @@ namespace Tycoon.Sim.Property
                     corner += size;
                 }
             }
+        }
+
+        /// <summary>The row along the beach has its own random numbers too, so it changes nothing in games from before there were beaches.</summary>
+        private void AddShore(Neighborhood place, Shore shore, string[] old, List<Lot> lots)
+        {
+            Rng rng = Rng.ForStream(_seed, "shore:" + place.Index);
+            var streets = new[] { old[Side], shore.Street };
+            List<int> weights = WeightsIn(place, shore.Mix, out int total);
+            for (int block = AllBlocks; block < ShoreBlocks; block++)
+            {
+                for (int corner = 0; corner < 4;)
+                {
+                    int kind = Pick(rng, weights, total, corner);
+                    int size = kind < _map.Buildings.Count ? _map.Buildings[kind].Size : Fits(2, corner) && rng.NextBelow(2) == 0 && HasSize(weights, 2) ? 2 : 1;
+                    Lot lot = Describe(rng, place, weights, kind, block, corner, size, streets);
+
+                    // Salt and storms wear a house down, so nobody leaves one at the sea alone for long.
+                    lot.Condition = Fix.Max(lot.Condition, Fix.Ratio(55, 100));
+                    lots.Add(lot);
+                    corner += size;
+                }
+            }
+        }
+
+        /// <summary>How common each kind is on a special street of a city, without those that the city is too small for.</summary>
+        private List<int> WeightsIn(Neighborhood place, List<int> mix, out int total)
+        {
+            var weights = new List<int>();
+            total = 0;
+            for (int i = 0; i <= _map.Buildings.Count; i++)
+            {
+                bool fits = i == _map.Buildings.Count || _map.Cities[place.City].Size >= _map.Buildings[i].LeastCity;
+                weights.Add(fits ? mix[i] : 0);
+                total += weights[i];
+            }
+            return weights;
         }
 
         /// <summary>In percent: hardly anybody builds a mansion where homes are cheap, and in the dearest places everybody does.</summary>
@@ -242,12 +355,12 @@ namespace Tycoon.Sim.Property
             }
 
             // Front lots stand on the street above the block and back lots on the one below, on the other side of it.
-            int row = lot.IsGrand ? 0 : block / Side, column = block % Side;
+            int row = block >= Blocks ? 0 : block / Side, column = block % Side;
             bool front = corner < 2;
             long number = (column + 1) * 100 + corner % 2 * 50 + rng.NextBelow(20) * 2 + (front ? 2 : 1);
             lot.Address = number + " " + streets[front ? row : row + 1];
             string name = _map.Owners[(int)rng.NextBelow(_map.Owners.Count)];
-            bool family = !isLand && _map.Buildings[lot.Building].Units == 1 && (lot.IsGrand || _map.Buildings[lot.Building].Area < 5_000);
+            bool family = !isLand && _map.Buildings[lot.Building].Units == 1 && (block >= Blocks || _map.Buildings[lot.Building].Area < 5_000);
             lot.Owner = family ? "The " + name + " family" : name + CompanyWords[(int)rng.NextBelow(CompanyWords.Length)];
             return lot;
         }

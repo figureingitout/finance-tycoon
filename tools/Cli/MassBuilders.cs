@@ -128,7 +128,7 @@ namespace Tycoon.Cli
             double score = 0.10;
             for (int i = 0; i < 12; i++)
             {
-                int place = choices.Next(estate.Map.Neighborhoods.Count);
+                int place = choices.Next(estate.Map.CityPlaces);
                 if (firm != null && estate.Map.Cities[estate.Map.Neighborhoods[place].City].Region != firm.Region) continue;
                 foreach (Lot ground in estate.Lots.In(place))
                 {

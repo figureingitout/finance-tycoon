@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Ledger;
@@ -116,6 +117,9 @@ namespace Tycoon.Service
         /// <summary>The luxury and landmark buildings of the whole country that are for sale now, the cheapest first.</summary>
         ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync();
 
+        /// <summary>Everything along the beaches of all cities that can be bought now, the cheapest first.</summary>
+        ValueTask<IReadOnlyList<LotQuote>> GetShoreAsync();
+
         /// <summary>All lots of a city that can be bought now, the cheapest first.</summary>
         ValueTask<IReadOnlyList<LotQuote>> GetForSaleAsync(int city);
 
@@ -212,6 +216,18 @@ namespace Tycoon.Service
 
         /// <summary>The player's own hedge fund, or what it takes to start one.</summary>
         ValueTask<OwnFundView> GetOwnFundAsync();
+
+        /// <summary>The player's asset manager and its ETFs, or what it takes to start one.</summary>
+        ValueTask<ManagerView> GetManagerAsync();
+
+        /// <summary>One of the player's ETFs. Null for anything else.</summary>
+        ValueTask<EtfView?> GetEtfAsync(string id);
+
+        /// <summary>Everything that can go into an ETF, the largest first.</summary>
+        ValueTask<IReadOnlyList<HoldableView>> GetHoldablesAsync();
+
+        /// <summary>What an ETF with this inside would be like, and how it would have done.</summary>
+        ValueTask<MixView> TryMixAsync(Mix mix, Money seed, Fix fee);
 
         /// <summary>Boats, cars and other fancy things, for sale and owned.</summary>
         ValueTask<ThingsView> GetThingsAsync();

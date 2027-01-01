@@ -19,32 +19,40 @@ namespace Tycoon.Screens
         public static string PhotoOf(LotQuote lot, int side = 0)
         {
             string name = CityMap.PictureOf(lot);
+            if (IsPasture(lot, name)) return "photo/pasture-" + lot.Pasture;
             return HasPhoto(name) ? "photo/" + HomeColors.Change(name, picture => picture + (side == 0 ? "-a" : "-b")) : "city/" + name;
         }
+
+        /// <summary>Empty land among ranches, where nothing is being built. The photos of other empty land show a city around it.</summary>
+        private static bool IsPasture(LotQuote lot, string picture) => lot.Pasture.Length > 0 && picture.StartsWith("land-", System.StringComparison.Ordinal);
 
         internal static bool HasPhoto(string name) => !name.StartsWith("site", System.StringComparison.Ordinal) && !name.Contains("_tall") && !name.Contains("_wide") && !name.Contains("_pool");
 
         /// <summary>Every photo of a lot, with where it was taken.</summary>
         public static List<(string Name, string Where)> PhotosOf(LotQuote lot)
         {
-            var all = new List<(string, string)> { (PhotoOf(lot), HasPhoto(CityMap.PictureOf(lot)) ? "From the street" : "From above") };
+            if (IsPasture(lot, CityMap.PictureOf(lot))) return new List<(string, string)> { (PhotoOf(lot), "From above") };
+            var all = new List<(string, string)> { (PhotoOf(lot), HasPhoto(CityMap.PictureOf(lot)) ? IsOnSand(lot) ? "From the beach" : "From the street" : "From above") };
             if (HasPhoto(CityMap.PictureOf(lot)))
             {
                 // Homes in a style were photographed only from the front.
                 if (HomeColors.HasStyle(CityMap.PictureOf(lot))) all.Add(("city/" + CityMap.PictureOf(lot), "From above"));
-                else all.Add((PhotoOf(lot, 1), "From the corner"));
+                else all.Add((PhotoOf(lot, 1), IsOnSand(lot) ? "The view of the sea" : "From the corner"));
             }
             string room = lot.Worn || lot.Works >= Fix.Zero ? "" : RoomOf(lot.Building);
             if (room.Length > 0) all.Add((room, "Inside"));
             return all;
         }
 
+        /// <summary>These two are made for the beach, and so are their photos.</summary>
+        private static bool IsOnSand(LotQuote lot) => lot.Building == "beach_cottage" || lot.Building == "beach_shop";
+
         private static string RoomOf(string building)
         {
             switch (building)
             {
                 case "apartments": return "home-studio";
-                case "cottage": case "walkup": return "home-one_bedroom";
+                case "cottage": case "beach_cottage": case "walkup": return "home-one_bedroom";
                 case "house": case "ranch_house": case "home_tower": return "home-two_bedroom";
                 case "townhouse": return "home-townhouse";
                 default: return "";
@@ -62,11 +70,13 @@ namespace Tycoon.Screens
 
         public static string FactsOf(LotQuote lot)
         {
-            if (lot.Building.Length == 0) return "Empty land, " + Words.Acres(lot.Ground);
+            if (lot.Building.Length == 0) return "Empty land, " + Words.Acres(lot.Ground) + Beach(lot);
             string size = Words.Number(lot.Area) + " sq ft";
-            if (IsHouse(lot)) return (lot.StyleName.Length > 0 ? lot.StyleName + ", " : "") + Words.Count(BedroomsOf(lot), "bed") + ", " + size + ", " + Words.Acres(lot.Ground);
-            return lot.Kind + (lot.Units > 1 ? ", " + Words.Count(lot.Units, UnitOf(lot.Space)) : "") + ", " + size;
+            if (IsHouse(lot)) return (lot.StyleName.Length > 0 ? lot.StyleName + ", " : "") + Words.Count(BedroomsOf(lot), "bed") + ", " + size + ", " + Words.Acres(lot.Ground) + Beach(lot);
+            return lot.Kind + (lot.Units > 1 ? ", " + Words.Count(lot.Units, UnitOf(lot.Space)) : "") + ", " + size + Beach(lot);
         }
+
+        private static string Beach(LotQuote lot) => lot.IsOceanfront ? ", right on the beach" : lot.IsShore ? ", one lot from the beach" : "";
 
         /// <summary>The one thing to know about it first, or empty.</summary>
         public static string TagOf(LotQuote lot)

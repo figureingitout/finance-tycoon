@@ -43,6 +43,8 @@ namespace Tycoon.Screens
             Link(page, "living", "Daily life", "Spending about " + Words.Money(life.MonthlySpending) + " a month");
             OwnFundView fund = await _kit.Game.GetOwnFundAsync();
             if (fund.CanExist) Link(page, "hedgefund", fund.Exists ? fund.Name : "Your own hedge fund", InvestorScreens.Summary(fund), "myfund");
+            ManagerView house = await _kit.Game.GetManagerAsync();
+            if (house.CanExist) Link(page, "etf", house.Exists ? house.Name : "Your own asset manager", ManagerScreens.Summary(house), "assetmanager");
             ThingsView things = await _kit.Game.GetThingsAsync();
             if (things.Exist) Link(page, "things", "Boats, cars and art", ThingScreens.Summary(things));
             CasinosView casinos = await _kit.Game.GetCasinosAsync();

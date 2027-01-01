@@ -29,12 +29,12 @@ namespace Tycoon.Screens
         private const char Sign = '#';
         private static readonly string[] Looks = { "tall", "wide", "pool", "worn" };
 
-        /// <summary>Walls, roof and door as in the scripts in art. A part that is empty cannot be painted, for example a flat roof that nobody sees.</summary>
+        /// <summary>Walls, roof and door as in the scripts in art. Tiles have gaps between them, so a tiled roof is a quarter darker here than in the scripts. A part that is empty cannot be painted, for example a flat roof that nobody sees.</summary>
         private static readonly Dictionary<string, string[]> Drawn = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["cottage-0"] = new[] { "d6d2c6", "41454c", "22405e" },
             ["cottage-1"] = new[] { "7d93a6", "4f5f70", "22405e" },
-            ["cottage-2"] = new[] { "c9ad74", "8a4a36", "22405e" },
+            ["cottage-2"] = new[] { "c9ad74", "79402e", "22405e" },
             ["house-0"] = new[] { "9c4a35", "41454c", "22405e" },
             ["house-1"] = new[] { "d6d2c6", "4f5f70", "22405e" },
             ["house-2"] = new[] { "7f9676", "41454c", "22405e" },
@@ -43,14 +43,17 @@ namespace Tycoon.Screens
             ["mansion-0"] = new[] { "e6e0d2", "36414d", "6b2a2c" },
             ["mansion-1"] = new[] { "9c4a35", "4f5f70", "6b2a2c" },
             ["estate-0"] = new[] { "b9a98a", "36414d", "6b2a2c" },
-            ["estate-1"] = new[] { "dedcd6", "8a4a36", "6b2a2c" },
+            ["estate-1"] = new[] { "dedcd6", "79402e", "6b2a2c" },
             ["ranch_house-0"] = new[] { "9c4a35", "41454c", "22405e" },
             ["ranch_house-1"] = new[] { "d6d2c6", "9aa1a6", "22405e" },
-            ["ranch_house-2"] = new[] { "cbb083", "8a4a36", "22405e" },
+            ["ranch_house-2"] = new[] { "cbb083", "79402e", "22405e" },
             ["ranch-0"] = new[] { "d6d2c6", "41454c", "22405e" },
             ["ranch-1"] = new[] { "9b8f7e", "", "22405e" },
-            ["villa_tuscan-0"] = new[] { "d8ab6b", "a4583c", "4a5b3c" },
-            ["villa_spanish-0"] = new[] { "ece4d3", "a94a30", "6d4327" },
+            ["beach_cottage-0"] = new[] { "e9e4d6", "475f6d", "2f7f7a" },
+            ["beach_cottage-1"] = new[] { "e7b9a0", "7c402d", "2f5f8f" },
+            ["beach_cottage-2"] = new[] { "a8cfc9", "8d9499", "c9573f" },
+            ["villa_tuscan-0"] = new[] { "d8ab6b", "904c34", "4a5b3c" },
+            ["villa_spanish-0"] = new[] { "ece4d3", "944029", "6d4327" },
             ["villa_island-0"] = new[] { "f0eee8", "2d6aa8", "23609f" },
             ["villa_farmhouse-0"] = new[] { "e9e7e0", "2b2f35", "b1552f" },
             ["villa_japanese-0"] = new[] { "e2d8c2", "3c4650", "6d3f28" },
@@ -63,7 +66,7 @@ namespace Tycoon.Screens
             ["mansion_lodge-0"] = new[] { "8a5a34", "3f4a42", "7c2e26" },
             ["estate_castle-0"] = new[] { "a59a86", "4d5866", "5c3a22" },
             ["estate_palace-0"] = new[] { "e5c983", "5f9b88", "7a5a2a" },
-            ["estate_lake-0"] = new[] { "dc9d7c", "a55d42", "3e6b4f" },
+            ["estate_lake-0"] = new[] { "dc9d7c", "915139", "3e6b4f" },
             ["estate_curves-0"] = new[] { "eeece6", "8d9296", "80512e" },
 
             // Two houses in two colors with flat roofs. The second one has its walls in the green of the mark.
@@ -89,7 +92,7 @@ namespace Tycoon.Screens
         internal static bool HasStyle(string picture)
         {
             string home = HomeOf(picture);
-            return home.IndexOf('_') > 0 && !home.StartsWith("ranch", StringComparison.Ordinal) && Drawn.ContainsKey(home);
+            return home.IndexOf('_') > 0 && !home.StartsWith("ranch", StringComparison.Ordinal) && !home.StartsWith("beach", StringComparison.Ordinal) && Drawn.ContainsKey(home);
         }
 
         /// <summary>The name of the picture under the paint.</summary>

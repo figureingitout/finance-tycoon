@@ -500,6 +500,9 @@ namespace Tycoon.Sim.Actors
         /// <summary>With few traders around, makers ask more for their risk.</summary>
         public static Fix WiderIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(25, 10) : Fix.Ratio(16, 10);
 
+        /// <summary>Half the gap between buying and selling prices of a company's shares, or nothing for anything else.</summary>
+        public Fix GapOf(int listing) => _companies.At(listing) is Company company ? StepOf(company, _exchange.Listings[listing]) : Fix.Zero;
+
         /// <summary>Half the gap between buying and selling prices. Smaller and riskier companies have wider ones.</summary>
         private Fix StepOf(Company company, Listing book)
         {

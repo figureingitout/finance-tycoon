@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Charts;
 using Tycoon.Service;
+using Tycoon.Sim.Core;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
@@ -127,6 +128,145 @@ namespace Tycoon.Screens
                 Label(drawing, left + part / 2, height - 6 - line / 2, text, (hand.OnTurn && view.Hands.Count > 1 ? "Now: " : view.Hands.Count > 1 ? "" : "You ") + TotalOf(deal.Hands[i], now) + result, hand.OnTurn && view.Hands.Count > 1 ? Ink.Gold : Ink.Text);
             }
             return drawing;
+        }
+
+        /// <summary>A small card that is only a few letters wide: its rank, and its suit below.</summary>
+        private static void SmallCard(Drawing drawing, int card, float x, float y, float wide, float high)
+        {
+            drawing.Boxes.Add(new BoxShape(x - 1, y - 1, wide + 2, high + 2, Ink.Bezel, high * 0.1f));
+            drawing.Boxes.Add(new BoxShape(x, y, wide, high, Ink.Paper, high * 0.1f));
+            if (card < 0)
+            {
+                drawing.Boxes.Add(new BoxShape(x + wide * 0.1f, y + wide * 0.1f, wide * 0.8f, high - wide * 0.2f, Ink.Blue, high * 0.06f));
+                return;
+            }
+            int suit = Blackjack.SuitOf(card);
+            string rank = Ranks[Blackjack.RankOf(card)];
+            drawing.Labels.Add(new LabelShape(x + wide / 2, y + high * 0.3f, Math.Min(high * 0.42f, wide * (rank.Length > 1 ? 0.62f : 0.8f)), rank, suit == 1 || suit == 2 ? Ink.PaperRed : Ink.PaperText, TextAlign.Center));
+            Suit(drawing, suit, x + wide / 2, y + high * 0.72f, high * 0.15f);
+        }
+
+        /// <summary>The largest size up to the usual one at which these words fit.</summary>
+        private static float Fit(string words, float text, float width) => Math.Min(text, width / Math.Max(1, words.Length) / 0.56f);
+
+        /// <summary>The poker table: the others at the top and the sides, the cards for everybody in the middle, and the player's own below.</summary>
+        public static Drawing Holdem(PokerView? view, CasinoShow show, float width, float height, float text)
+        {
+            bool moves = show.IsRunning && show.Poker != null && view != null;
+            var drawing = new Drawing(width, height, view == null ? "An empty poker table with six seats." : moves ? "The hand is being played." : SpokenTable(view));
+            drawing.Boxes.Add(new BoxShape(0, 0, width, height, Ink.Felt, 18));
+            if (view == null)
+            {
+                Label(drawing, width / 2, height / 2 - text, text * 1.2f, "Texas hold 'em", Ink.Gold);
+                Label(drawing, width / 2, height / 2 + text, text, "Five others wait for you", Ink.Text);
+                return drawing;
+            }
+            PokerMoment now = moves ? show.Poker!.At(show.Seconds) : PokerShow.Still(view);
+            text = Math.Min(text, 15);
+            const float edge = 8;
+            float gap = 7, wide = (width - edge * 2 - gap * 2) / 3, high = text * 4.3f + 8, second = edge + high + gap;
+            Plate(drawing, view, now, 2, edge, edge, wide, high, text);
+            Plate(drawing, view, now, 3, edge + wide + gap, edge, wide, high, text);
+            Plate(drawing, view, now, 4, edge + (wide + gap) * 2, edge, wide, high, text);
+            Plate(drawing, view, now, 1, edge, second, wide, high, text);
+            Plate(drawing, view, now, 5, edge + (wide + gap) * 2, second, wide, high, text);
+            Label(drawing, width / 2, second + high * 0.3f, text * 0.9f, now.IsPaid ? "Pot was" : "Pot", Ink.Text);
+            string pot = Words.Short(now.Pot);
+            Label(drawing, width / 2, second + high * 0.62f, Fit(pot, text * 1.35f, wide), pot, Ink.Gold);
+
+            float below = second + high, line = text * 1.6f, room = height - below - line - gap * 3 - 4, board = room * 0.42f, own = room - board, cardWide = Math.Min(board * 0.72f, (width - 60) / 5);
+            board = Math.Min(board, cardWide / 0.72f);
+            float left = width / 2 - cardWide * 2.5f - 12, top = below + gap;
+            for (int i = 0; i < 5; i++)
+            {
+                float x = left + i * (cardWide + 6);
+                if (i >= now.Board)
+                {
+                    drawing.Boxes.Add(new BoxShape(x, top, cardWide, board, Ink.Bezel, board * 0.1f));
+                    drawing.Boxes.Add(new BoxShape(x + 1, top + 1, cardWide - 2, board - 2, Ink.Felt, board * 0.1f));
+                    continue;
+                }
+                float way = i < now.OldBoard ? 1 : Ease(now.NewCards);
+                SmallCard(drawing, view.Board[i], width + (x - width) * way, top, cardWide, board);
+            }
+
+            // The player's own cards, and beside them what they have and did.
+            float ownTop = below + gap * 2 + board, ownHigh = Math.Min(own, 120), ownWide = ownHigh * 0.7f, side = (width - ownWide * 2 - 30) / 2;
+            bool isOut = now.Folded[0];
+            if (now.OwnCards > 0)
+            {
+                float way = Ease(now.OwnCards);
+                for (int i = 0; i < 2; i++)
+                {
+                    float x = width / 2 + (i == 0 ? -ownWide - 3 : 3);
+                    SmallCard(drawing, view.Me.Cards[i], width + (x - width) * way, ownTop, ownWide, ownHigh);
+                }
+            }
+            string stack = Words.Short(now.Stacks[0]), did = now.Words[0];
+            Label(drawing, 8 + side / 2, ownTop + ownHigh * 0.34f, text * 0.9f, "Your chips", Ink.Text);
+            Label(drawing, 8 + side / 2, ownTop + ownHigh * 0.6f, Fit(stack, text * 1.1f, side), stack, Ink.Gold);
+            if (view.Me.IsButton) Button(drawing, 8 + side / 2, ownTop + ownHigh * 0.9f, text);
+            if (did.Length > 0) Label(drawing, width - 8 - side / 2, ownTop + ownHigh * 0.34f, Fit(did, text * 0.95f, side), isOut ? "You folded" : did == "Gets" ? "You get" : did == "All in" ? "You: all in" : did == "Blind" ? "Your blind" : "You " + did.ToLowerInvariant().TrimEnd('s'), Ink.Text);
+            if (now.Bets[0] > Money.Zero)
+            {
+                string bet = Words.Short(now.Bets[0]);
+                Label(drawing, width - 8 - side / 2, ownTop + ownHigh * 0.6f, Fit(bet, text * 1.1f, side), bet, Ink.Gold);
+            }
+            string hand = isOut || (moves && now.Board < view.Board.Count) || now.OwnCards < 1 ? "" : view.Me.Hand;
+            string said = hand.Length == 0 ? "" : "You have: " + hand;
+            if (now.IsPaid && view.IsShown && view.Me.Won == Money.Zero)
+            {
+                PokerSeatView best = view.Seats.Find(seat => seat.Won > Money.Zero && seat.Hand.Length > 0)!;
+                said = best.Name + " wins: " + best.Hand;
+            }
+            if (said.Length > 0) Label(drawing, width / 2, height - 5 - line / 2, Fit(said, text, width - 24), said, Ink.Text);
+            return drawing;
+        }
+
+        private static void Button(Drawing drawing, float x, float y, float text)
+        {
+            Dot(drawing, x, y, text * 0.62f, Ink.Paper);
+            Label(drawing, x, y, text * 0.75f, "D", Ink.PaperText);
+        }
+
+        /// <summary>One of the others: name, cards, what is left in front of them, and what they did last.</summary>
+        private static void Plate(Drawing drawing, PokerView view, PokerMoment now, int seat, float x, float y, float wide, float high, float text)
+        {
+            PokerSeatView who = view.Seats[seat];
+            bool isOut = now.Folded[seat], isNow = now.Now == seat, hasWon = now.Words[seat] == "Gets";
+            if (isNow || hasWon) drawing.Boxes.Add(new BoxShape(x - 2, y - 2, wide + 4, high + 4, Ink.Gold, 12));
+            drawing.Boxes.Add(new BoxShape(x, y, wide, high, Ink.Panel, 10));
+            float inner = wide - 14, row = (high - 8) / 3, cardHigh = row * 1.75f, cardWide = cardHigh * 0.62f, cards = cardWide * 2 + 5;
+            drawing.Labels.Add(new LabelShape(x + 7, y + 4 + row / 2, Fit(who.Name, text, inner - (who.IsButton ? text * 1.4f : 0)), who.Name, isOut ? Ink.QuietText : Ink.Text, TextAlign.Left));
+            if (who.IsButton) Button(drawing, x + wide - 7 - text * 0.62f, y + 4 + row / 2, text);
+            string stack = Words.Short(now.Stacks[seat]), did = now.Words[seat], bet = now.Bets[seat] > Money.Zero ? Words.Short(now.Bets[seat]) : "";
+            float side = inner - (isOut ? 0 : cards + 3);
+            if (isOut)
+            {
+                drawing.Labels.Add(new LabelShape(x + 7, y + 4 + row * 1.5f, Fit(stack, text * 0.9f, side), stack, Ink.QuietText, TextAlign.Left));
+                drawing.Labels.Add(new LabelShape(x + 7, y + 4 + row * 2.5f, Fit(did, text * 0.9f, side), did, Ink.QuietText, TextAlign.Left));
+                return;
+            }
+            string first = bet.Length == 0 ? stack : did.Length > 0 ? did : "Has bet", next = bet.Length > 0 ? bet : did;
+            drawing.Labels.Add(new LabelShape(x + 7, y + 4 + row * 1.5f, Fit(first, text * 0.9f, side), first, bet.Length > 0 ? Ink.Text : Ink.QuietText, TextAlign.Left));
+            if (next.Length > 0) drawing.Labels.Add(new LabelShape(x + 7, y + 4 + row * 2.5f, Fit(next, text * 0.9f, side), next, bet.Length > 0 ? Ink.Gold : Ink.Text, TextAlign.Left));
+            if (now.OwnCards < 1) return;
+            for (int i = 0; i < 2; i++) SmallCard(drawing, now.IsShown && who.Cards.Count == 2 ? who.Cards[i] : -1, x + wide - 7 - cards + i * (cardWide + 5), y + high - 5 - cardHigh, cardWide, cardHigh);
+        }
+
+        /// <summary>The whole table for somebody who listens to it.</summary>
+        private static string SpokenTable(PokerView view)
+        {
+            var words = new List<string> { "You have " + string.Join(", ", view.Me.Cards.ConvertAll(NameOf)) + ", " + view.Me.Hand };
+            words.Add(view.Board.Count == 0 ? "No cards lie on the table yet" : "On the table lie " + string.Join(", ", view.Board.ConvertAll(NameOf)));
+            words.Add("The pot is " + Words.Money(view.Pot));
+            for (int i = 1; i < view.Seats.Count; i++)
+            {
+                PokerSeatView seat = view.Seats[i];
+                if (seat.Folded) continue;
+                words.Add(seat.Name + (seat.Won > Money.Zero ? " wins " + Words.Money(seat.Won) : seat.Bet > Money.Zero ? " has bet " + Words.Money(seat.Bet) : " is in") + (seat.Cards.Count > 0 ? " with " + string.Join(", ", seat.Cards.ConvertAll(NameOf)) + ", " + seat.Hand : ""));
+            }
+            return string.Join(". ", words) + ".";
         }
 
         /// <summary>The wheel, turned so that the ball lies at the top.</summary>

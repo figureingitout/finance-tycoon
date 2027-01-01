@@ -52,7 +52,11 @@ namespace Tycoon.App
         public ChartView(Action<PageButton> tapped)
         {
             _tapped = tapped;
-            _living = schedule.Execute(Rebuild).Every(1);
+            _living = schedule.Execute(() =>
+            {
+                Frames.Smooth(0.1f);
+                Rebuild();
+            }).Every(1);
             _living.Pause();
             _chart.style.overflow = Overflow.Hidden;
             Add(_chart);
@@ -101,6 +105,7 @@ namespace Tycoon.App
         /// <param name="at">How far from the left edge, or null to show only the chart.</param>
         private void Read(float? at)
         {
+            Frames.Smooth(0.1f);
             _at = at;
             ScrollView? page = GetFirstAncestorOfType<ScrollView>();
             float room = page == null ? 0 : worldBound.yMin - page.contentViewport.worldBound.yMin;

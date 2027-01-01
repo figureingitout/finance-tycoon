@@ -422,7 +422,7 @@
     {
       "id": "bank",
       "title": "A bank",
-      "text": "The capital line matters most. If it falls too low, the Central Bank steps in, and people start taking their money out.\nWhat the bank has and what it owes are listed below. The difference between the two is its capital.",
+      "text": "Choose how your bank is run, and everything else follows from that. More risk earns more in most years and costs more in bad ones.\nBelow it stands how safe the bank is. Its own money matters most: if it falls too low, the Central Bank steps in, and people start taking their savings out.\nAt a bank of others you see what it has and what it owes. The difference between the two is its own money, also called capital.",
       "terms": [
         {
           "id": "bank_capital"
@@ -435,6 +435,41 @@
         },
         {
           "id": "bank_reserves"
+        }
+      ]
+    },
+    {
+      "id": "bankadvanced",
+      "title": "Everything about the bank",
+      "text": "You never have to open this page. It is for owners who want to set each rate themselves, count branches or read the books.\nChanging a rate or who gets a loan ends the careful, balanced or aggressive way. You can go back to it at any time.",
+      "terms": [
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "bank_spread"
+        },
+        {
+          "id": "bank_reserves"
+        }
+      ]
+    },
+    {
+      "id": "bankguide",
+      "title": "How to run a bank",
+      "text": "Three years at a small practice bank, in seven decisions. What you decide early has effects later, and you can go back and try something else.\nNothing here touches your money. Below each decision stands how things are at your own bank, if you have one.",
+      "terms": [
+        {
+          "id": "bank_spread"
+        },
+        {
+          "id": "bank_capital"
+        },
+        {
+          "id": "bank_run"
+        },
+        {
+          "id": "rate_risk"
         }
       ]
     },
@@ -922,7 +957,7 @@
     {
       "id": "ranches",
       "title": "Ranches",
-      "text": "Ranch houses and ranches with a barn that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThey cost about as much for each square foot as other homes there. You can live in one, rent it out, fix it up or build one on empty land that is meant for it.",
+      "text": "Ranches, ranch houses and land for them that you can buy now. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nThe large ones lie in the ranch country outside each city. What an acre costs depends on the state and its grass. You can keep animals there, live there, rent out the house or build one on empty land.",
       "terms": [
         {
           "id": "condition"
@@ -931,6 +966,31 @@
           "id": "rent_yield"
         }
       ]
+    },
+    {
+      "id": "shore",
+      "title": "Oceanfront property",
+      "text": "Homes, buildings and empty land along a beach that you can buy now. The buttons at the top show only one kind. Tap the words on the right to sort them by price, rent yield, size, condition or city.\nA lot right on the beach costs about twice as much as the same one inland, and one lot behind it still costs more. Rents are higher too, but not by as much, and storms make insurance dearer. The page of each lot shows what the sea adds.\nBeach cottages and beach shops stand only here. You can build them on empty land that is meant for them.",
+      "terms": [
+        {
+          "id": "comfort"
+        },
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
+      "id": "animals",
+      "title": "Animals for your land",
+      "text": "Every kind needs its own amount of land and care. The price is for one grown animal with the truck that brings it.\nYoung ones are born in April and sold in October. Grass is free, hay is not, so a herd earns most when the land feeds all of it.",
+      "terms": []
+    },
+    {
+      "id": "herd",
+      "title": "Your herd",
+      "text": "Buy when prices are below usual and sell when they are above. Prices move every month.\nIf you let the herd grow, up to half of the young ones stay each fall until the grass is used up. Then the herd is worth more, but less comes in that year.\nFeed and care are paid on the first of each month. What you earn with animals is income for tax. If you sell the land, the animals go to market first.",
+      "terms": []
     },
     {
       "id": "leasebacks",
@@ -1900,6 +1960,12 @@
       "terms": []
     },
     {
+      "id": "holdem",
+      "title": "Texas hold 'em",
+      "text": "Your two cards are below, and the cards for everybody are in the middle. The best five of these seven win the pot.\nCheck or Call keeps you in, Fold gives up the hand, and a bet or a raise makes the others pay to stay. If everybody else folds, you win without showing your cards.\nA good rule to start with: fold most hands, and bet when you have a high pair or better. Somebody who never folds loses a lot.",
+      "terms": []
+    },
+    {
       "id": "roulette",
       "title": "Roulette",
       "text": "Pick one or more places, choose the bet for each, and spin. The ball lies at the top of the wheel, and the number is in the middle.\nA single number pays 35 times your bet but wins only once in 38 spins. Red or black wins almost every second time. On average all bets cost the same.",
@@ -1908,7 +1974,7 @@
     {
       "id": "slots",
       "title": "Slot machines",
-      "text": "Three equal pictures win, and two bricks win a little. The pictures that pay the most are the rarest.\nOf the three games this one costs the most, because the house keeps more of every dollar.",
+      "text": "Three equal pictures win, and two bricks win a little. The pictures that pay the most are the rarest.\nOf the games against the house this one costs the most, because the house keeps more of every dollar.",
       "terms": []
     },
     {
@@ -2059,6 +2125,90 @@
       "terms": [
         {
           "id": "hedge_fund"
+        }
+      ]
+    },
+    {
+      "id": "assetmanager",
+      "title": "Your own asset manager",
+      "text": "Make ETFs out of shares, gold and bond funds, and take them public. Anyone can then buy them on the exchange, and your business earns a yearly fee on all the money in them.\nStaff and office cost money every month. Small ETFs do not cover that, large ones pay for it many times over.\nYou can sell the business. A buyer pays for what it earns on other people's money, and pays more once it is three years old.",
+      "terms": [
+        {
+          "id": "asset_manager"
+        },
+        {
+          "id": "etf"
+        },
+        {
+          "id": "fund_fee"
+        },
+        {
+          "id": "hedge_fund"
+        }
+      ]
+    },
+    {
+      "id": "managermoney",
+      "title": "Money of the business",
+      "text": "Move money between your bank account and your asset manager. Fees come into its account on the first of each month, and staff and office are paid from there. If there is not enough, you get the bill.",
+      "terms": [
+        {
+          "id": "asset_manager"
+        }
+      ]
+    },
+    {
+      "id": "etfbuild",
+      "title": "Make an ETF",
+      "text": "Choose what goes inside and how much of each. The chart shows how the same mix would have done before, next to the whole market.\nThen give it a name, a ticker and a yearly fee, and put in some of your own money. It starts trading at the next opening bell.\nAll your ETFs together may own at most 5% of any company. What does not fit waits as cash.",
+      "terms": [
+        {
+          "id": "etf"
+        },
+        {
+          "id": "fund_fee"
+        },
+        {
+          "id": "fund_value"
+        }
+      ]
+    },
+    {
+      "id": "etfpick",
+      "title": "What goes inside",
+      "text": "Everything that can go into an ETF: shares of companies, and funds of gold and bonds. Tap Add to put one in and Remove to take it out.",
+      "terms": [
+        {
+          "id": "etf"
+        },
+        {
+          "id": "dividend_yield"
+        }
+      ]
+    },
+    {
+      "id": "etf",
+      "title": "One of your ETFs",
+      "text": "How much money is in it, who came and left, and how it does against the whole market. People compare it with the market over twelve months and look at the fee.\nYou can change what is inside, the fee, or end it. Changes inside are made after the close and cost a little, because shares have to be sold and bought.",
+      "terms": [
+        {
+          "id": "etf"
+        },
+        {
+          "id": "fund_value"
+        },
+        {
+          "id": "fund_fee"
+        }
+      ]
+    },
+    {
+      "id": "etffee",
+      "title": "The yearly fee",
+      "text": "What your business earns on the money in this ETF. It is taken a little each day and paid to you every month. A higher fee earns more at first, but people leave.",
+      "terms": [
+        {
+          "id": "fund_fee"
         }
       ]
     }

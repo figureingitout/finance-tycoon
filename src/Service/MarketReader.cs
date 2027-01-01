@@ -20,6 +20,7 @@ namespace Tycoon.Service
         {
             var view = new MarketView { Exists = world.HasMarket, Open = world.IsStockMarketOpen };
             if (!world.HasMarket) return view;
+            view.Quotes.Capacity = world.Exchange.Listings.Count;
             view.Index = world.Index.Value;
             view.IndexBefore = world.Index.AtClose;
             view.IndexCandles = world.Index.Candles;
@@ -88,6 +89,7 @@ namespace Tycoon.Service
                 Id = world.IdOf(index), Name = world.NameOf(index), Ticker = fund == null ? bond!.Settings.Ticker : fund.Settings.Ticker, Kind = fund == null ? AssetKind.Bond : AssetKind.Fund,
                 Price = listing.Last, PreviousClose = listing.PreviousClose, Worth = Exchange.Cost(listing.Last, listing.Shares), MonthChange = MonthChange(listing), Held = Held(world, index),
                 Yield = fund == null ? BondMath.YieldAt(listing.Last, bond!.Coupon, bond.PaymentsLeft, world.Assets.ToNext(bond)) : world.Assets.YieldOf(fund),
+                Halt = listing.IsHalted ? world.HaltWords(index) : "", NotOpenYet = listing.Halted == HaltKind.NotOpenYet,
             };
             if (fund != null)
             {
@@ -252,6 +254,20 @@ namespace Tycoon.Service
                 Kind = fund.Settings.Kind, Multiple = fund.Settings.Multiple, Fee = fund.Settings.Fee, Value = fund.Value, PaysOut = fund.PaysOut, Collected = fund.Collected,
                 NextPayout = fund.NextPayout, Companies = fund.Companies.Count,
             };
+            if (fund.Made != null)
+            {
+                view.IsMade = true;
+                view.IsOwn = fund.IsListed && world.MayHaveManagers && world.ManagerOf(world.Player) != null && fund.Made.Owner == world.Player;
+                view.House = fund.Made.House;
+                view.Born = fund.Made.Born;
+                view.IsClosing = fund.Made.IsClosing;
+                view.HasEnded = !fund.IsListed;
+                view.PaysOut = fund.IsListed && fund.PaysOut;
+                if (view.HasEnded) return view;
+                view.Income = world.Assets.YieldOf(fund);
+                view.Largest.AddRange(ManagerReader.Parts(world, fund, Shown));
+                return view;
+            }
             if (fund.Settings.Kind != FundKind.Shares)
             {
                 view.Income = world.Assets.YieldOf(fund);

@@ -59,7 +59,7 @@ def villa(G,m,R,k):
     mats(m);w,d=BK,L;base(G,m,w,d,'lawn');a='white' if k==0 else 'lime'
     H=wing(G,m,R,3,5.6,15,7.4,1+MORE[0],'big',a,fr='frame');G.box(m['concrete'],2.4,4.4,H,18.6,13.4,H+.4,True)
     J=wing(G,m,R,8,6.4,9.4,6.2,1,'big','dark' if k==0 else 'wood',z=H+.42,fr='frame',lit=.6);G.box(m['concrete'],7.2,5.2,J,18.3,13.1,J+.4,True);G.box(m['glassrail'],2.7,4.6,H+.4,7.8,4.65,H+1.4)
-    for q in range(3): G.box(m['deck'],3.4+q*.01,4.9,H+.41,7.6,12.6,H+.46)
+    for q in range(1): G.box(m['deck'],3.4+q*.01,4.9,H+.41,7.6,12.6,H+.46)
     loungers(G,m,3.8,6.4,2,'x',H+.46);G.box(m['dark'],18,8,.2,22.4,13,3);G.box(m['concrete'],17.8,7.4,3,22.8,13.2,3.3,True);G.box(m['wood'],18.5,7.92,.25,22,8,2.6);G.box(m['pave'],18.3,.4,.2,22.4,7.9,.26);car(G,m,20.3,4.6,'y',0)
     pool(G,m,5,1.9,14,3.7,wood=True);loungers(G,m,14.9,2,2,'x');hedge(G,m,24,.7,24.6,4 if 'wide' in ADDED else d-.7,1.3)
     for p in((26.6,3,.8),(1.9,12.2,.7)) if 'wide' in ADDED else ((26.6,3,.8),(26.9,8,.95),(26.4,12.6,.8),(1.9,12.2,.7)): tree(m,R,*p)
@@ -186,4 +186,4 @@ if __name__=='__main__':
     import sys,os,time
     folder=os.path.abspath(sys.argv[1]);part,parts=int(sys.argv[2]),int(sys.argv[3]);os.makedirs(folder,exist_ok=True);names=sys.argv[4:] or [n for n in T if n.rsplit('-',1)[0] in G]
     for i,n in enumerate(names):
-        if i%parts==part: t=time.time();w,d,h,f=T[n];shot(folder,n,w,d,h,f,int(os.environ.get('SAMPLES','48')));print('DONE',n,round(time.time()-t,1),flush=True)
+        if i%parts==part and (sys.argv[4:] or not os.path.exists('%s/%s.json'%(folder,n))): t=time.time();w,d,h,f=T[n];shot(folder,n,w,d,h,f,int(os.environ.get('SAMPLES','48')));print('DONE',n,round(time.time()-t,1),flush=True)

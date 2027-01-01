@@ -38,6 +38,47 @@ namespace Tycoon.Screens
             ["apartments_worn-1"] = new CitySprite(426, 515, 106.6f, 414.8f),
             ["apartments_worn-2"] = new CitySprite(426, 515, 106.6f, 414.8f),
             ["apartments_worn-3"] = new CitySprite(426, 515, 106.6f, 414.8f),
+            ["beach-0"] = new CitySprite(1319, 833, 56.1f, 577.9f),
+            ["beach-1"] = new CitySprite(1319, 833, 56.1f, 577.9f),
+            ["beach-2"] = new CitySprite(1319, 833, 56.1f, 577.9f),
+            ["beach-3"] = new CitySprite(1325, 857, 62.5f, 601.5f),
+            ["beach_calm-0"] = new CitySprite(1319, 833, 56.1f, 577.9f),
+            ["beach_calm-1"] = new CitySprite(1319, 833, 56.1f, 577.9f),
+            ["beach_calm-2"] = new CitySprite(1319, 833, 56.1f, 577.9f),
+            ["beach_calm-3"] = new CitySprite(1325, 857, 62.5f, 601.5f),
+            ["beach_cottage-0"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage-1"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage-2"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_pool-0"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_pool-1"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_pool-2"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_tall-0"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall-1"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall-2"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall_pool-0"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall_pool-1"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall_pool-2"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall_wide-0"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall_wide-1"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall_wide-2"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall_wide_pool-0"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall_wide_pool-1"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_tall_wide_pool-2"] = new CitySprite(395, 353, 76.3f, 253.0f),
+            ["beach_cottage_wide-0"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_wide-1"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_wide-2"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_wide_pool-0"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_wide_pool-1"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_wide_pool-2"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_worn-0"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_worn-1"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_cottage_worn-2"] = new CitySprite(385, 314, 65.7f, 214.0f),
+            ["beach_shop-0"] = new CitySprite(391, 338, 72.1f, 237.6f),
+            ["beach_shop-1"] = new CitySprite(391, 338, 72.1f, 237.6f),
+            ["beach_shop_tall-0"] = new CitySprite(402, 377, 82.7f, 276.6f),
+            ["beach_shop_tall-1"] = new CitySprite(402, 377, 82.7f, 276.6f),
+            ["beach_shop_worn-0"] = new CitySprite(391, 338, 72.1f, 237.6f),
+            ["beach_shop_worn-1"] = new CitySprite(391, 338, 72.1f, 237.6f),
             ["cottage-0"] = new CitySprite(378, 291, 59.3f, 190.4f),
             ["cottage-1"] = new CitySprite(378, 291, 59.3f, 190.4f),
             ["cottage-2"] = new CitySprite(378, 291, 59.3f, 190.4f),
@@ -254,6 +295,8 @@ namespace Tycoon.Screens
             ["office_tower_worn-0"] = new CitySprite(576, 1206, 106.6f, 1017.2f),
             ["office_tower_worn-1"] = new CitySprite(576, 1206, 106.6f, 1017.2f),
             ["office_tower_worn-2"] = new CitySprite(576, 1206, 106.6f, 1017.2f),
+            ["palm-0"] = new CitySprite(142, 162, 62.5f, 131.8f),
+            ["palm-1"] = new CitySprite(142, 162, 62.5f, 131.8f),
             ["park-0"] = new CitySprite(683, 480, 62.5f, 290.8f),
             ["park-1"] = new CitySprite(683, 480, 62.5f, 290.8f),
             ["park_worn-0"] = new CitySprite(683, 480, 62.5f, 290.8f),
@@ -424,11 +467,14 @@ namespace Tycoon.Screens
         public static IEnumerable<string> Names => All.Keys;
         public static CitySprite Of(string name) => All[HomeColors.Bare(name)];
 
+        /// <summary>The size of a piece of beach, which is twice as deep as a block with its street is wide.</summary>
+        public const int Beach = 8;
+
         /// <summary>The picture of a lot that is seen from another side. A lot twice as wide as deep is then twice as deep as wide, so its corner lies lower.</summary>
         public static CitySprite Of(string name, int size, int turn)
         {
             CitySprite sprite = Of(name);
-            return size == 2 && turn % 2 == 1 ? new CitySprite(sprite.Width, sprite.Height, sprite.X, sprite.Y + 88.6f) : sprite;
+            return turn % 2 == 0 || (size != 2 && size != Beach) ? sprite : new CitySprite(sprite.Width, sprite.Height, sprite.X, sprite.Y + (size == 2 ? 88.6f : -243.9f));
         }
 
         /// <summary>One of the pictures of a kind. The same number always gives the same one.</summary>

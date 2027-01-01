@@ -153,7 +153,21 @@ namespace Tycoon.Service
         public Fix Controls, LeastControls, Known;
         public Fix DepositRate, MarketRate;
 
+        /// <summary>What it could lose before the Central Bank steps in.</summary>
+        public Money CanLose;
+
+        /// <summary>What the capital ratio would be if a deep crisis came today, and what could be paid out within days.</summary>
+        public Fix CrisisRatio;
+        public Money PaysWithinDays;
+
         // For the owner.
+        /// <summary>The one choice that sets the plan, what each choice would lead to, and what the plan of today leads to.</summary>
+        public BankStyle Style;
+        public List<BankStyleView> Styles { get; } = new List<BankStyleView>();
+        public BankOutlook Outlook;
+
+        /// <summary>What its owner got out of it over the last four quarters.</summary>
+        public Money YearPaid;
         public BankPlan Plan;
         public PlanControl Control;
 
@@ -189,6 +203,13 @@ namespace Tycoon.Service
         public List<BankReport> Reports { get; } = new List<BankReport>();
         public BankReport Current = new BankReport();
         public List<BankNote> Notes { get; } = new List<BankNote>();
+    }
+
+    /// <summary>One way of running a bank, and a year's profit with it in normal times and in a deep crisis.</summary>
+    public sealed class BankStyleView
+    {
+        public BankStyle Style;
+        public BankOutlook Outlook;
     }
 
     /// <summary>What a plan would lead to, as far as anyone can tell today.</summary>

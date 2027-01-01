@@ -141,7 +141,7 @@ namespace Tycoon.Sim.World
             if (_assets != null)
             {
                 _assets.Update();
-                foreach (Fund fund in _assets.Funds) TradeAsset(fund.Listing, stretch, minute);
+                foreach (Fund fund in _assets.All()) TradeAsset(fund.Listing, stretch, minute);
                 foreach (Bond bond in _assets.Bonds) TradeAsset(bond.Listing, stretch, minute);
             }
             if (_contracts != null)
@@ -331,7 +331,7 @@ namespace Tycoon.Sim.World
             if (_assets != null)
             {
                 _assets.Update();
-                foreach (Fund fund in _assets.Funds) OpenAsset(fund.Listing, pace);
+                foreach (Fund fund in _assets.All()) OpenAsset(fund.Listing, pace);
                 foreach (Bond bond in _assets.Bonds) OpenAsset(bond.Listing, pace);
             }
             if (_contracts != null)
@@ -349,6 +349,7 @@ namespace Tycoon.Sim.World
 
         private void OpenAsset(int listing, Fix pace)
         {
+            if (Exchange.Listings[listing].IsHalted) return;
             _assetTraders!.Trade(Hour, listing, pace, Fix.One, Fix.One);
             Exchange.OpenPart(listing, 1);
         }

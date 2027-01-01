@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Tycoon.Service;
+using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Firms;
@@ -267,6 +268,8 @@ public class SaveTests
             InvestorTests.AddsUp(world);
             if (format >= 28) Assert.True(world.FundOf(world.Player) is { } fund && fund.Units > fund.Mine && world.Broker.AccountOf(fund.Actor)!.Lots.Exists(lot => lot.Shares < 0));
             else Assert.Null(world.FundOf(world.Player));
+            if (format >= 36) Assert.True(world.ManagerOf(world.Player) is { } house && house.Fees > Money.Zero && world.EtfsOf(house) is { Count: 2 } etfs && etfs.TrueForAll(etf => world.Assets.OthersIn(etf) > Money.Zero) && etfs.Exists(etf => etf.Made!.Next != null));
+            else Assert.True(world.ManagerOf(world.Player) == null && world.Assets.Made.Count == 0);
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
@@ -286,11 +289,14 @@ public class SaveTests
             }
             if (file.Contains("format-9")) Assert.True(world.Reserve.OwnerActed && world.Reserve.Stakes.Count > 0 && world.Companies.Companies.Any(company => company.InCourt) && world.Reserve.Loans.Any(loan => loan.Kind == BorrowerKind.Firm));
             if (file.Contains("format-10")) Assert.True(world.Banks.OwnerLoans.Count > 0 && world.Banks.Failures.Count > 0 && world.Banks.Applications.Count > 0 && world.Banks.Banks.Any(bank => bank.Owner == world.Player));
+            Assert.Equal(format >= 34, world.Banks.Banks.Any(bank => bank.Style == BankStyle.Aggressive && bank.Owner == world.Player));
             if (file.Contains("format-11")) Assert.True(world.PlayerBroker!.Contracts.Count >= 3 && world.PlayerBroker.Contracts.Exists(item => item.Interest != Money.Zero));
             if (file.Contains("format-12")) Assert.Contains(world.Companies.Companies, company => company.Story is { IsOver: false } story && story.Lines.Count > 1);
             if (file.Contains("format-30")) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && lot.Paint.Equals(new HomePaint(3, 4, 5)));
             if (format >= 31) Assert.True(world.GuestOf(world.Player) is { IsPlaying: true, Firm: 0 } guest && guest.Rounds > 3 && world.Firms.Firms.Any(firm => firm.Owner == world.Player && firm.Kind.IsCasino && firm.Tables.Limits == TableLimits.High && firm.Tables.Past.Count > 0));
             else Assert.Null(world.GuestOf(world.Player));
+            Assert.Equal(format >= 32, world.GuestOf(world.Player)?.Poker is { IsOver: false });
+            if (format >= 33) Assert.Contains(world.Estate.Holdings, lot => lot.Owner == world.Player && lot.Herds.Count > 0 && lot.HerdCosts > Money.Zero);
             if (file.Contains("format-13")) Assert.True(world.Firms.Firms.Any(firm => firm.HasIdea) && world.Goal.IsDone && world.Rules.HoldDays == 20 && (await game.GetAchievementsAsync()).Count(item => item.IsEarned) >= 10);
             else if (format < 14) Assert.False((await game.GetGoalAsync()).IsDone);
             Assert.Equal(format >= 14, world.Rules.Aging);

@@ -174,11 +174,24 @@ namespace Tycoon.Service
                 if (own != null && choices.NextBelow(4) == 0) return new SetTableLimits(own.Number, (TableLimits)choices.NextBelow(5));
                 return own != null && choices.NextBelow(2) == 0 ? new VisitCasino("", own.Number) : new VisitCasino(Pick(world.Settings.Casinos!.Places, choices).Id);
             }
+            if (guest.Poker is PokerTable poker && guest.IsPlaying)
+            {
+                // Mostly what does the least, and a raise now and then.
+                long least = poker.RaiseOf(0).Least;
+                switch (choices.NextBelow(6))
+                {
+                    case 0: return new PlayHoldem(PokerMove.Fold);
+                    case 1: return new PlayHoldem(PokerMove.Raise, Money.FromUnits(least));
+                    default: return new PlayHoldem(PokerMove.Call);
+                }
+            }
             if (guest.IsPlaying) return new PlayBlackjack((BlackjackMove)(1 + choices.NextBelow(4)));
             Money stake = world.BetsFor(guest).Lowest;
-            switch (choices.NextBelow(8))
+            switch (choices.NextBelow(10))
             {
                 case 0: return new LeaveCasino();
+                case 8:
+                case 9: return new DealHoldem(stake);
                 case 1:
                 case 2: return new SpinRoulette(new RouletteBet((RouletteSpot)(2 + choices.NextBelow(6)), 0, stake), new RouletteBet(RouletteSpot.Number, (int)choices.NextBelow(38), stake));
                 case 3:
@@ -285,8 +298,9 @@ namespace Tycoon.Service
         {
             int number = bank.Number;
             if (bank.HasIdea && choices.NextBelow(4) == 0) return new AnswerBankIdea(number, choices.NextBelow(3) > 0);
-            switch (choices.NextBelow(16))
+            switch (choices.NextBelow(17))
             {
+                case 16: return new SetBankStyle(number, (BankStyle)(1 + (int)choices.NextBelow(3)));
                 case 3: return new SetBankControl(number, (PlanControl)(1 + (int)choices.NextBelow(3)));
                 case 0:
                 case 1:

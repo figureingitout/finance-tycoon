@@ -309,6 +309,92 @@ public sealed class CasinoTests
         Assert.Equal(Money.Zero, _world.LedgerSum());
     }
 
+    /// <summary>Plays one hand to its end, mostly by going along.</summary>
+    private void PlayPoker(Money blind, int round)
+    {
+        Money before = Cash, ever = Guest.Ever, winnings = Year.Winnings;
+        Ok(new DealHoldem(blind));
+        PokerTable table = Guest.Poker!;
+        while (Guest.IsPlaying)
+        {
+            Assert.Equal(before - Dollars(table.Guest.In), Cash);
+            if (table.ToCall(0) == 0) No(new PlayHoldem(PokerMove.Fold));
+            else if (round % 3 == 0) Ok(new PlayHoldem(PokerMove.Fold));
+            if (!Guest.IsPlaying) break;
+            if (round % 4 == 1 && table.CanRaise(0))
+            {
+                (long least, long most) = table.RaiseOf(0);
+                No(new PlayHoldem(PokerMove.Raise, Dollars(most + 1)));
+                if (least > 1) No(new PlayHoldem(PokerMove.Raise, Dollars(least - 1)));
+                Ok(new PlayHoldem(PokerMove.Raise, Dollars(least)));
+            }
+            else Ok(new PlayHoldem(PokerMove.Call));
+        }
+        Assert.Equal(Dollars(table.Guest.In), Guest.Staked);
+        Assert.Equal(Dollars(table.Guest.Won), Guest.Paid);
+        Assert.Equal(before + Guest.Paid - Guest.Staked, Cash);
+        Assert.Equal(Guest.Paid - Guest.Staked, Guest.Ever - ever);
+        Assert.Equal(Guest.Paid - Guest.Staked, Year.Winnings - winnings);
+    }
+
+    [Fact]
+    public void Poker_moves_exactly_what_was_bet_and_won()
+    {
+        Ok(new VisitCasino("midnight_orchard"));
+        No(new DealHoldem(Dollars(123)));
+        No(new PlayHoldem(PokerMove.Call));
+        List<Money> blinds = _world.BlindsFor(Guest);
+        Assert.Equal(new[] { 1_000_000L, 10_000_000L, 100_000_000L, 1_000_000_000L }, blinds.Select(blind => blind.Cents / 100));
+        No(new DealHoldem(blinds[3])); // Twenty big blinds are more than there is in the bank.
+        for (int round = 0; round < 120; round++) PlayPoker(blinds[0], round);
+        Assert.Equal(Money.Zero, _world.LedgerSum());
+
+        // Nobody can do something else while a hand waits.
+        while (!Guest.IsPlaying) Ok(new DealHoldem(blinds[0]));
+        foreach (Command other in new Command[] { new PullSlots(blinds[0]), new DealBlackjack(blinds[0]), new PlayBlackjack(BlackjackMove.Hit), new DealHoldem(blinds[0]), new LeaveCasino() }) No(other);
+        while (Guest.IsPlaying) Ok(new PlayHoldem(PokerMove.Call));
+        Ok(new PullSlots(blinds[0]));
+        Assert.Null(Guest.Poker);
+        Ok(new LeaveCasino());
+    }
+
+    [Fact]
+    public void A_hand_of_poker_that_waits_is_saved_and_folded_when_the_guest_never_comes_back()
+    {
+        var game = new LocalGameService(3, TestPack.Modern, new RunRules { Surprises = false, StartingCash = Dollars(4_000_000) });
+        _world = game.World;
+        Ok(new VisitCasino("brass_magpie"));
+        Money blind = _world.BlindsFor(Guest)[1];
+        do Ok(new DealHoldem(blind));
+        while (!Guest.IsPlaying || Guest.Poker!.ToCall(0) == 0);
+        GameWorld copy = LocalGameService.Open(SaveFile.FromBytes(game.Save("phone", 1).ToBytes()), TestPack.Modern).World;
+        Assert.Equal(_world.StateHash(), copy.StateHash());
+        foreach (GameWorld world in new[] { _world, copy }) Assert.True(world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, new PlayHoldem(PokerMove.Call)).Accepted);
+        Assert.Equal(_world.StateHash(), copy.StateHash());
+        while (!Guest.IsPlaying) Ok(new DealHoldem(blind));
+        TestPack.Run(_world, GameWorld.IdleDays + 1);
+        Assert.False(Guest.IsThere || Guest.IsPlaying);
+        Assert.True(Guest.Poker!.IsOver);
+        Assert.Equal(Money.Zero, _world.LedgerSum());
+    }
+
+    [Fact]
+    public void At_an_own_poker_table_the_house_gets_its_part_of_the_pot_and_nothing_else()
+    {
+        Firm firm = Build("casino", 1_000_000_000);
+        Ok(new VisitCasino("", firm.Number));
+        Money blind = _world.BlindsFor(Guest)[0], till = _world.Firms.CashOf(firm), sales = firm.Current.Sales, taken = Money.Zero;
+        for (int round = 0; round < 60; round++)
+        {
+            PlayPoker(blind, round);
+            taken += Dollars(Guest.Poker!.Taken);
+        }
+        Assert.True(taken > Money.Zero);
+        Assert.Equal(taken, _world.Firms.CashOf(firm) - till);
+        Assert.Equal(taken, firm.Current.Sales - sales);
+        Assert.Equal(Money.Zero, _world.LedgerSum());
+    }
+
     [Theory]
     [InlineData("card_room", 20_000_000L)]
     [InlineData("casino", 1_000_000_000L)]

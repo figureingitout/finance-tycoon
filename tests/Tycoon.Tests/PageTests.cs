@@ -8,6 +8,7 @@ using Tycoon.Content;
 using Tycoon.Screens;
 using Tycoon.Screens.Layout;
 using Tycoon.Service;
+using Tycoon.Sim.Assets;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
@@ -349,6 +350,7 @@ public sealed class PageTests : IDisposable
         }
         for (int town = 0; town < 8; town++) await Learn(town);
         foreach (LotQuote lot in await game.GetGrandAsync()) lots["lot " + lot.Number] = lot;
+        foreach (LotQuote lot in await game.GetShoreAsync()) lots["lot " + lot.Number] = lot;
         async Task<List<LotQuote>> Shown() => (await Front()).Items.Where(item => item.Key.StartsWith("lot ", StringComparison.Ordinal)).Select(item => lots[item.Key]).ToList();
         async Task Ordered(Func<LotQuote, decimal> by, bool up = false)
         {
@@ -364,7 +366,7 @@ public sealed class PageTests : IDisposable
             Assert.Equal(by + " first", (await Item<HeadingItem>("sort")).Link!.Label);
         }
 
-        foreach (string place in new[] { "town:0", "grand", "ranches", "citylots:0" })
+        foreach (string place in new[] { "town:0", "grand", "ranches", "shore", "citylots:0" })
         {
             _app.Show(place);
             int all = (await Shown()).Count;
@@ -375,7 +377,7 @@ public sealed class PageTests : IDisposable
             await Sort("Best rent yield");
             await Ordered(lot => lot.Yield.ToDecimal());
             await Sort("Largest");
-            await Ordered(lot => lot.Area * 1_000_000m + lot.Ground);
+            await Ordered(lot => (lot.IsRange ? lot.Ground : lot.Area) * 1_000_000_000_000m + lot.Ground);
             await Sort("Best condition");
             await Ordered(lot => lot.Building.Length == 0 ? -1 : lot.Condition.ToDecimal());
             Assert.Equal(all, (await Shown()).Count);
@@ -417,7 +419,7 @@ public sealed class PageTests : IDisposable
         Assert.Contains("Condition ", (await Item<RowItem>("lot " + (await Shown())[0].Number)).Detail);
         Assert.Equal(land.Number, (await Shown())[^1].Number);
         await Tap("Largest", "sort");
-        await Ordered(lot => lot.Area * 1_000_000m + lot.Ground);
+        await Ordered(lot => (lot.IsRange ? lot.Ground : lot.Area) * 1_000_000_000_000m + lot.Ground);
         await Tap("Most valuable", "sort");
         await Ordered(lot => lot.Value.Cents);
     }
@@ -498,6 +500,21 @@ public sealed class PageTests : IDisposable
         await (await Front()).AllButtons().First(button => button.Label.StartsWith("Spin", StringComparison.Ordinal)).Run();
         Assert.Equal(CasinoGame.Roulette, guest.Game);
         Assert.Equal(Money.FromUnits(20), guest.Staked);
+
+        _app.Show("holdem");
+        await Tap("Sit down");
+        for (int hand = 0; hand < 12 || guest.IsPlaying; hand++)
+        {
+            Page page = await Front();
+            Assert.Equal(CasinoGame.Holdem, guest.Game);
+            string[] labels = page.AllButtons().Select(button => button.Label).ToArray();
+            if (!guest.IsPlaying) await Tap("Next hand");
+            else if (hand % 4 == 3 && guest.Poker!.CanRaise(0)) await page.AllButtons().First(button => button.Label.StartsWith("Raise to $", StringComparison.Ordinal) || button.Label.StartsWith("Bet $", StringComparison.Ordinal) || button.Label.StartsWith("All in with", StringComparison.Ordinal)).Run();
+            else await page.AllButtons().First(button => button.Label == "Check" || button.Label.StartsWith("Call $", StringComparison.Ordinal) || button.Label.StartsWith("All in for", StringComparison.Ordinal)).Run();
+            if (!guest.IsPlaying) continue;
+            _app.Show("slots");
+            await Tap("Texas hold 'em"); // A hand that waits is the only way on.
+        }
 
         _app.Show("slots");
         await Tap("Pull for $10");
@@ -640,6 +657,57 @@ public sealed class PageTests : IDisposable
         Assert.True(splits > 5 && doubles > 50, splits + " splits, " + doubles + " doubles");
     }
 
+    /// <summary>What is seen of a hand of poker adds up at every moment, tells nothing too early, and ends as the table lies.</summary>
+    [Fact]
+    public async Task A_hand_of_poker_plays_back_exactly_as_it_happened()
+    {
+        await Start();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(5_000_000)));
+        await game.SubmitAsync(new VisitCasino("brass_magpie"));
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        var show = new CasinoShow { Moves = true };
+        int shown = 0, folded = 0;
+        for (int round = 0; round < 700; round++)
+        {
+            CasinosView before = await game.GetCasinosAsync();
+            PokerTable? poker = guest.Poker;
+            Command command = !guest.IsPlaying ? new DealHoldem(Money.FromUnits(10)) : round % 9 == 0 && poker!.ToCall(0) > 0 ? new PlayHoldem(PokerMove.Fold) : round % 7 == 0 && poker!.CanRaise(0) ? new PlayHoldem(PokerMove.Raise, Money.FromUnits(poker.RaiseOf(0).Least)) : new PlayHoldem(PokerMove.Call);
+            Assert.True((await game.SubmitAsync(command)).Accepted);
+            CasinosView after = await game.GetCasinosAsync();
+            PokerView table = after.Poker!;
+            if (!table.IsShown) Assert.All(table.Seats.Skip(1), seat => Assert.Empty(seat.Cards));
+            shown += table.IsShown ? 1 : 0;
+            folded += table.Me.Folded ? 1 : 0;
+            show.Start(before, after);
+            PokerMoment first = show.Poker!.At(0), still = PokerShow.Still(table);
+            if (before.IsPlaying)
+            {
+                Assert.Equal(before.Poker!.Board.Count, first.OldBoard);
+                for (int i = 1; i < 6; i++) if (show.After.Poker!.Steps[0].Who != i) Assert.Equal((before.Poker.Seats[i].Stack, before.Poker.Seats[i].Folded), (first.Stacks[i], first.Folded[i]));
+            }
+            Money all = first.Stacks.Aggregate(Money.Zero, (sum, stack) => sum + stack) + first.Pot;
+            Drawing last = CasinoDrawings.Holdem(table, show, 358, 420, 14);
+            while (show.IsRunning)
+            {
+                PokerMoment now = show.Poker.At(show.Seconds);
+                if (!now.IsPaid) Assert.Equal(all, now.Stacks.Aggregate(Money.Zero, (sum, stack) => sum + stack) + now.Pot);
+                Assert.True(now.Bets.All(bet => bet >= Money.Zero) && now.Stacks.All(stack => stack >= Money.Zero) && now.Pot >= Money.Zero && (now.IsPaid || now.Bets.Aggregate(Money.Zero, (sum, bet) => sum + bet) <= now.Pot));
+                last = CasinoDrawings.Holdem(table, show, 358, 420, 14);
+                if (!now.IsPaid) Assert.DoesNotContain(last.Labels, label => label.Text.Contains("wins") || label.Text == "You get");
+                foreach (BoxShape box in last.Boxes) Assert.True(box.Width > 0 && box.Height > 0 && box.Y >= 0 && box.Y + box.Height <= 420.1f);
+                show.Pass(40);
+            }
+            Assert.InRange(show.Poker.Ends, 0.1f, 25f);
+            Drawing end = CasinoDrawings.Holdem(table, show, 358, 420, 14);
+            Assert.Equal(end.Labels.Select(label => label.Text), last.Labels.Select(label => label.Text));
+            Assert.Equal(table.Seats.Select(seat => seat.Stack), still.Stacks);
+            Assert.Equal(table.Pot, still.Pot);
+        }
+        Assert.True(shown > 30 && folded > 20, shown + " shown, " + folded + " folded");
+    }
+
     /// <summary>Every kind of building in every condition has its photos in the app.</summary>
     [Fact]
     public void Every_building_for_sale_has_its_photos()
@@ -648,7 +716,7 @@ public sealed class PageTests : IDisposable
         var missing = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string name in CitySprites.Names)
         {
-            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
+            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge", "palm", "beach-", "beach_calm" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
             foreach (string side in HomeColors.HasStyle(name) ? new[] { "-a" } : new[] { "-a", "-b" }) if (!File.Exists(Path.Combine(art, "photo", name + side + ".jpg"))) missing.Add(name + side);
         }
         Assert.True(missing.Count == 0, missing.Count + " missing: " + string.Join(", ", missing));
@@ -994,7 +1062,7 @@ public sealed class PageTests : IDisposable
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
             {
                 string[] places = { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet", "firmshares", "firmowner" };
-                _app.Show((places.FirstOrDefault(place => !seen.Contains(place)) ?? places[(step / 40 + step / 440) % 11]) + ":" + mine[step / 40 % mine.Count].Number);
+                _app.Show((places.FirstOrDefault(place => !seen.Contains(place)) ?? places[(step / 40 + step / 440) % places.Length]) + ":" + mine[step / 40 % mine.Count].Number);
             }
             if (step % 200 == 130)
             {
@@ -1028,6 +1096,25 @@ public sealed class PageTests : IDisposable
             if (step % 200 == 16 && _session.Game!.HasInvestors) _app.Show(new[] { "investor:7", "hedgefund:3", "traders:peach" }[choices.NextBelow(3)]);
             if (step % 100 == 85) _app.Show("myfund");
             if (step % 200 == 89) _app.ShowSheet("fundmoney");
+            if (step % 100 == 39)
+            {
+                // Most buttons need an ETF, and a player who taps at random rarely has the money for one. No other page opens on this step.
+                GameWorld world = _session.Game!.World;
+                Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(2_000_000)));
+                await _session.Game.SubmitAsync(new StartManager("Quillfeather Funds"));
+                string ticker = "Q" + (char)('A' + step / 100 / 26) + (char)('A' + step / 100 % 26);
+                await _session.Game.SubmitAsync(new LaunchEtf("Quillfeather " + ticker, ticker, Fix.Ratio(1, 200), (MixWay)(1 + step / 100 % 2), new long[] { world.FindListing("peach"), world.FindListing("gold_fund") }, null, Money.FromUnits(500_000)));
+                if ((await _session.Game.GetManagerAsync()).Etfs is { Count: > 0 } etfs)
+                {
+                    string etf = etfs[(int)choices.NextBelow(etfs.Count)].Quote.Id;
+                    _app.Show(new[] { "assetmanager", "etfbuild", "etfpick", "etf:" + etf, "etfbuild:" + etf, "company:" + etf }[step / 100 % 6]);
+                }
+            }
+            if (step % 200 == 43)
+            {
+                if (step % 400 == 43) _app.ShowSheet("managermoney");
+                else if ((await _session.Game!.GetManagerAsync()).Etfs is { Count: > 0 } run) _app.ShowSheet("etffee:" + run[^1].Quote.Id);
+            }
             if (step % 100 == 72) _app.Show("thing:" + new[] { "dayboat", "goldwatch", "landscape", "superyacht", "lightjet" }[choices.NextBelow(5)]);
             if (step % 40 == 32)
             {
@@ -1036,7 +1123,7 @@ public sealed class PageTests : IDisposable
                 string place = new[] { "brass_magpie", "marigold_court", "midnight_orchard" }[choices.NextBelow(3)];
                 Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(2_000_000)));
                 await _session.Game.SubmitAsync(new VisitCasino(place));
-                _app.Show(new[] { "casinos", "casino:" + place, "blackjack", "roulette", "slots" }[step / 40 % 5]);
+                _app.Show(new[] { "casinos", "casino:" + place, "blackjack", "roulette", "slots", "holdem" }[step / 40 % 6]);
             }
             if (step % 200 == 90)
             {
@@ -1113,7 +1200,7 @@ public sealed class PageTests : IDisposable
                 Send(world.GameOwner, new OwnerAction(OwnerReason.Test, new DecideBank(other.Number, BankStep.Close)));
             }
             if (step % 20 == 8 && (await _session.Game!.GetBanksAsync()).Mine is { Count: > 0 } myBanks)
-                _app.Show(new[] { "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 8] + ":" + myBanks[0].Number);
+                _app.Show(new[] { "bank", "bankplan", "bankadvanced", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell" }[step / 20 % 9] + ":" + myBanks[0].Number);
             if (step % 40 == 21) _app.Show("stories");
             if (step % 200 == 117) _app.Show("worth");
             if (step % 120 == 101) _app.Show(new[] { "desk:peach", "desk:vantree" }[step / 120 % 2]);
@@ -1148,7 +1235,7 @@ public sealed class PageTests : IDisposable
             }
             if (step > 1_000 && step % 50 == 13 && _session.Game!.World.PlayerPerson.IsMinor)
                 Send(_session.Game.World.GameOwner, new OwnerAction(OwnerReason.Test, new AgeFamily(_session.Game.World.Player, 20)));
-            if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional" }[choices.NextBelow(4)]);
+            if (step % 60 == 33) _app.Show(new[] { "banks", "openbank", "openbank:community", "openbank:regional", "bankguide" }[choices.NextBelow(5)]);
             if (step % 180 == 93 && (await _session.Game!.GetBanksAsync()).Others is { Count: > 0 } theirs) _app.Show("bank:" + theirs[(int)choices.NextBelow(theirs.Count)].Number);
             // Buttons picked at random rarely leave an order waiting, so one is placed far below the price.
             if (step % 150 == 57 && (await _session.Game!.GetPortfolioAsync()) is { HasAccount: true } held)
@@ -1166,8 +1253,8 @@ public sealed class PageTests : IDisposable
             "credit", "borrow", "loan", "newcard", "card", "bankruptcy",
             "good", "firms", "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "firmbooks", "firmshares", "firmowner", "soon", "feedback", "freight", "route", "keep", "kept", "firmorder",
             "stories", "launches", "launch", "launchpack", "founding", "gopublic", "offer", "boss", "reserve", "cases", "case", "askreserve",
-            "banks", "openbank", "bank", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
-            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "casinos", "casino", "blackjack", "roulette", "slots", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
+            "banks", "openbank", "bank", "bankadvanced", "bankguide", "bankplan", "bankboss", "bankmoney", "bankloan", "bankbranches", "bankrules", "banksell", "bankbooks", "bankfailure", "goal", "result", "richlist", "rich", "achievements", "records",
+            "desk", "yourlist", "rivals", "rival", "choices", "choice", "things", "thing", "dealer", "investors", "investor", "hedgefund", "traders", "citysales", "myfund", "fundmoney", "assetmanager", "managermoney", "etfbuild", "etfpick", "etf", "etffee", "casinos", "casino", "blackjack", "roulette", "slots", "holdem", "firmtables", "weekly", "years", "year", "family", "partner", "relative", "newchild", "passing", "trusts", "trust", "newtrust", "farewell",
         };
         Assert.Empty(expected.Except(seen));
         Assert.True(tapped.Count > 150, tapped.Count + " different buttons");
@@ -1255,7 +1342,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "auctions" })
+        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankadvanced:1", "bankguide", "bankguide:3", "bankguide:7", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "shore", "auctions" })
         {
             _app.Show(screen);
             await Tap("?");

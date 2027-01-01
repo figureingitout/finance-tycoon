@@ -86,7 +86,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 21;
+        public const int EngineVersion = 22;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -105,11 +105,14 @@ namespace Tycoon.Sim.World
         private readonly List<MacroNews> _news = new List<MacroNews>();
         private readonly List<GameEvent> _events = new List<GameEvent>();
 
+        /// <summary>True while a saved game is built, before the save is read into it. Past prices are left out then, because the save brings its own.</summary>
+        private bool _awaitsSave;
+
         public GameWorld(ulong seed, WorldSettings settings, RunRules? rules = null) : this(seed, settings, rules, false) { }
 
-        /// <param name="isLoading">True if a save fills this world next, so that slow work nobody would see is left out.</param>
-        private GameWorld(ulong seed, WorldSettings settings, RunRules? rules, bool isLoading)
+        private GameWorld(ulong seed, WorldSettings settings, RunRules? rules, bool awaitsSave)
         {
+            _awaitsSave = awaitsSave;
             Seed = seed;
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             Rules = (rules ?? new RunRules()).Copy();
@@ -159,7 +162,8 @@ namespace Tycoon.Sim.World
             if (settings.Rivals != null) OpenRivals();
             if (settings.Choices != null) OpenChoices();
             if (settings.Things != null) OpenThings();
-            if (!isLoading) OpenBuyers();
+            if (settings.Map?.Country != null) OpenAnimals();
+            if (!awaitsSave) OpenBuyers();
             if (settings.Casinos != null) OpenCasinos();
         }
 
@@ -167,7 +171,7 @@ namespace Tycoon.Sim.World
         /// <exception cref="ArgumentException">The log was changed, or the save names something the era pack no longer has.</exception>
         public static GameWorld Load(ulong seed, WorldSettings settings, RunRules rules, StateSync saved, IEnumerable<LoggedCommand> log)
         {
-            var world = new GameWorld(seed, settings, rules, true);
+            var world = new GameWorld(seed, settings, rules, true) { _awaitsSave = false };
             world.Sync(saved);
             foreach (LoggedCommand entry in log)
             {
@@ -207,6 +211,8 @@ namespace Tycoon.Sim.World
             s.Group("own_funds", SyncOwnFunds);
             s.Group("buyers", SyncBuyers);
             s.Group("casino", SyncCasinos);
+            s.Group("animals", SyncAnimals);
+            s.Group("managers", SyncManagers);
         }
 
         public ulong Seed { get; }
@@ -253,6 +259,7 @@ namespace Tycoon.Sim.World
             StepEstate();
             StepThings();
             StepCasinos();
+            StepAnimals();
             StepOffices();
             StepWorks();
             StepLeases();
@@ -370,8 +377,10 @@ namespace Tycoon.Sim.World
                 HashOf("rivals", h => SyncRivals(new HashSync(h))),
                 HashOf("choices", h => SyncChoices(new HashSync(h))),
                 HashOf("things", h => SyncThings(new HashSync(h))),
+                HashOf("animals", h => SyncAnimals(new HashSync(h))),
                 HashOf("own_funds", h => SyncOwnFunds(new HashSync(h))),
                 HashOf("casino", h => SyncCasinos(new HashSync(h))),
+                HashOf("managers", h => SyncManagers(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -481,6 +490,7 @@ namespace Tycoon.Sim.World
                 case RivalCommand c: return ApplyToRivals(actor, c, out message);
                 case ThingCommand c: return ApplyToThings(person, c, out message);
                 case FundCommand c: return ApplyToFund(person, c, out message);
+                case ManagerCommand c: return ApplyToManager(person, c, out message);
                 case CasinoCommand c: return ApplyToCasino(person, c, out message);
                 case Decide c: return ApplyDecide(person, c, out message);
                 default:
@@ -563,6 +573,11 @@ namespace Tycoon.Sim.World
             if (IsBankAccount(transfer.From) || IsBankAccount(transfer.To))
             {
                 message = "Move money in or out of a bank from its own page, because it changes your tax.";
+                return CommandCode.NotAllowed;
+            }
+            if (IsManagerAccount(transfer.From) || IsManagerAccount(transfer.To))
+            {
+                message = "Move money in or out of an asset manager from its own page.";
                 return CommandCode.NotAllowed;
             }
             switch (_ledger.Transfer(transfer.From, transfer.To, transfer.Amount))

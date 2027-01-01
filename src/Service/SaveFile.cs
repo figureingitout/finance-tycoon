@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 31;
+        public const int Format = 36;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -724,6 +724,46 @@ namespace Tycoon.Service
                 var state = (JObject)CommandLog.Need(body, "state");
                 state["casino"] = new JObject { ["houses"] = new JObject { ["tables"] = new JArray() }, ["open"] = 0 };
                 foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["year"]!["winnings"] = 0;
+            },
+
+            // Format 31 had casinos without poker.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                if (CommandLog.Need(state, "casino")["guests"] is JArray guests) foreach (JToken guest in guests) guest["at_poker"] = 0;
+            },
+
+            // Format 32 had no animals on ranches. All ranches stay as they are, without any.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["animals"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
+                    foreach (JToken lot in lots)
+                    {
+                        lot["herds"] = new JArray();
+                        foreach (string added in new[] { "herd_earned", "herd_costs", "herd_loss" }) lot[added] = 0;
+                    }
+            },
+
+            // In format 33 nobody could choose how careful their bank is. All banks keep the plan they have.
+            (header, body) =>
+            {
+                JToken banks = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "banks");
+                if (banks["banks"] is JArray all) foreach (JToken bank in all) bank["style"] = 0;
+            },
+
+            // Nothing changed in format 35. Its number is kept for the other countries, which are still to come.
+            (header, body) => { },
+
+            // Format 35 had no asset managers, and no funds that people made.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["managers"] = new JObject { ["last_sold"] = 0, ["managers"] = new JArray() };
+                if (!(CommandLog.Need(state, "market")["assets"]?["engine"] is JObject engine)) return;
+                engine["made"] = new JArray();
+                engine["market_track"] = new JObject { ["last"] = 0, ["paid"] = 0, ["grown"] = Fix.One.Raw };
             },
         };
 
