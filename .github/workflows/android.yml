@@ -95,6 +95,8 @@ jobs:
       - name: Find the app
         run: |
           find build -type f | head
+          # Unity ran as another user.
+          sudo chown -R "$USER" build
           mv "$(find build -name '*.apk' | head -1)" "$FILE"
           ls -l "$FILE" | awk '{printf "To download: %.0f MB\n", $5 / 1000000}'
           unzip -lv "$FILE" | sort -k3 -rn | head -25
