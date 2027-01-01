@@ -85,7 +85,7 @@ namespace Tycoon.Sim.Actors
 
     /// <summary>
     /// The hedge funds. Each one has its own money, its own idea of what shares are worth and its own way of working. They
-    /// build up large bets over many hours, on rises and on falls, and get out in a hurry when a bet goes wrong.
+    /// build up large bets over many days, on rises and on falls, and get out at a fair price when a bet goes wrong.
     /// </summary>
     public sealed class HedgeFunds
     {
@@ -124,6 +124,9 @@ namespace Tycoon.Sim.Actors
         }
 
         public IReadOnlyList<HedgeFund> Funds => _funds;
+
+        /// <summary>The minute of this hour that trading in a share has reached.</summary>
+        public Func<int, int> MinuteOf { get; set; } = listing => 0;
 
         /// <summary>What the news should tell. Whoever reads it clears it.</summary>
         public List<FundNews> News { get; } = new List<FundNews>();
@@ -251,19 +254,38 @@ namespace Tycoon.Sim.Actors
             }
         }
 
-        /// <summary>One busy hour of trading.</summary>
-        /// <param name="pace">How busy it is, compared with an average hour.</param>
-        public void StepHour(long tick, Fix pace)
+        /// <summary>
+        /// The next minutes of a busy hour. They buy and sell a little all the time, with the others and not after them: a
+        /// large order at every full hour would push the price away for a moment, and whoever knows the clock could live on that.
+        /// </summary>
+        /// <param name="stretch">The stretch of the day that the minutes belong to, and how busy it is.</param>
+        /// <param name="until">The minute of the hour that is reached now.</param>
+        /// <param name="only">What trades minute by minute, or null for everything.</param>
+        public void Trade(long tick, TradingStretch stretch, int until, IReadOnlyList<long>? only)
         {
             for (int i = 0; i < _funds.Count; i++)
             {
                 HedgeFund fund = _funds[i];
                 if (!fund.IsOpen || fund.Bets.Count == 0) continue;
-                for (int k = fund.Bets.Count - 1; k >= 0; k--) if (fund.Bets[k].IsLeaving || (tick + i + k) % WorkEvery == 0) Work(fund, fund.Bets[k], pace);
+                for (int k = fund.Bets.Count - 1; k >= 0; k--)
+                {
+                    FundBet bet = fund.Bets[k];
+                    if (!bet.IsLeaving && (tick + i + k) % WorkEvery != 0 || only != null && !Holds(only, bet.Listing)) continue;
+                    int from = Math.Max(MinuteOf(bet.Listing), stretch.From);
+                    if (from >= until) continue;
+                    _exchange.SetMinute(from);
+                    Work(fund, bet, stretch.Pace * Fix.Ratio(until - from, stretch.Minutes));
+                }
             }
         }
 
-        /// <summary>Moves one bet towards its size, with no more than a small part of what trades in an hour.</summary>
+        private static bool Holds(IReadOnlyList<long> listings, int listing)
+        {
+            foreach (long one in listings) if (one == listing) return true;
+            return false;
+        }
+
+        /// <summary>Moves one bet towards its size, with no more than a small part of what trades in that time.</summary>
         private void Work(HedgeFund fund, FundBet bet, Fix pace)
         {
             Listing book = _exchange.Listings[bet.Listing];
@@ -277,6 +299,10 @@ namespace Tycoon.Sim.Actors
             {
                 long most = Math.Max(1, WideMath.MulDiv(book.NormalVolume, pace.Raw, Fix.Scale * HoursOfTrade * PartOfHour)), shares = Math.Min(Math.Abs(gap), most);
                 bool buy = gap > 0;
+
+                // Funds are patient: they only buy below what analysts think a share is worth, and only sell above it. If they
+                // pushed a price away that then comes back, that would be easy money for everyone else. One that closes can't wait.
+                if (!fund.IsClosing && _companies.At(bet.Listing) is Company company && (buy ? book.Last > company.Value : book.Last < company.Value)) return;
                 long price = Math.Max(Exchange.Tick, book.Last + WideMath.MulDiv(book.Last, buy ? Reach.Raw : -Reach.Raw, Fix.Scale));
                 Money cash = _exchange.CashOf(fund.Trader);
                 _exchange.Place(bet.Listing, fund.Trader, buy, Math.Min(Exchange.HighestPrice, _exchange.Fit(bet.Listing, buy, price)), shares, false, false);

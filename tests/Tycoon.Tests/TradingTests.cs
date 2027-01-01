@@ -129,16 +129,16 @@ public class TradingTests
     {
         Fund(2_000_000_000_000);
         Assert.True(Do(new SetMargin(true)).Accepted);
-        GameWorld without = TestPack.NewWorld(3, new RunRules { Surprises = false });
         for (int day = 0; day < 30; day++)
         {
             RunToTrading(1);
             for (int i = 35; i < 45; i++) Trade(TradeSide.Buy, i, _world.Exchange.Listings[i].NormalVolume);
             CheckEverything(_world);
         }
-        while (without.CurrentTick < _world.CurrentTick) without.Tick();
-        double push = Enumerable.Range(35, 10).Average(i => _world.Exchange.Listings[i].Last / (double)without.Exchange.Listings[i].Last);
-        Assert.InRange(push, 1.01, 1.4);
+
+        // Measured against what each share is worth. In the same game without this buyer other things happen after a month.
+        double push = Enumerable.Range(35, 10).Average(i => _world.Exchange.Listings[i].Last / (double)_world.Companies.WorthAlone(_world.Companies.At(i)!, _world.Today));
+        Assert.InRange(push, 1.03, 1.4);
         for (int day = 0; day < 60; day++)
         {
             RunToTrading(1);
