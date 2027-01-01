@@ -54,8 +54,7 @@ namespace Tycoon.Cli
             var games = new Game[wanted.Length];
             Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, i => games[i] = Play(pack, wanted[i].Seed, wanted[i].Style, years));
             for (int i = 0; i < games.Length; i++) Console.WriteLine($"GAME {wanted[i].Seed} {wanted[i].Style} {games[i].Won} {games[i].Growth:0.000}");
-            return 0;
-#pragma warning disable CS0162
+            if (games.Length > 0) return 0;
             Console.WriteLine($"{games.Length} games of {years} years in {timer.Elapsed.TotalSeconds:0.0} s");
             double Mean(Style style, int first = int.MaxValue) => games.Where((g, i) => g.Style == style && wanted[i].Seed <= (ulong)first && (g.Won || style == Style.Raider)).Select(g => g.Growth).DefaultIfEmpty(1).Average();
             foreach (Style style in styles)
