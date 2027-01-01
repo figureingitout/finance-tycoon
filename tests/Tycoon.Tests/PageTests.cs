@@ -716,8 +716,14 @@ public sealed class PageTests : IDisposable
         var missing = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string name in CitySprites.Names)
         {
-            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge", "palm", "beach-", "beach_calm", "casino_" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
+            if (!Listings.HasPhoto(name) || new[] { "park", "street", "front", "edge", "palm", "beach-", "beach_calm", "casino_", "giving_" }.Any(kind => name.StartsWith(kind, StringComparison.Ordinal))) continue;
             foreach (string side in HomeColors.HasStyle(name) ? new[] { "-a" } : new[] { "-a", "-b" }) if (!File.Exists(Path.Combine(art, "photo", name + side + ".jpg"))) missing.Add(name + side);
+        }
+        // Nobody can buy a hospital or a school, but the pages about giving show one photo of each.
+        foreach (string name in CitySprites.Names.Where(name => name.StartsWith("giving_", StringComparison.Ordinal)))
+        {
+            string photo = "cause-" + name.Substring(7, name.Length - 9);
+            if (!File.Exists(Path.Combine(art, "photo", photo + ".jpg"))) missing.Add(photo);
         }
         Assert.True(missing.Count == 0, missing.Count + " missing: " + string.Join(", ", missing));
     }
