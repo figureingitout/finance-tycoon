@@ -38,6 +38,9 @@ done
 adb shell getprop ro.product.cpu.abilist
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell input keyevent 82
+# The simulated phone is slow right after it started. Complaints about its own apps would stand in the way.
+adb shell settings put global hide_error_dialogs 1
+sleep 30
 
 # Each picture also goes into the log, small, for whoever can read logs but not downloads.
 shot() {
