@@ -63,6 +63,8 @@ namespace Tycoon.Sim.World
                 case "buy_goods": return new BuyGoods("", "", 0);
                 case "sell_goods": return new SellGoods("", "", 0);
                 case "send_goods": return new SendGoods("", "", "", "", 0);
+                case "buy_abroad": return new BuyAbroad("", "", "", "", 0);
+                case "send_abroad": return new SendAbroad("", "", "", "", 0);
                 case "order_materials": return new OrderMaterials(0, "", "", "", 0);
                 case "buy_firm": return new BuyFirm(0, default);
                 case "set_firm_plan": return new SetFirmPlan(0, FirmPlan.Usual, false);

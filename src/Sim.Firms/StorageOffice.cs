@@ -66,6 +66,12 @@ namespace Tycoon.Sim.Firms
 
         /// <summary>Rent that nothing was left to pay with.</summary>
         Unpaid = 5,
+
+        /// <summary>A load reached another country and was sold there. The region is the country.</summary>
+        SoldAbroad = 6,
+
+        /// <summary>Sold on the way to another country in a bankruptcy. The region is the country.</summary>
+        GivenUpAbroad = 7,
     }
 
     /// <summary>Something that the owner of stored goods needs to hear about or pay tax on.</summary>
@@ -95,7 +101,7 @@ namespace Tycoon.Sim.Firms
     /// Goods that people buy to keep. Rent goes by weight and day, some goods spoil, and dealers take a fee when
     /// goods are bought and sold.
     /// </summary>
-    public sealed class StorageOffice
+    public sealed partial class StorageOffice
     {
         public static readonly Fix DealersFee = Fix.Ratio(25, 1_000);
         private readonly GoodsEngine _goods;
@@ -149,10 +155,15 @@ namespace Tycoon.Sim.Firms
         {
             Good item = _goods.Goods[good];
             if (item.Settings.Moves != GoodMoves.Loads) return 0;
+            return Math.Max(0, Math.Min(RoomFor(owner, good, region), Math.Min(item.Markets[region].Stock / 2, _goods.LeftToBuy(good, region))));
+        }
+
+        /// <summary>How much more of a good somebody can store in a region: rented room and what is left in halls of their own.</summary>
+        private long RoomFor(ActorId owner, int good, int region)
+        {
             StorageRoom? room = RoomOf(owner, region);
             long ownRoom = Math.Max(0, OwnHalls(owner, region) - (room == null ? 0 : Kilograms(room)));
-            long most = Math.Min(item.Markets[region].Stock / 2, _goods.LeftToBuy(good, region));
-            return Math.Max(0, Math.Min(most, WideMath.MulDiv(FreeKilograms(region) + ownRoom, Fix.Scale, item.Settings.Weight.Raw)));
+            return WideMath.MulDiv(FreeKilograms(region) + ownRoom, Fix.Scale, _goods.Goods[good].Settings.Weight.Raw);
         }
 
         /// <summary>What one person's stored goods and loads would bring today.</summary>
@@ -169,7 +180,7 @@ namespace Tycoon.Sim.Firms
             {
                 if (load.Owner == owner && load.Firm == 0) total += SaleOf(load.Good, _goods.HeadedFor(load), load.Amount);
             }
-            return total;
+            return total + WorthAbroad(owner);
         }
 
         // ---- What a person can do --------------------------------------------------------------------------
@@ -198,7 +209,7 @@ namespace Tycoon.Sim.Firms
             _ledger.Transfer(account, _outside, cost);
             _goods.TakeToKeep(good, region, amount);
             Add(owner, account, good, region, amount, cost);
-            message = "Bought " + Units(good, amount) + " of " + item.Name.ToLowerInvariant() + " for " + cost + ". It is stored in the " + _goods.Settings.Regions[region].Name + ".";
+            message = "Bought " + FreightWords.Of(Units(good, amount), item.Name.ToLowerInvariant()) + " for " + cost + ". It is stored in the " + _goods.Settings.Regions[region].Name + ".";
             return FirmOutcome.Done;
         }
 
@@ -265,6 +276,7 @@ namespace Tycoon.Sim.Firms
         /// <summary>In a bankruptcy everything goes at once.</summary>
         public void SellEverything(ActorId owner)
         {
+            GiveUpAbroad(owner);
             for (int i = _goods.Sent.Count - 1; i >= 0; i--)
             {
                 Shipment load = _goods.Sent[i];
@@ -291,7 +303,7 @@ namespace Tycoon.Sim.Firms
             {
                 if (load.Firm != 0)
                 {
-                    _firms?.Receive(load);
+                    _firms?.Receive(load.Firm, load.Good, load.Amount, load.Cost);
                     continue;
                 }
                 int region = _goods.HeadedFor(load);
@@ -299,6 +311,7 @@ namespace Tycoon.Sim.Firms
                 Events.Add(new StorageEvent(load.Owner.Value, StorageEventKind.Arrived, load.Good, region, SaleOf(load.Good, region, load.Amount)));
             }
             _goods.Arrived.Clear();
+            HandOverFromAbroad();
             foreach (StorageRoom room in _rooms)
             {
                 if (today.Day == 1)
@@ -419,6 +432,9 @@ namespace Tycoon.Sim.Firms
                 : (amount / 1_000m).ToString("#,##0.###", System.Globalization.CultureInfo.InvariantCulture);
             return number + " " + (amount == 1_000 ? good.Unit : Many(good.Unit));
         }
+
+        /// <summary>Such as "40 tons of grain", but "40 motors" for motors.</summary>
+        public static string Of(string units, string name) => units.EndsWith(" " + name, StringComparison.Ordinal) ? units : units + " of " + name;
 
         public static string Many(string unit)
         {

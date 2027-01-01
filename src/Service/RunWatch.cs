@@ -5,6 +5,7 @@ using Tycoon.Sim.Actors;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
@@ -58,6 +59,9 @@ namespace Tycoon.Service
     {
         // Beyond these the world is not the one the checks of the balance were made for. In hundredths of a percent.
         private const long HighInflation = 1_200, LowInflation = -400, ManyJobless = 1_800, HighRate = 1_800, IndexDay = 1_000, SmallDay = 15_000, LargeDay = 4_000, HomeYear = 3_500, BusinessMargin = 6_000, MuchForFunds = 4_000;
+
+        // Prices in another country against those at home: four times as dear, or a quarter. And a load this many days late.
+        private const long FarDear = 40_000, FarCheap = 2_500, VeryLate = 45;
         private const long Jump = 2_000, LastHour = 23;
         private const int MessagesADay = 40, Most = 3_000;
         private static readonly Money LeastJump = Money.FromUnits(1_000), NearTheLargest = Money.FromUnits(40_000_000_000_000_000), LargeCompany = Money.FromUnits(50_000_000_000);
@@ -66,6 +70,7 @@ namespace Tycoon.Service
         private readonly GameWorld _world;
         private readonly Dictionary<int, Money> _worths = new Dictionary<int, Money>();
         private readonly Dictionary<int, int> _quarters = new Dictionary<int, int>();
+        private readonly Dictionary<int, LoadSeen> _loads = new Dictionary<int, LoadSeen>();
         private readonly List<RunFact> _facts = new List<RunFact>();
         private readonly List<OddThing> _odd = new List<OddThing>();
         private readonly List<OwnMove> _jumps = new List<OwnMove>();
@@ -99,11 +104,20 @@ namespace Tycoon.Service
             public Money Paid;
         }
 
+        /// <summary>A load of the player's on its way from or to another country, as it was last seen.</summary>
+        private readonly struct LoadSeen
+        {
+            public readonly TradeLoad Load;
+            public readonly int Late;
+            public LoadSeen(TradeLoad load) => (Load, Late) = (load, load.Late);
+        }
+
         internal RunWatch(GameWorld world)
         {
             _world = world;
             _day = _late = world.Today;
             _trade = NewestTrade();
+            if (world.Trade != null) foreach (TradeLoad load in world.Trade.Loads) if (IsMine(load)) _loads[load.Number] = new LoadSeen(load);
             RememberThings();
             RememberHomes();
             RememberRound();
@@ -179,6 +193,7 @@ namespace Tycoon.Service
         internal void Look()
         {
             LookAtTrades();
+            LookAtLoads();
             LookAtThings();
             LookAtCasino();
             if (_acted || _day != _world.Today)
@@ -196,6 +211,7 @@ namespace Tycoon.Service
             LookAtBusinesses();
             LookAtInvestors();
             if (_world.Today.Day == 2 && _world.HasEstate) LookAtHomes();
+            if (_world.Today.Day == 3) LookAbroad();
             if (_world.LedgerSum() != Money.Zero) Odd("the books do not add up to zero", Size(_world.LedgerSum()), "off by " + _world.LedgerSum());
             if (_messages > MessagesADay) Odd("more than " + Whole(MessagesADay) + " messages in one game day", _messages, Whole(_messages) + " messages");
             Add("messages", "most in one game day", FactKind.Most, FactUnit.Count, _messages);
@@ -549,9 +565,98 @@ namespace Tycoon.Service
                 Count("businesses", firm.Kind.Id + (kept > Money.Zero ? ", quarters with a profit" : ", quarters with a loss"));
                 Dollars("businesses", firm.Kind.Id + ", sales", quarter.Sales);
                 Dollars("businesses", firm.Kind.Id + ", profit", kept);
+                if (firm.IsAbroad)
+                {
+                    string there = _world.Trade!.Settings.Countries[firm.Country].Name;
+                    Count("businesses abroad", there + (kept > Money.Zero ? ", quarters with a profit" : ", quarters with a loss"));
+                    Dollars("businesses abroad", there + ", profit", kept);
+                    Dollars("businesses abroad", "taxes paid there", quarter.Tax);
+                }
                 long margin = Percent(kept.Cents, quarter.Sales.Cents);
                 if (margin >= BusinessMargin) Odd("a business that keeps 60% or more of its sales", margin, firm.Kind.Id + " keeps " + Said(margin) + " of " + quarter.Sales.Said);
             }
+        }
+
+        // ---- Other countries --------------------------------------------------------------------------------
+
+        private bool IsMine(TradeLoad load) => load.Owner == _world.Player;
+        private string CountryOf(TradeLoad load) => _world.Trade!.Settings.Countries[load.Country].Name;
+
+        /// <summary>Loads from and to other countries: sent, arrived, late, and any that should have arrived but did not.</summary>
+        private void LookAtLoads()
+        {
+            if (!(_world.Trade is TradeEngine trade) || (trade.Loads.Count == 0 && _loads.Count == 0)) return;
+            var there = new HashSet<int>();
+            foreach (TradeLoad load in trade.Loads)
+            {
+                if (!IsMine(load)) continue;
+                there.Add(load.Number);
+                if (!_loads.TryGetValue(load.Number, out LoadSeen seen))
+                {
+                    string way = (load.IsExport ? "to " : "from ") + CountryOf(load) + " by " + trade.Settings.Ways[load.Way].Id;
+                    Count("goods abroad", "loads " + way);
+                    Dollars("goods abroad", load.IsExport ? "cost of goods sent" : load.Firm != 0 ? "paid for businesses' orders" : "paid for goods and their trip", load.Cost);
+                }
+                if (load.Late != seen.Late) Count("goods abroad", "delays on the way");
+                if (load.Late > seen.Late && load.Late >= VeryLate) Odd("a load " + Whole(VeryLate) + " days late or more", load.Late, CountryOf(load) + ", " + Whole(load.Late) + " days");
+                if (load.Arrives.DayNumber < _world.Today.DayNumber - 1) Odd("a load that should have arrived and did not", _world.Today.DayNumber - load.Arrives.DayNumber, CountryOf(load) + ", due " + load.Arrives.Words);
+                _loads[load.Number] = new LoadSeen(load);
+            }
+            if (_loads.Count == there.Count) return;
+            var gone = new List<int>();
+            foreach (KeyValuePair<int, LoadSeen> item in _loads) if (!there.Contains(item.Key)) gone.Add(item.Key);
+            gone.Sort();
+            foreach (int number in gone)
+            {
+                TradeLoad load = _loads[number].Load;
+                _loads.Remove(number);
+                Count("goods abroad", _world.Today.DayNumber < load.Arrives.DayNumber ? "loads given up on the way" : load.Late > 0 ? "loads arrived late" : "loads arrived on time");
+            }
+        }
+
+        /// <summary>Once a month: whether prices and money in other countries stay where they can be.</summary>
+        private void LookAbroad()
+        {
+            if (_world.HasEstate)
+            {
+                var costs = new Levels();
+                foreach (Nation nation in _world.Estate.Map.Nations)
+                {
+                    Economy economy = _world.Estate.Market.EconomyOf(_world.Estate.Map.States[nation.State].Cities[0]);
+                    LookAtLevel(ref costs, "a country that got far too dear or too cheap", Percent(economy.Level * economy.Rate / _world.Macro.PriceLevel), _world.Estate.Map.States[nation.State].Name);
+                }
+                Range("what a country costs against home, first day 100%", costs);
+            }
+            if (!(_world.Trade is TradeEngine trade)) return;
+            var prices = new Levels();
+            for (int good = 0; good < _world.Goods.Settings.Goods.Count; good++)
+            {
+                if (!trade.Moves(good)) continue;
+                Money home = _world.Goods.AveragePrice(good);
+                if (home <= Money.Zero) continue;
+                for (int country = 0; country < trade.Settings.Countries.Count; country++)
+                    LookAtLevel(ref prices, "a good that is far too dear or too cheap in another country", Percent(trade.PriceOf(country, good).Cents, home.Cents), _world.Goods.Settings.Goods[good].Name + ", " + trade.Settings.Countries[country].Name);
+            }
+            Range("goods in other countries against home", prices);
+        }
+
+        private struct Levels
+        {
+            public bool Any;
+            public long Least, Most;
+        }
+
+        private void Range(string name, Levels levels)
+        {
+            if (!levels.Any) return;
+            Add("world", name + ", least", FactKind.Least, FactUnit.Percent, levels.Least);
+            Add("world", name + ", most", FactKind.Most, FactUnit.Percent, levels.Most);
+        }
+
+        private void LookAtLevel(ref Levels levels, string wrong, long level, string where)
+        {
+            levels = new Levels { Any = true, Least = levels.Any ? Math.Min(levels.Least, level) : level, Most = levels.Any ? Math.Max(levels.Most, level) : level };
+            if (level >= FarDear || level <= FarCheap) Odd(wrong, level >= FarDear ? level : 100_000_000 / Math.Max(1, level), where + " " + Said(level));
         }
 
         /// <summary>Whether the private investors and hedge funds trade, live and stay a reasonable part of the market.</summary>

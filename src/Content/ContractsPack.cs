@@ -36,6 +36,13 @@ namespace Tycoon.Content
                     NeutralRealRate = item.Rate("neutral_real_rate", -0.03m, 0.10m), TradeBalance = item.Rate("trade_balance", -0.20m, 0.20m),
                     Swing = item.Rate("swing", 0.01m, 0.50m), Worry = item.Rate("worry", -0.95m, 0.95m), Unrest = item.Rate("unrest", 0m, 10m), CrashChance = item.Rate("crash_chance", 0m, 0.50m),
                 };
+                FieldReader? money = item.Section("money");
+                if (money != null)
+                {
+                    country.Money = new MoneySettings { One = money.Text("one"), Many = money.Text("many"), Sign = money.Text("sign"), Dollars = money.Rate("dollars", 0.000001m, 100m) };
+                    money.RejectUnknownFields();
+                }
+                if (item.Has("follows_dollar")) country.FollowsDollar = item.Flag("follows_dollar");
                 FieldReader? links = item.Has("goods") ? item.Section("goods") : null;
                 if (links != null)
                 {
@@ -84,6 +91,8 @@ namespace Tycoon.Content
             {
                 if (country.Goods.Exists(link => !all.Contracts.Exists(contract => contract.Kind == ContractKind.Good && contract.Of == link.Good)))
                     file.Problem("countries", "hold a country that lives from a good without a future: " + country.Name);
+                if (!country.FollowsDollar && !all.Contracts.Exists(contract => contract.Kind == ContractKind.Currency && contract.Of == all.Countries.IndexOf(country)))
+                    file.Problem("countries", "hold a country whose money nobody trades: " + country.Name);
             }
             file.RejectUnknownFields();
             ReadForecasts(files, forecasts, all, goods, assets, problems);
@@ -110,6 +119,7 @@ namespace Tycoon.Content
                     string country = item.Text("country");
                     contract.Of = all.Countries.FindIndex(known => known.Id == country);
                     if (country.Length > 0 && contract.Of < 0) item.Problem("country", "is not one of the countries");
+                    if (contract.Of >= 0 && all.Countries[contract.Of].FollowsDollar) item.Problem("country", "has money with a fixed price, which nobody trades");
                     contract.Price = item.Amount("price", 1m, 1_000_000m).Cents * 100;
                     break;
                 case ContractKind.Good:

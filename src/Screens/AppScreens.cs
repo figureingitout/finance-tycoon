@@ -112,6 +112,7 @@ namespace Tycoon.Screens
         private readonly FirmScreens _firms;
         private readonly GroupScreens _groups;
         private readonly FreightScreens _freight;
+        private readonly TradeScreens _abroad;
         private readonly DealScreens _deals;
         private readonly SheetScreens _sheets;
         private readonly OrderScreens _orders;
@@ -126,6 +127,7 @@ namespace Tycoon.Screens
         private readonly EstateScreens _estate;
         private readonly RanchScreens _ranches;
         private readonly StateScreens _states;
+        private readonly WorldScreens _world;
         private readonly ReserveScreens _reserve;
         private readonly BankScreens _banks;
         private readonly BankGuideScreens _bankGuide;
@@ -165,6 +167,7 @@ namespace Tycoon.Screens
             _groups = new GroupScreens(_kit);
             _firms = new FirmScreens(_kit, _groups);
             _freight = new FreightScreens(_kit);
+            _abroad = new TradeScreens(_kit);
             _deals = new DealScreens(_kit);
             _contracts = new ContractScreens(_kit);
             _stories = new StoryScreens(_kit);
@@ -182,8 +185,9 @@ namespace Tycoon.Screens
             _banks = new BankScreens(_kit, _bankGuide);
             _places = new PlaceScreens(_kit, _firms, _banks, _events);
             _states = new StateScreens(_kit);
+            _world = new WorldScreens(_kit);
             _ranches = new RanchScreens(_kit);
-            _estate = new EstateScreens(_kit, _states, _ranches);
+            _estate = new EstateScreens(_kit, _states, _world, _ranches);
             _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
@@ -321,7 +325,9 @@ namespace Tycoon.Screens
                 _estate.Reset();
                 _ranches.Reset();
                 _states.Reset();
+                _world.Reset();
                 _freight.Reset();
+                _abroad.Reset();
                 _reserve.Reset();
                 _banks.Reset();
                 _bankGuide.Reset();
@@ -585,6 +591,7 @@ namespace Tycoon.Screens
                 case "howtoplay": _start.AddRules(page); break;
                 case "copies": _start.AddCopies(page); break;
                 case "homecity": _start.AddHomeCity(page, about); break;
+                case "nations": await _world.AddNationsAsync(page); break;
                 case "states": await _states.AddStatesAsync(page); break;
                 case "state": await _states.AddStateAsync(page, about); break;
                 case "travel": await _states.AddTravelAsync(page); break;
@@ -621,16 +628,21 @@ namespace Tycoon.Screens
                 case "route": await _freight.AddRouteAsync(page, about); break;
                 case "keep": await _freight.AddKeepAsync(page, about); break;
                 case "kept": await _freight.AddKeptAsync(page, about); break;
+                case "shipping": await _abroad.AddTradeAsync(page); break;
+                case "goodabroad": await _abroad.AddGoodAsync(page, about); break;
+                case "import": await _abroad.AddImportAsync(page, about); break;
                 case "firmorder": await _freight.AddOrderAsync(page, about); break;
                 case "launches": await _deals.AddLaunchesAsync(page); break;
                 case "soon": await _deals.AddSoonAsync(page, about); break;
                 case "launch": await _deals.AddLaunchAsync(page, about); break;
                 case "launchpack": _deals.AddPack(page, about); break;
-                case "founding": await (about.Length == 0 ? _deals.AddStartsAsync(page) : _deals.AddStartAsync(page, about)); break;
+                case "founding": await _deals.AddFoundingAsync(page, about); break;
                 case "gopublic": await _deals.AddGoPublicAsync(page, about); break;
                 case "offer": await _deals.AddOfferAsync(page, about); break;
                 case "boss": await _deals.AddBossAsync(page, about); break;
                 case "firms": await _firms.AddForSaleAsync(page); break;
+                case "firmnations": await _firms.AddNationsAsync(page); break;
+                case "firmnation": await _firms.AddNationAsync(page, about); break;
                 case "firm": await _firms.AddFirmAsync(page, about); break;
                 case "firmplan": await _firms.AddPlanAsync(page, about); break;
                 case "firmboss": await _firms.AddBossAsync(page, about); break;

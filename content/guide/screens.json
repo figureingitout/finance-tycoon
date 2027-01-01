@@ -622,6 +622,22 @@
       ]
     },
     {
+      "id": "nations",
+      "title": "All countries",
+      "text": "Every other country where you can own land and buildings. The number on the right is what a year's rent brings against the price. Countries where more can go wrong usually pay more.\nYou can look and buy from home. To bid at an auction, or to sit down with an owner for a lower price, travel there or open an office. You cannot live there, but you can own businesses there too.",
+      "terms": [
+        {
+          "id": "tax_abroad"
+        },
+        {
+          "id": "money_abroad"
+        },
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
       "id": "states",
       "title": "All states",
       "text": "Every state with its cities and taxes. The number on the right is the state income tax, which you pay where you live. Property tax goes to the state a building stands in.\nThe buttons at the top put the list in order.",
@@ -1476,15 +1492,92 @@
       ]
     },
     {
+      "id": "shipping",
+      "title": "Trade with other countries",
+      "text": "Goods that you buy in other countries or sell there. The map follows each of your loads. Gold shows how far it has come.\nThe list names loads that would pay at today's prices, after customs, the trip and dealers. Nothing is certain: prices move while a load is on the way.\nTouch a country to see what it makes and what it needs.",
+      "terms": [
+        {
+          "id": "trade_abroad"
+        },
+        {
+          "id": "customs"
+        },
+        {
+          "id": "freight_price"
+        }
+      ]
+    },
+    {
+      "id": "goodabroad",
+      "title": "One good in all countries",
+      "text": "Compare what a good costs or brings in every other country. The large number already counts customs and the cheapest good trip, so you can hold it against the price at home.\nTo sell in another country, buy the goods at home and keep them, then send them from your store.",
+      "terms": [
+        {
+          "id": "trade_abroad"
+        },
+        {
+          "id": "customs"
+        }
+      ]
+    },
+    {
+      "id": "import",
+      "title": "Buy in another country",
+      "text": "Pick an amount, a region to bring it to, and a ship, a plane or a truck.\nYou see every cost before you buy: the goods, customs and the trip. The goods go into your store on the day they arrive. Then you can sell them, keep them, or send them on.",
+      "terms": [
+        {
+          "id": "customs"
+        },
+        {
+          "id": "freight_price"
+        },
+        {
+          "id": "dealers_fee"
+        },
+        {
+          "id": "storage"
+        }
+      ]
+    },
+    {
       "id": "firms",
       "title": "Businesses for sale",
-      "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.\nYou can buy it yourself, or let one of your businesses buy it.",
+      "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nThose in other countries come after the ones at home.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.\nYou can buy it yourself, or let one of your businesses buy it.",
       "terms": [
         {
           "id": "price_to_profit"
         },
         {
           "id": "profit"
+        }
+      ]
+    },
+    {
+      "id": "firmnations",
+      "title": "Business in other countries",
+      "text": "Every country with its tax on profit. Pay and customers are shown against home: with pay at 20%, a shop there also takes in about a fifth as much for each customer.\nSo a cheap country makes a business smaller in dollars, not better by itself. Look at the tax, the number of customers and how the country is doing.\nCarriers, warehouses, builders and casinos only work at home.",
+      "terms": [
+        {
+          "id": "business_abroad"
+        },
+        {
+          "id": "money_abroad"
+        }
+      ]
+    },
+    {
+      "id": "firmnation",
+      "title": "Business in one country",
+      "text": "Your businesses there and one that is for sale. You can also start one from nothing.\nA manager from there runs it, so you do not have to travel. If you own a building in the same country, your business can move in and pay its rent to you.",
+      "terms": [
+        {
+          "id": "business_abroad"
+        },
+        {
+          "id": "money_abroad"
+        },
+        {
+          "id": "price_to_profit"
         }
       ]
     },
@@ -1564,7 +1657,7 @@
     {
       "id": "firmboss",
       "title": "Who runs it",
-      "text": "A better manager costs more, wastes less and makes better things. Running it yourself saves that pay but takes hours every week, on top of your job.\nA very small business often cannot pay a manager.",
+      "text": "A better manager costs more, wastes less and makes better things. Running it yourself saves that pay but takes hours every week, on top of your job.\nA very small business often cannot pay a manager.\nA business in another country always has a manager from there.",
       "terms": [
         {
           "id": "skills"
@@ -1730,7 +1823,7 @@
     {
       "id": "founding",
       "title": "Start a business",
-      "text": "Pick what the business does. The price shown covers the first place of work, the papers and the first months. For a casino you also choose the city where it is built.\nIt opens after some weeks and starts with few customers. Good quality, fair prices and some marketing make it known during the first year.",
+      "text": "Pick what the business does. The price shown covers the first place of work, the papers and the first months. For a casino you also choose the city where it is built.\nYou can also start in another country. That costs more for papers, takes a month longer and needs a manager from there.\nIt opens after some weeks and starts with few customers. Good quality, fair prices and some marketing make it known during the first year.",
       "terms": [
         {
           "id": "reserve"

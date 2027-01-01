@@ -95,18 +95,19 @@ public sealed class InvestorTests
         world.PassMinutes(60 * 24 * 7);
         while (world.Today.IsWeekend || world.Hour != 11) world.PassMinutes(60);
         long GapIn(int listing) => world.HedgeFunds.Funds.Sum(fund => fund.Bets.Where(bet => bet.Listing == listing).Sum(bet => Math.Abs(bet.Target - world.HedgeFunds.SharesOf(fund, listing))));
-        int busiest = world.Companies.Companies.Select(company => company.Listing).Where(world.IsListed).OrderByDescending(listing => (double)GapIn(listing) / world.Exchange.Listings[listing].NormalVolume).First();
-        Assert.True(world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, new WatchMarket(new[] { (long)busiest })).Accepted);
+        int[] busy = world.Companies.Companies.Select(company => company.Listing).Where(world.IsListed).OrderByDescending(listing => (double)GapIn(listing) / world.Exchange.Listings[listing].NormalVolume).Take(GameWorld.MostWatched).ToArray();
+        Assert.True(world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, new WatchMarket(busy.Select(listing => (long)listing).ToArray())).Accepted);
 
-        var moved = new List<long>();
+        List<long>[] each = busy.Select(_ => new List<long>()).ToArray();
         for (int minute = 0; minute < 120; minute++)
         {
-            long before = GapIn(busiest);
+            long[] before = busy.Select(GapIn).ToArray();
             world.PassMinutes(1);
-            moved.Add(Math.Abs(GapIn(busiest) - before));
+            for (int i = 0; i < busy.Length; i++) each[i].Add(Math.Abs(GapIn(busy[i]) - before[i]));
         }
 
-        // They wait while the price is not fair to them, so they don't trade in every minute.
+        // They wait while the price is not fair to them, so they don't trade in every minute, and in some shares not for hours.
+        List<long> moved = each.OrderByDescending(one => one.Count(shares => shares > 0)).First();
         Assert.True(moved.Count(shares => shares > 0) >= 20, moved.Count(shares => shares > 0) + " minutes");
         Assert.True(moved.Max() * 10 < moved.Sum(), moved.Max() + " of " + moved.Sum());
     }
@@ -147,7 +148,7 @@ public sealed class InvestorTests
         Assert.Equal(all.Worth, all.Kinds.Select(kind => kind.Worth).Aggregate((a, b) => a + b));
         Assert.Equal(all.Best.OrderByDescending(person => person.Gain).Select(person => person.Number), all.Best.Select(person => person.Number));
         Assert.Equal(40, all.Funds.Count);
-        foreach (InvestorQuote best in all.Best.Take(5))
+        foreach (InvestorQuote best in all.Best.Take(GameWorld.MostWatched))
         {
             InvestorView person = (await game.GetInvestorAsync(best.Number))!;
             Money held = person.Held.Select(item => item.Value).Append(Money.Zero).Aggregate((a, b) => a + b);

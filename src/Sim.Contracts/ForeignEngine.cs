@@ -58,6 +58,12 @@ namespace Tycoon.Sim.Contracts
         /// <summary>The price level since the start of the era, as a natural logarithm.</summary>
         internal Fix Prices;
 
+        /// <summary>The price level against the start of the era.</summary>
+        public Fix PriceLevel => FixMath.Exp(Prices);
+
+        /// <summary>How much more or less than usual the country makes, as last published.</summary>
+        public Fix PublishedGap => PublicGap;
+
         /// <summary>The currency's price in dollars since the start of the era, as a natural logarithm.</summary>
         internal Fix Log;
         internal Fix FromCrash;
@@ -127,6 +133,7 @@ namespace Tycoon.Sim.Contracts
         private static readonly Fix TenthOfPercent = Fix.Ratio(1, 1000);
         private static readonly Fix SmallestCrash = Fix.Ratio(15, 100);
         private const int CrashRange = 26;
+        private static readonly Fix UsualTarget = Fix.Ratio(2, 100);
 
         /// <summary>The average crash as a natural logarithm, which careful buyers count on.</summary>
         private static readonly Fix AverageCrash = Fix.Ratio(33, 100);
@@ -167,7 +174,7 @@ namespace Tycoon.Sim.Contracts
         private Fix Gap(Country country) => Fix.Clamp(country.Log + country.Prices - _homePrices, -Fix.FromInt(3), Fix.FromInt(3));
 
         /// <summary>The currency's price against the start of the era.</summary>
-        public Fix Level(int country) => FixMath.Exp(_countries[country].Log + (Pulls?.Currency(country) ?? Fix.Zero));
+        public Fix Level(int country) => _countries[country].Settings.FollowsDollar ? Fix.One : FixMath.Exp(_countries[country].Log + (Pulls?.Currency(country) ?? Fix.Zero));
 
         /// <summary>What events are expected to do.</summary>
         public PublicPulls? Pulls { get; set; }
@@ -209,7 +216,10 @@ namespace Tycoon.Sim.Contracts
             return (_rng.NextNormal() * own - mood * settings.Worry) * settings.Swing * part / RootWorkdays;
         }
 
-        private static void Shift(Country country, Fix move) => country.Log = Fix.Clamp(country.Log + move, -MostLog, MostLog);
+        private static void Shift(Country country, Fix move)
+        {
+            if (!country.Settings.FollowsDollar) country.Log = Fix.Clamp(country.Log + move, -MostLog, MostLog);
+        }
 
         /// <summary>The other Central Banks decide, and what happens at home moves every currency.</summary>
         public void Hear(GameDate today, int hour, IReadOnlyList<MacroNews> home, List<ForeignNews> news)
@@ -232,6 +242,11 @@ namespace Tycoon.Sim.Contracts
 
         private void Decide(Country country, GameDate today, List<ForeignNews> news)
         {
+            if (country.Settings.FollowsDollar)
+            {
+                country.BaseRate = _home.BaseRate;
+                return;
+            }
             Fix expected = Move(country, country.PublicInflation, country.PublicGap), move = Move(country, country.Inflation, country.Gap);
             Shift(country, (move - expected) * PerRateSurprise);
             if (move == Fix.Zero) return;
@@ -293,7 +308,10 @@ namespace Tycoon.Sim.Contracts
                 country.FromCrash -= push;
                 country.Inflation = Fix.Clamp(country.Inflation + (country.Expected - country.Inflation) * ToExpected + country.Gap * GapToPrices + push + _rng.NextNormal() * PriceShock * s.Unrest,
                     LowestInflation, HighestInflation);
-                country.Expected += (country.Inflation - country.Expected) * ExpectedToInflation + (s.InflationTarget - country.Expected) * ExpectedToTarget;
+
+                // Without a price of its own for its money, a country's prices follow those in dollars.
+                Fix target = s.FollowsDollar ? Fix.Clamp(_home.PublicInflation - Gap(country) * PricePull, LowestInflation, HighestInflation) : s.InflationTarget;
+                country.Expected += (country.Inflation - country.Expected) * ExpectedToInflation + (target - country.Expected) * ExpectedToTarget;
                 country.Prices += country.Inflation / Fix.FromInt(12);
                 country.TradeBalance += (s.TradeBalance - Gap(country) * TradePerPrice - country.TradeBalance) * TradeSpeed + _rng.NextNormal() * TradeNoise * s.Unrest;
             }
@@ -316,7 +334,20 @@ namespace Tycoon.Sim.Contracts
                 country.Sync(x);
                 return country;
             });
-            if (_countries.Count != count) throw new ArgumentException("This save has different countries.");
+
+            // Countries that joined the game after it was saved. Their money starts at the price that makes things cost the same as at home.
+            for (; at < count; at++)
+            {
+                if (!s.Loading) break;
+                var country = new Country(at, _settings[at]);
+                country.Prices = _homePrices;
+                if (!country.Settings.FollowsDollar)
+                {
+                    country.Prices = _homePrices * (country.Settings.InflationTarget / UsualTarget);
+                    Shift(country, _homePrices - country.Prices);
+                }
+                _countries.Add(country);
+            }
         }
     }
 }

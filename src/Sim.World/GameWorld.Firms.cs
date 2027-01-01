@@ -20,8 +20,8 @@ namespace Tycoon.Sim.World
 
         private void OpenFirms(FirmsSettings settings)
         {
-            _firms = new FirmEngine(settings, Rng.ForStream(Seed, "firms"), Goods, _macro, _ledger, OutsideAccount, GovernmentCash, () => _taxes.Rules.Corporate,
-                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn };
+            _firms = new FirmEngine(settings, Rng.ForStream(Seed, "firms"), Rng.ForStream(Seed, "firms abroad"), Goods, _macro, _ledger, OutsideAccount, GovernmentCash, () => _taxes.Rules.Corporate,
+                name => _actors.Add(name, Role.Ai), Today) { AskShares = SharesOf, CustomersIn = CustomersIn, CostsAbroad = BuildingAbroad, NamesAbroad = NamesAbroad, Trade = _trade, Around = AroundBusinesses, PeopleOf = PeopleIn };
             OpenStorage();
         }
 
@@ -216,21 +216,21 @@ namespace Tycoon.Sim.World
         private FirmOutcome Found(Person person, FoundFirm command, out string message)
         {
             FirmKind? kind = Firms.Settings.Find(command.Type);
-            int region = Goods.Settings.FindRegion(command.Region);
-            if (kind == null || region < 0)
+            int region = Goods.Settings.FindRegion(command.Region), country = region < 0 && _trade != null ? _trade.Settings.Find(command.Region) : -1;
+            if (kind == null || (region < 0 && country < 0))
             {
                 message = "Choose a kind of business and a region.";
                 return FirmOutcome.NotAvailable;
             }
             int city = command.City.Length == 0 || !HasEstate ? -1 : Map.Cities.FindIndex(item => item.Id == command.City);
-            if (command.City.Length > 0 && (city < 0 || Map.Cities[city].Region != region))
+            if (command.City.Length > 0 && (city < 0 || Map.IsAbroad(city) || Map.Cities[city].Region != region))
             {
                 message = "Choose a city in that region.";
                 return FirmOutcome.NotAvailable;
             }
-            if (!HasHoursFor(person, command.WeeklyHours, 0, out message)) return FirmOutcome.OutOfRange;
+            if (country < 0 && !HasHoursFor(person, command.WeeklyHours, 0, out message)) return FirmOutcome.OutOfRange;
             if (!FindParent(person, command.Parent, out Firm? parent, out message)) return FirmOutcome.NotAvailable;
-            FirmOutcome done = Firms.Found(kind, region, command.Name, command.Money, command.WeeklyHours, person.Actor, parent?.Account ?? person.Cash, person.Skills.Management * Fix.Ratio(1, 100), Today, out message, parent);
+            FirmOutcome done = Firms.Found(kind, region, command.Name, command.Money, country < 0 ? command.WeeklyHours : 0, person.Actor, parent?.Account ?? person.Cash, person.Skills.Management * Fix.Ratio(1, 100), Today, out message, parent, country);
             if (done == FirmOutcome.Done && city >= 0 && kind.IsCasino && HasCasinos) Break(Firms.Firms[Firms.Firms.Count - 1], new List<CasinoGround>(), city);
             return done;
         }
@@ -276,6 +276,8 @@ namespace Tycoon.Sim.World
                 case RepayFirmLoan c: return Firms.Repay(firm, c.Amount, out message);
                 case SignContract c: return Firms.Sign(firm, Goods.Settings.Find(c.Good), c.Months, c.Share, Today, out message);
                 case StockUp c: return Firms.StockUp(firm, Goods.Settings.Find(c.Good), c.Days, out message);
+                case OrderMaterials c when _trade != null && _trade.Settings.Find(c.From) is int country && country >= 0:
+                    return Firms.OrderAbroad(firm, Goods.Settings.Find(c.Good), country, _trade.Settings.FindWay(c.Way), c.Days, Today, out message);
                 case OrderMaterials c: return Firms.Order(firm, Goods.Settings.Find(c.Good), Goods.Settings.FindRegion(c.From), Goods.Settings.Freight.Find(c.Way), c.Days, Today, out message);
                 case OpenFirmSites c: return Firms.OpenSites(firm, c.Count, Today, out message);
                 case CloseFirmSite _: return Firms.CloseSite(firm, out message);

@@ -86,7 +86,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 23;
+        public const int EngineVersion = 24;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -121,7 +121,7 @@ namespace Tycoon.Sim.World
             StartInfo? start = Rules.Start.Length == 0 ? settings.Life.Starts[0] : settings.Life.FindStart(Rules.Start);
             if (start == null) throw new ArgumentException("This era has no background called " + Rules.Start + ".", nameof(rules));
 
-            if (Rules.City.Length > 0 && (settings.Map == null || settings.Map.FindCity(Rules.City) < 0)) throw new ArgumentException("There is no city called " + Rules.City + " on the map.", nameof(rules));
+            if (Rules.City.Length > 0 && (settings.Map == null || !settings.Map.IsHomeCity(Rules.City))) throw new ArgumentException("There is no city called " + Rules.City + " on the map.", nameof(rules));
 
             _clock = new GameClock(settings.Start);
             _macro = new MacroEngine(settings.Macro, Rng.ForStream(seed, "macro"), settings.Start) { MakesSlumps = settings.Events == null };
@@ -213,6 +213,7 @@ namespace Tycoon.Sim.World
             s.Group("casino", SyncCasinos);
             s.Group("animals", SyncAnimals);
             s.Group("managers", SyncManagers);
+            s.Group("trade", SyncTrade);
         }
 
         public ulong Seed { get; }
@@ -253,6 +254,7 @@ namespace Tycoon.Sim.World
 
             StepBanks();
             StepGoods();
+            StepTrade();
             StepStorage();
             StepFirms();
             StepTrips();
@@ -381,6 +383,7 @@ namespace Tycoon.Sim.World
                 HashOf("own_funds", h => SyncOwnFunds(new HashSync(h))),
                 HashOf("casino", h => SyncCasinos(new HashSync(h))),
                 HashOf("managers", h => SyncManagers(new HashSync(h))),
+                HashOf("trade", h => SyncTrade(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);

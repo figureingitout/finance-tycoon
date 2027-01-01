@@ -182,7 +182,7 @@ namespace Tycoon.Service
             Fix bestReturn = Fix.Ratio(15, 100);
             foreach (Firm firm in _world.Firms.Firms)
             {
-                if (firm.Owner != null || !firm.IsForSale || firm.Asking > most || firm.TalksFrom > _world.Today) continue;
+                if (firm.Owner != null || firm.IsAbroad || !firm.IsForSale || firm.Asking > most || firm.TalksFrom > _world.Today) continue;
                 Money earns = firm.LastYear(q => q.Profit) - (firm.RunByOwner ? _world.Firms.Managers(firm)[0].YearlyPay : Money.Zero);
                 Fix a = Fix.Ratio(earns.Cents, firm.Asking.Cents);
                 if (a <= bestReturn) continue;

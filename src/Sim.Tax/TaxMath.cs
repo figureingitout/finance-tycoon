@@ -40,6 +40,10 @@ namespace Tycoon.Sim.Tax
         /// <summary>Tax on this year's income that a bankruptcy cleared.</summary>
         public Money Cleared;
 
+        /// <summary>The part of the profit and of the gains above that was earned in other countries, and what those took of it.</summary>
+        public Money AbroadProfit, AbroadProfitTax, AbroadShortGains, AbroadLongGains, AbroadGainsTax;
+        public Money AbroadTax => AbroadProfitTax + AbroadGainsTax;
+
         /// <summary>The income tax of the places where the person lived this year, weighted by days, compared with the country's average.</summary>
         public Fix LocalShare = Fix.One;
 
@@ -65,6 +69,11 @@ namespace Tycoon.Sim.Tax
             SalesTax = s.Value("sales_tax", SalesTax);
             Cleared = s.Value("cleared", Cleared);
             LocalShare = s.Value("local_share", LocalShare);
+            AbroadProfit = s.Value("abroad_profit", AbroadProfit);
+            AbroadProfitTax = s.Value("abroad_profit_tax", AbroadProfitTax);
+            AbroadShortGains = s.Value("abroad_short_gains", AbroadShortGains);
+            AbroadLongGains = s.Value("abroad_long_gains", AbroadLongGains);
+            AbroadGainsTax = s.Value("abroad_gains_tax", AbroadGainsTax);
         }
     }
 
@@ -104,6 +113,29 @@ namespace Tycoon.Sim.Tax
 
         /// <param name="rules">Rules already scaled to the year's prices.</param>
         public static TaxResult Work(TaxRules rules, TaxYear year)
+        {
+            TaxResult all = WorkAtHome(rules, year);
+            Money credit = CreditFor(rules, year, all);
+            return credit == Money.Zero ? all : new TaxResult(all.Income, all.Taxable, all.Federal - credit, all.Local, all.Payroll, all.LossCarriedOut);
+        }
+
+        /// <summary>
+        /// Tax paid in other countries counts against the federal tax on that same income, and against no more than that.
+        /// Nobody pays twice, and a country with high taxes does not lower the tax on what is earned at home.
+        /// </summary>
+        public static Money CreditFor(TaxRules rules, TaxYear year) => CreditFor(rules, year, WorkAtHome(rules, year));
+
+        private static Money CreditFor(TaxRules rules, TaxYear year, TaxResult all)
+        {
+            if (year.AbroadTax <= Money.Zero) return Money.Zero;
+            TaxYear without = year.Copy();
+            without.PassedProfit -= year.AbroadProfit;
+            without.ShortGains -= year.AbroadShortGains;
+            without.LongGains -= year.AbroadLongGains;
+            return Money.Max(Money.Zero, Money.Min(year.AbroadTax, all.Federal - WorkAtHome(rules, without).Federal));
+        }
+
+        private static TaxResult WorkAtHome(TaxRules rules, TaxYear year)
         {
             Money profit = year.BusinessIncome - year.BusinessCosts;
             Money selfEmployed = Money.Max(Money.Zero, profit) * SelfEmployedShare;

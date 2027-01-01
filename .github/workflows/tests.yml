@@ -83,6 +83,9 @@ jobs:
           - name: property
             run: |
               cities --seeds 24 --years 50
+              abroad --seeds 40 --years 20
+              shipping --seeds 8 --years 6
+              firms-abroad --seeds 34 --years 10
               landlords --seeds 64 --years 10
               builders --seeds 8 --years 10
           - name: banks

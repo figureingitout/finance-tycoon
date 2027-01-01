@@ -54,15 +54,15 @@ namespace Tycoon.Cli
         {
             MapSettings map = pack.Settings.Map!;
             var macro = new MacroEngine(pack.Settings.Macro, Rng.ForStream(seed, "macro"), pack.Settings.Start);
-            var market = new CityMarket(map, macro, Rng.ForStream(seed, "cities"));
+            var market = new CityMarket(map, macro, Rng.ForStream(seed, "cities"), Rng.ForStream(seed, "cities abroad"), nation => Outlook.Still);
             var clock = new GameClock(pack.Settings.Start);
             var news = new List<MacroNews>();
             Track[] tracks = map.Uses.Select(_ => new Track()).ToArray();
-            int places = map.CityPlaces;
+            int places = map.HomeNeighborhoods;
             static double Of(Fix value) => (double)value.Raw / Fix.Scale;
             var lastYear = new double[places * map.Uses.Count];
-            var top = new double[map.Cities.Count, map.Uses.Count];
-            var fall = new double[map.Cities.Count, map.Uses.Count];
+            var top = new double[map.HomeCities, map.Uses.Count];
+            var fall = new double[map.HomeCities, map.Uses.Count];
             double firstLevel = Of(macro.PriceLevel);
             GameDate last = clock.Today;
             while (clock.Today.Year < pack.Settings.Start.Year + years)
@@ -78,7 +78,7 @@ namespace Tycoon.Cli
                 for (int u = 0; u < map.Uses.Count; u++)
                 {
                     var cities = new List<double>();
-                    for (int c = 0; c < map.Cities.Count; c++)
+                    for (int c = 0; c < map.HomeCities; c++)
                     {
                         double index = Of(market.Index(c, u, false)) / level;
                         cities.Add(index);
@@ -88,7 +88,7 @@ namespace Tycoon.Cli
                     if (last.Month != 1) continue;
                     double mean = cities.Average();
                     tracks[u].Spread.Add(Math.Sqrt(cities.Average(x => (x - mean) * (x - mean))) / mean);
-                    for (int c = 0; c < map.Cities.Count; c++) tracks[u].Rent.Add(Of(market.Index(c, u, true)) / level);
+                    for (int c = 0; c < map.HomeCities; c++) tracks[u].Rent.Add(Of(market.Index(c, u, true)) / level);
                     tracks[u].Price.AddRange(cities);
                     for (int n = 0; n < places; n++)
                     {
@@ -110,7 +110,7 @@ namespace Tycoon.Cli
                 }
             }
             for (int u = 0; u < map.Uses.Count; u++)
-                for (int c = 0; c < map.Cities.Count; c++) tracks[u].Fall.Add(fall[c, u]);
+                for (int c = 0; c < map.HomeCities; c++) tracks[u].Fall.Add(fall[c, u]);
             return tracks;
         }
     }

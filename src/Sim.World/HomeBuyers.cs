@@ -113,7 +113,7 @@ namespace Tycoon.Sim.World
             _priceLevel = priceLevel;
             _mayTake = mayTake;
             _rng = rng;
-            for (int i = 0; i < estate.Map.Cities.Count; i++) _net.Add(0);
+            for (int i = 0; i < estate.Map.HomeCities; i++) _net.Add(0);
         }
 
         // ---- Looking ---------------------------------------------------------------------------------------
@@ -342,7 +342,7 @@ namespace Tycoon.Sim.World
         /// <summary>Somebody known by name who could pay a price for a building and would like it, or 0. Often it is a stranger.</summary>
         public int BuyerFor(Holding holding, Money price)
         {
-            if (!(_estate.KindOf(holding) is BuildingKind kind) || _rng.NextBelow(5) < 2) return 0;
+            if (IsAbroad(holding.Lot) || !(_estate.KindOf(holding) is BuildingKind kind) || _rng.NextBelow(5) < 2) return 0;
             int[] missing = Missing(out int all);
             for (int tries = 0; tries < 12; tries++)
             {
@@ -356,9 +356,13 @@ namespace Tycoon.Sim.World
 
         // ---- Changing hands --------------------------------------------------------------------------------
 
+        /// <summary>They buy and sell at home only.</summary>
+        private bool IsAbroad(int lot) => _estate.Map.IsAbroad(_estate.CityOf(lot));
+
         /// <summary>Writes down a sale. A buyer known by name has it from now on, and anyone else makes it leave the list.</summary>
         public void Sold(int lot, Money price, int buyer, int seller, GameDate today)
         {
+            if (IsAbroad(lot)) return;
             int at = IndexOf(lot);
             if (at >= 0 && seller == 0) seller = _owned[at].Who;
             if (IsPerson(buyer) || IsFund(buyer)) Add(new OwnedLot { Lot = lot, Who = buyer, Since = checked((int)today.DayNumber), Paid = price });
@@ -521,7 +525,7 @@ namespace Tycoon.Sim.World
             _wantedOn = s.Value("wanted_on", _wantedOn);
             if (!s.Loading) return;
 
-            int places = _estate.Map.Neighborhoods.Count * LotMaker.NumbersPerPlace, cities = _estate.Map.Cities.Count;
+            int places = _estate.Map.Neighborhoods.Count * LotMaker.NumbersPerPlace, cities = _estate.Map.HomeCities;
             bool good = who.Count == lots.Count && since.Count == lots.Count && paid.Count == lots.Count && signs.Count == lots.Count && deals.Count % DealNumbers == 0 && _net.Count <= cities && _wanted < places;
             while (_net.Count < cities) _net.Add(0);
             _owned.Clear();

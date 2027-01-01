@@ -22,7 +22,7 @@ namespace Tycoon.Sim.Property
         private Fix PartOfCity(int place, BuildingKind kind)
         {
             if (!_map.IsRange(place)) return Fix.One;
-            Fix price = Market.Of(place, kind.Use).Price * kind.Luxury, build = Market.BuildCostOf(kind);
+            Fix price = Market.Of(place, kind.Use).Price * kind.Luxury, build = Market.BuildCostOf(kind, _map.Neighborhoods[place].City);
             return price > build ? build / price : Fix.One;
         }
 
@@ -30,7 +30,7 @@ namespace Tycoon.Sim.Property
         private Fix FootPrice(int place, BuildingKind kind)
         {
             Fix price = Market.Of(place, kind.Use).Price * kind.Luxury;
-            return _map.IsRange(place) ? Fix.Min(price, Market.BuildCostOf(kind)) : price;
+            return _map.IsRange(place) ? Fix.Min(price, Market.BuildCostOf(kind, _map.Neighborhoods[place].City)) : price;
         }
 
         /// <summary>An acre of ranch land, which moves with the prices of homes nearby.</summary>
@@ -54,8 +54,10 @@ namespace Tycoon.Sim.Property
         /// <summary>How many cows the land feeds all year. Other animals count as more or less than one. Zero where no animals may graze.</summary>
         public Fix RoomFor(Lot lot)
         {
-            if (_map.Country == null) return Fix.Zero;
             Neighborhood place = _map.Neighborhoods[lot.Neighborhood];
+
+            // Animals are kept at home only.
+            if (_map.Country == null || _map.IsAbroad(place.City)) return Fix.Zero;
             Fix acres = Fix.FromInt(lot.Acres);
             if (!IsRange(lot))
             {

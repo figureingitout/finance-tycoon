@@ -107,7 +107,7 @@ namespace Tycoon.Cli
                 Money cash = world.GetAccount(world.PlayerCash).Balance;
                 if (first == null || first.Owner != world.Player || world.Firms.Find(first.Number) == null)
                 {
-                    first = world.Firms.Firms.Where(firm => !firm.Kind.Builds && firm.IsForSale && firm.Asking > Money.FromUnits(400_000) && firm.Asking < Money.FromUnits(1_500_000) && firm.TalksFrom <= world.Today && firm.LastYear(q => q.OperatingProfit) > firm.Asking * Fix.Ratio(1, 10)).OrderBy(firm => firm.Number).FirstOrDefault();
+                    first = world.Firms.Firms.Where(firm => !firm.Kind.Builds && firm.IsForSale && !firm.IsAbroad && firm.Asking > Money.FromUnits(400_000) && firm.Asking < Money.FromUnits(1_500_000) && firm.TalksFrom <= world.Today && firm.LastYear(q => q.OperatingProfit) > firm.Asking * Fix.Ratio(1, 10)).OrderBy(firm => firm.Number).FirstOrDefault();
                     if (first == null || !Do(new BuyFirm(first.Number, first.Asking)).Accepted) { first = null; continue; }
                     FirmPlan plan = first.NextPlan;
                     plan.Payout = Fix.Zero;
@@ -115,7 +115,7 @@ namespace Tycoon.Cli
                     Do(new SetFirmPlan(first.Number, plan, false));
                     if (way == Way.Holding)
                     {
-                        holding = world.Firms.Firms.Where(firm => firm.IsForSale && firm.Asking < world.GetAccount(world.PlayerCash).Balance * Fix.Ratio(1, 5) && firm.TalksFrom <= world.Today).OrderBy(firm => firm.Asking).FirstOrDefault();
+                        holding = world.Firms.Firms.Where(firm => firm.IsForSale && !firm.IsAbroad && firm.Asking < world.GetAccount(world.PlayerCash).Balance * Fix.Ratio(1, 5) && firm.TalksFrom <= world.Today).OrderBy(firm => firm.Asking).FirstOrDefault();
                         if (holding != null && Do(new BuyFirm(holding.Number, holding.Asking)).Accepted) Do(new MoveFirm(first.Number, holding.Number));
                         else holding = null;
                         if (holding != null) Do(new SetFirmControl(holding.Number, PlanControl.Owner));
@@ -159,7 +159,7 @@ namespace Tycoon.Cli
             long roll = rng.NextBelow(100);
             if (one == null || (roll < 6 && mine.Count < 12))
             {
-                List<Firm> offers = world.Firms.Firms.Where(firm => firm.IsForSale && firm.Asking < Money.FromUnits(6_000_000) && firm.TalksFrom <= world.Today).ToList();
+                List<Firm> offers = world.Firms.Firms.Where(firm => firm.IsForSale && !firm.IsAbroad && firm.Asking < Money.FromUnits(6_000_000) && firm.TalksFrom <= world.Today).ToList();
                 if (offers.Count == 0) return null;
                 Firm pick = offers[(int)rng.NextBelow(offers.Count)];
                 allowed = pick.Asking * Fix.Ratio(15, 100);

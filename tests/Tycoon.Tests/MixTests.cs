@@ -21,7 +21,7 @@ public class MixTests
 
     private static CommandResult Do(GameWorld world, Command command) => world.Submit(world.Player, Interlocked.Increment(ref _number), command);
 
-    private static IEnumerable<TownView> Towns(GameWorld world) => Enumerable.Range(0, Map.CityPlaces).Select(n => EstateReader.Town(world, n)!);
+    private static IEnumerable<TownView> Towns(GameWorld world) => Enumerable.Range(0, Map.HomeNeighborhoods).Select(n => EstateReader.Town(world, n)!);
 
     private static Fix Level(TownView town) => Map.LevelOf(Map.Neighborhoods[town.Quote.Index], 0);
 
@@ -48,7 +48,7 @@ public class MixTests
         for (ulong seed = 1; seed < 4; seed++)
         {
             var lots = new LotMaker(Map, seed, 2027);
-            double Fancy(System.Func<Fix, bool> where) => Part(Enumerable.Range(0, Map.CityPlaces).Where(n => !Map.Characters[Map.Neighborhoods[n].Character].IsCountry && where(Map.LevelOf(Map.Neighborhoods[n], 0))).SelectMany(n => lots.In(n)).Where(lot => lot.IsGrand && Map.Buildings.Exists(kind => kind.IsGrand && kind.Size == lot.Size)), lot => Map.Buildings[lot.Planned].IsGrand);
+            double Fancy(System.Func<Fix, bool> where) => Part(Enumerable.Range(0, Map.HomeNeighborhoods).Where(n => !Map.Characters[Map.Neighborhoods[n].Character].IsCountry && where(Map.LevelOf(Map.Neighborhoods[n], 0))).SelectMany(n => lots.In(n)).Where(lot => lot.IsGrand && Map.Buildings.Exists(kind => kind.IsGrand && kind.Size == lot.Size)), lot => Map.Buildings[lot.Planned].IsGrand);
             Assert.InRange(Fancy(level => level < Fix.Ratio(8, 10)), 0.20, 0.50);
             Assert.Equal(1, Fancy(level => level >= Fix.Ratio(21, 10)));
         }

@@ -93,6 +93,22 @@ namespace Tycoon.Service
         /// <summary>What some days of a material would cost from every other region, or null if the business is not the player's or does not use it.</summary>
         ValueTask<FirmOrderView?> GetFirmOrderAsync(int firm, string good, int days);
 
+        /// <summary>Goods between countries: what pays today, and what each country makes and needs.</summary>
+        ValueTask<TradeView> GetTradeWithAsync();
+
+        /// <summary>What another country makes and needs, or null for a state at home and in runs without trade between countries.</summary>
+        /// <param name="country">The ID of its state, such as "DEU".</param>
+        ValueTask<NationTradeView?> GetNationTradeAsync(string country);
+
+        /// <summary>What one good costs in every other country, or null for one that does not exist or cannot travel.</summary>
+        ValueTask<GoodAbroadView?> GetGoodAbroadAsync(string good);
+
+        /// <summary>What it would cost to buy this much in another country and bring it home, or null if there is no such good or country.</summary>
+        /// <param name="region">The region at home, or empty for the best one.</param>
+        /// <param name="way">Such as "ship", or empty for the best one.</param>
+        /// <param name="amount">Thousandths of a unit.</param>
+        ValueTask<ImportView?> GetImportAsync(string good, string country, string region, string way, long amount);
+
         /// <summary>The map of the country, with how homes are doing in each city.</summary>
         ValueTask<CountryView> GetCountryAsync();
 
@@ -145,7 +161,12 @@ namespace Tycoon.Service
         ValueTask<LaunchesView> GetLaunchesAsync();
 
         /// <summary>The kinds of business the player can start, and what each takes.</summary>
-        ValueTask<StartFirmView> GetStartsAsync();
+        /// <param name="country">Three letters, or empty for home.</param>
+        ValueTask<StartFirmView> GetStartsAsync(string country = "");
+
+        /// <summary>What business is like in every other country, and in one with the businesses there.</summary>
+        ValueTask<List<FirmNationQuote>> GetFirmNationsAsync();
+        ValueTask<FirmNationView?> GetFirmNationAsync(string country);
 
         /// <summary>What selling a part of a business on the stock market would bring, or null if it is not the player's.</summary>
         ValueTask<GoPublicView?> GetGoPublicAsync(int firm, Fix sold);

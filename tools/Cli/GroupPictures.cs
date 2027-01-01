@@ -35,7 +35,7 @@ namespace Tycoon.Cli
             }
             async Task<Firm> Buy()
             {
-                Firm firm = world.Firms.Firms.Where(item => item.IsForSale && item.TalksFrom <= world.Today && item.Asking > Money.FromUnits(200_000) && item.Asking < Money.FromUnits(6_000_000) && item.LastYear(report => report.Profit) > Money.Zero).OrderBy(item => item.Asking).First();
+                Firm firm = world.Firms.Firms.Where(item => item.IsForSale && !item.IsAbroad && item.TalksFrom <= world.Today && item.Asking > Money.FromUnits(200_000) && item.Asking < Money.FromUnits(6_000_000) && item.LastYear(report => report.Profit) > Money.Zero).OrderBy(item => item.Asking).First();
                 await Send(new BuyFirm(firm.Number, firm.Asking));
                 return firm;
             }

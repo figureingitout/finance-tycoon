@@ -143,7 +143,7 @@ namespace Tycoon.Cli
             ways = ways.GetRange(Math.Min(first, ways.Count - 1), Math.Min(last + 1, ways.Count) - Math.Min(first, ways.Count - 1));
             (string Name, int Hour)[] when = { ("10 AM", 10), ("3 PM", 15), ("2 AM", 2) };
             bool good = true;
-            string[] shares = { ShareAt(pack, 10), ShareAt(pack, 120) }, wide = { "market_future_1", "crude_oil_future_1", "florin", "base_rate_future_1", "whole_market_fund", "government_10_a" };
+            string[] shares = { ShareAt(pack, 10), ShareAt(pack, 120) }, wide = { "market_future_1", "crude_oil_future_1", "euro", "base_rate_future_1", "whole_market_fund", "government_10_a" };
             foreach (string id in onlyShares ? shares : wide.Concat(shares))
             {
                 var all = new double[when.Length, ways.Count, seeds];

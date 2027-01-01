@@ -80,6 +80,17 @@ namespace Tycoon.Service
 
         /// <summary>The player's own business that carries it, or empty.</summary>
         public string CarriedBy = "";
+
+        /// <summary>For a load between countries: the other country, its place in the list of states, and what carries it. Empty for one at home.</summary>
+        public string Country = "";
+        public int State = -1;
+        public string By = "";
+
+        /// <summary>True when it goes to the other country and is sold there.</summary>
+        public bool IsExport;
+
+        /// <summary>Its way on the map of the world from where it left to where it goes, as x, y, x, y and so on.</summary>
+        public IReadOnlyList<int> Lane = new int[0];
     }
 
     /// <summary>Something the player has in store.</summary>
@@ -121,6 +132,9 @@ namespace Tycoon.Service
         public Money Cost;
         public List<KeptView> Kept { get; } = new List<KeptView>();
 
+        /// <summary>False in runs without other countries.</summary>
+        public bool HasTrade;
+
         /// <summary>Soonest first.</summary>
         public List<LoadView> Loads { get; } = new List<LoadView>();
         public List<RouteView> Routes { get; } = new List<RouteView>();
@@ -149,6 +163,9 @@ namespace Tycoon.Service
 
         /// <summary>False when it is more than the route can still take today.</summary>
         public bool Fits;
+
+        /// <summary>True for another country. The goods are sold there on arrival.</summary>
+        public bool IsAbroad;
     }
 
     /// <summary>One good in one region for someone who keeps goods: what buying, selling and sending an amount would cost.</summary>
@@ -195,6 +212,9 @@ namespace Tycoon.Service
         public Money Sale;
         public Money SaleGain;
         public List<SendOffer> Sends { get; } = new List<SendOffer>();
+
+        /// <summary>The best way to sell it in each other country, best first.</summary>
+        public List<SendOffer> SendsAbroad { get; } = new List<SendOffer>();
     }
 
     /// <summary>One way to get a material from another region.</summary>
@@ -214,6 +234,10 @@ namespace Tycoon.Service
         public Money Cost;
         public Money UnitCost;
         public bool Fits;
+
+        /// <summary>True for another country, and what customs here take of the cost.</summary>
+        public bool IsAbroad;
+        public Money Customs;
     }
 
     /// <summary>What some days of a material cost from every other region.</summary>

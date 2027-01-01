@@ -9,13 +9,18 @@ using Tycoon.Sim.Firms;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Tycoon.Tests;
 
-public class UpgradeTests
+public class UpgradeTests(ITestOutputHelper output)
 {
     private static readonly WorldSettings Settings = TestPack.Modern.Settings.WithoutMarket();
     private static long _number;
+
+    /// <summary>Every third neighborhood at home, or all of those in other countries.</summary>
+    private static IEnumerable<int> PlacesOf(Estate estate, bool abroad) =>
+        Enumerable.Range(0, estate.Map.Neighborhoods.Count).Where(n => (abroad || n % 3 == 0) && n >= estate.Map.FirstAbroad == abroad);
 
     private static GameWorld World(long cash = 20_000_000, ulong seed = 1) => new(seed, Settings, new RunRules { StartingCash = Money.FromUnits(cash), Surprises = false });
     private static CommandResult Do(GameWorld world, Command command) => world.Submit(world.Player, Interlocked.Increment(ref _number), command);
@@ -505,15 +510,17 @@ public class UpgradeTests
         Assert.True(Estate.HasExtra(estate.Find(lot.Lot)!, Extra(world, "garage")));
     }
 
-    [Fact]
-    public void Everything_that_can_be_added_pays_in_some_places_only()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Everything_that_can_be_added_pays_in_some_places_only(bool abroad)
     {
         GameWorld world = World();
         Estate estate = world.Estate;
         for (int extra = 0; extra < estate.Map.Extras.Count; extra++)
         {
             var parts = new List<double>();
-            for (int n = 0; n < estate.Map.Neighborhoods.Count; n += 3)
+            foreach (int n in PlacesOf(estate, abroad))
             {
                 foreach (Lot ground in estate.Lots.In(n))
                 {
@@ -526,7 +533,10 @@ public class UpgradeTests
             }
             parts.Sort();
             string name = estate.Map.Extras[extra].Name + " " + string.Join(" ", new[] { 5, 25, 50, 75, 95 }.Select(p => parts[parts.Count * p / 100].ToString("0.00")));
-            Assert.True(parts[parts.Count * 5 / 100] < 0.95 && parts[parts.Count * 95 / 100] is > 1.0 and < 1.5, name);
+            output.WriteLine(name);
+
+            // The cities abroad are all large and dear, so more of it pays there, but no better than at home.
+            Assert.True((abroad || parts[parts.Count * 5 / 100] < 0.95) && parts[parts.Count * 95 / 100] is > 1.0 and < 1.5, name);
         }
     }
 
@@ -556,14 +566,16 @@ public class UpgradeTests
     }
 
     /// <summary>Upgrades must pay in some places and not in others. Nowhere may they be free money.</summary>
-    [Fact]
-    public void What_an_upgrade_is_worth_depends_on_the_place()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void What_an_upgrade_is_worth_depends_on_the_place(bool abroad)
     {
         GameWorld world = World();
         Estate estate = world.Estate;
         var nicer = new List<double>();
         var taller = new List<double>();
-        for (int n = 0; n < estate.Map.Neighborhoods.Count; n += 3)
+        foreach (int n in PlacesOf(estate, abroad))
         {
             foreach (Lot ground in estate.Lots.In(n))
             {
@@ -587,8 +599,9 @@ public class UpgradeTests
         foreach (List<double> all in new[] { nicer, taller })
         {
             all.Sort();
-            Assert.InRange((double)all.Count(x => x > 0) / all.Count, 0.35, 0.80);
-            Assert.InRange(all[all.Count * 95 / 100], 0.03, 0.18);
+            output.WriteLine($"{(double)all.Count(x => x > 0) / all.Count:0.000} {all[all.Count * 95 / 100]:0.000}");
+            Assert.InRange((double)all.Count(x => x > 0) / all.Count, 0.35, abroad ? 0.90 : 0.80);
+            Assert.InRange(all[all.Count * 95 / 100], 0.03, abroad ? 0.20 : 0.18);
         }
     }
 

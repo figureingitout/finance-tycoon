@@ -162,6 +162,13 @@ namespace Tycoon.Service
             }
         }
 
+        private static List<LoadView> Abroad(GameWorld world)
+        {
+            var loads = new List<LoadView>();
+            TradeReader.AddLoads(world, loads);
+            return loads;
+        }
+
         private static void AddGoods(GameWorld world, List<ComingUpView> found)
         {
             GoodsSettings all = world.Goods.Settings;
@@ -174,6 +181,14 @@ namespace Tycoon.Service
                 {
                     Date = load.Arrives, Topic = firm == null ? NoticeTopic.Storage : NoticeTopic.OwnBusiness, Company = firm == null ? "" : firm.Number.ToString(CultureInfo.InvariantCulture),
                     Text = firm == null ? good + " arrives in the " + all.Regions[world.Goods.HeadedFor(load)].Name : good + " arrives for " + firm.Name,
+                });
+            }
+            foreach (LoadView load in Abroad(world))
+            {
+                found.Add(new ComingUpView
+                {
+                    Date = load.Arrives, Topic = load.Firm == 0 ? NoticeTopic.Storage : NoticeTopic.OwnBusiness, Company = load.Firm == 0 ? "" : load.Firm.ToString(CultureInfo.InvariantCulture),
+                    Text = load.Firm != 0 ? load.Name + " arrives for " + load.FirmName : load.IsExport ? load.Name + " arrives in " + load.To + " and is sold" : load.Name + " arrives in the " + load.To,
                 });
             }
             Money rent = Money.Zero;

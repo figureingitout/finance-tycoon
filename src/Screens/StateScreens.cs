@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.World;
 
@@ -15,6 +16,7 @@ namespace Tycoon.Screens
     {
         private readonly ScreenKit _kit;
         private string _sort = "";
+        private bool _abroad;
         private int _nights = 2;
         private TripWay _way = TripWay.Fly;
 
@@ -23,6 +25,7 @@ namespace Tycoon.Screens
         public void Reset()
         {
             _sort = "";
+            _abroad = false;
             _nights = 2;
             _way = TripWay.Fly;
         }
@@ -46,7 +49,7 @@ namespace Tycoon.Screens
                 chip.Selected = _sort == id;
                 chips.Choices.Add(chip);
             }
-            var states = new List<StateView>(country.States);
+            List<StateView> states = country.AtHome;
             states.Sort((a, b) =>
             {
                 int order = _sort == "income" ? a.IncomeTax.CompareTo(b.IncomeTax) : _sort == "property" ? a.PropertyTax.CompareTo(b.PropertyTax) : _sort == "mine" ? Yours(b).CompareTo(Yours(a)) : 0;
@@ -64,7 +67,7 @@ namespace Tycoon.Screens
             }
         }
 
-        private static int Yours(StateView state) => state.Mine * 2 + (state.HasOffice ? 1 : 0);
+        internal static int Yours(StateView state) => state.Mine * 2 + (state.HasOffice ? 1 : 0);
 
         public async Task AddStateAsync(Page page, string about)
         {
@@ -73,7 +76,7 @@ namespace Tycoon.Screens
             if (index < 0 || index >= country.States.Count)
             {
                 page.Title = "State";
-                page.Text("none", "There is no such state.");
+                page.Text("none", "There is no such place.");
                 return;
             }
             StateView state = country.States[index];
@@ -84,17 +87,38 @@ namespace Tycoon.Screens
             else if (country.Now >= 0 && country.Cities[country.Now].State == index) facts.Add("You are here now");
             page.Subtitle = string.Join(", ", facts);
             page.Add("map", new MapItem { Scene = CountryMap.State(country, state, city => _kit.Go("Open", "Open " + city.Name, "city:" + city.Index)) });
-            page.Add("taxes", new FiguresItem().Add("Income tax", Tax(state.IncomeTax), _kit.Term("state_tax")).Add("Property tax a year", Tax(state.PropertyTax), _kit.Term("property_tax")));
+            NationView? nation = state.Abroad;
+            if (nation != null)
+            {
+                page.Text("about", nation.About, Tone.Normal);
+                WorldScreens.AddMoney(page, _kit, nation);
+                WorldScreens.AddTaxes(page, _kit, nation, state.PropertyTax);
+            }
+            else page.Add("taxes", new FiguresItem().Add("Income tax", Tax(state.IncomeTax), _kit.Term("state_tax")).Add("Property tax a year", Tax(state.PropertyTax), _kit.Term("property_tax")));
             page.Heading(state.Cities.Count == 1 ? "City" : "Cities");
             foreach (int city in state.Cities) AddCityRow(page, _kit, country.Cities[city]);
 
+            if (nation != null)
+            {
+                FirmNationView? firms = await _kit.Game.GetFirmNationAsync(state.Id);
+                if (firms != null)
+                {
+                    page.Heading("Business there");
+                    page.Add("firmnation", new RowItem
+                    {
+                        Icon = "companies", Title = "Own a business in " + firms.Quote.Called, Detail = firms.Mine.Count > 0 ? "You have " + Words.Number(firms.Mine.Count) + " here, and " + Words.Number(firms.ForSale.Count) + " for sale" : "Start one or buy one. Pay is " + Words.Percent(firms.Quote.Pay, "0") + " of home",
+                        Value = Words.Percent(firms.Quote.Tax, "0"), Note = "tax on profit", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open business in " + firms.Quote.Called, "firmnation:" + state.Id),
+                    });
+                }
+                await TradeScreens.AddToNationAsync(page, _kit, state);
+            }
             EstateView estate = await _kit.Game.GetEstateAsync();
             page.Heading("What you can do here");
             TravelView travel = await _kit.Game.GetTravelAsync();
             AddTravelRow(page, travel, country.Cities[state.Cities[0]], state.Cities.Count > 1);
             page.Add("office", new RowItem
             {
-                Icon = "companies", Title = "Your office", Detail = state.HasOffice ? "The people who work for you in " + state.Name : "Hire people who bid, bargain and look after buildings for you", Value = state.HasOffice ? "Open" : "None", Tap = _kit.Go("Open", "Open your office in " + state.Name, "office:" + index),
+                Icon = "companies", Title = "Your office", Detail = state.HasOffice ? "The people who work for you in " + TradeCountry.NameIn(state.Name) : "Hire people who bid, bargain and look after buildings for you", Value = state.HasOffice ? "Open" : "None", Tap = _kit.Go("Open", "Open your office in " + state.Name, "office:" + index),
             });
             int auctions = estate.Auctions.FindAll(lot => lot.State == index).Count;
             page.Add("auctions", new RowItem { Icon = "orders", Title = "Auctions here", Detail = auctions == 0 ? "None right now" : "Banks sell buildings whose owners stopped paying", Value = Words.Number(auctions), Tap = _kit.Go("Open", "Open auctions", "auctions") });
@@ -106,13 +130,13 @@ namespace Tycoon.Screens
 
         public static void AddCityRow(Page page, ScreenKit kit, CityQuote city) => page.Add("city " + city.Index, new RowItem
         {
-            Title = city.Name, Detail = "Homes " + Words.Short(city.HomePrice) + " a square foot\nRent yield " + Words.Percent(city.HomeYield) + (city.Mine > 0 ? " \u00B7 " + Words.Count(city.Mine, "lot") + " of yours" : ""),
-            Value = city.StateId, Note = Words.Move(city.YearChange) + " in a year", NoteTone = Words.ToneOf(city.YearChange), Tap = kit.Go("Open", "Open " + city.Place, "city:" + city.Index),
+            Title = city.IsAbroad ? city.Place : city.Name, Detail = "Homes " + Words.Short(city.HomePrice) + " a square foot\nRent yield " + Words.Percent(city.HomeYield) + (city.Mine > 0 ? " \u00B7 " + Words.Count(city.Mine, "lot") + " of yours" : ""),
+            Value = city.IsAbroad ? "" : city.StateId, Note = Words.Move(city.YearChange) + " in a year", NoteTone = Words.ToneOf(city.YearChange), Tap = kit.Go("Open", "Open " + city.Place, "city:" + city.Index),
         });
 
         private void AddTravelRow(Page page, TravelView travel, CityQuote city, bool many)
         {
-            if (travel.Now >= 0 && travel.Now == city.Index && !many) page.Add("travel", new RowItem { Icon = "freight", Title = travel.IsAway ? "You are here" : "You live here", Detail = travel.IsAway ? "Until " + travel.Leaves.Words : "You can bid at auctions and meet owners all over the state", Tap = travel.IsAway ? _kit.Go("Open", "Open your trip", "travel") : null });
+            if (travel.Now >= 0 && travel.Now == city.Index && !many) page.Add("travel", new RowItem { Icon = "freight", Title = travel.IsAway ? "You are here" : "You live here", Detail = travel.IsAway ? "Until " + travel.Leaves.Words : "You can bid at auctions and meet owners all around", Tap = travel.IsAway ? _kit.Go("Open", "Open your trip", "travel") : null });
             else page.Add("travel", new RowItem { Icon = "freight", Title = "Travel here", Detail = "To bid at auctions and meet owners yourself", Tap = travel.IsAway && travel.Now < 0 || many ? _kit.Go("Open", "Open travel", "travel") : _kit.Sheet("Plan", "Plan a trip to " + city.Place, "trip:" + city.Index) });
         }
 
@@ -122,6 +146,15 @@ namespace Tycoon.Screens
         {
             CityLifeView life = city.Life;
             TravelView travel = await _kit.Game.GetTravelAsync();
+            if (city.Abroad != null)
+            {
+                page.Heading("Owning something here");
+                WorldScreens.AddMoney(page, _kit, city.Abroad);
+                WorldScreens.AddTaxes(page, _kit, city.Abroad, life.PropertyTaxThere);
+                AddTravelRow(page, travel, city.Quote, false);
+                page.Add("state", new RowItem { Icon = "economy", Title = city.Quote.StateName, Detail = "Its other cities, auctions and your office there", Tap = _kit.Go("Open", "Open " + city.Quote.StateName, "state:" + city.Quote.State) });
+                return;
+            }
             page.Heading("Living here");
             page.Add("living", new FiguresItem().Add("Rent", Against(city.Quote.Rent), _kit.Term("city_life")).Add("Other prices", Against(city.Quote.Prices)).Add("Pay", Against(city.Quote.Pay))
                 .Add("State income tax", Tax(life.IncomeTaxThere), _kit.Term("state_tax")).Add("Property tax a year", Tax(life.PropertyTaxThere), _kit.Term("property_tax")));
@@ -198,11 +231,22 @@ namespace Tycoon.Screens
                 if (travel.IsBound || travel.IsThere) card.Actions.Add(_kit.Act(travel.IsBound ? "Turn back" : "Go home now", "Start the way home now", new GoHome()));
                 if (travel.IsThere) card.Actions.Add(_kit.Go("Look around", "Open " + travel.TripPlace, "city:" + travel.TripCity));
             }
-            page.Text("why", "While you are in a state you can bid at its auctions, and owners there take " + Words.Percent(GameWorld.VisitDiscount, "0") + " less because you came to see them. Your businesses, orders and rents go on without you, but an employer does not pay for workdays away.");
+            page.Text("why", "While you are in a state or a country you can bid at its auctions, and owners there take " + Words.Percent(GameWorld.VisitDiscount, "0") + " less because you came to see them. Your businesses, orders and rents go on without you, but an employer does not pay for workdays away.");
             if (travel.IsAway && travel.Now < 0) return;
             page.Heading("Where to?");
             CountryView country = await _kit.Game.GetCountryAsync();
-            foreach (StateView state in ByName(country.States))
+            if (country.Abroad.Count > 0)
+            {
+                var where = page.Add("where", new ChipsItem());
+                foreach (bool abroad in new[] { false, true })
+                {
+                    bool target = abroad;
+                    PageButton chip = PageButton.Do(abroad ? "Other countries" : "United States", abroad ? "Show other countries" : "Show the United States", () => { _abroad = target; return ""; });
+                    chip.Selected = _abroad == abroad;
+                    where.Choices.Add(chip);
+                }
+            }
+            foreach (StateView state in ByName(_abroad && country.Abroad.Count > 0 ? country.Abroad : country.AtHome))
             {
                 foreach (int index in state.Cities)
                 {
@@ -255,7 +299,7 @@ namespace Tycoon.Screens
             }
             page.Add("sums", new FiguresItem().Add("You arrive", chosen.Arrives.Words).Add("Back home", chosen.Home.Words).Add("In your bank account", Words.Money(plan.Cash)));
             if (chosen.LostPay > Money.Zero) page.Text("job", "Your job does not pay for days away. This trip takes up to " + Words.Count(chosen.Workdays, "workday") + ", about " + Words.Money(chosen.LostPay) + " before tax.");
-            page.Text("there", "There you can bid at auctions all over " + plan.StateName + ", and owners take " + Words.Percent(GameWorld.VisitDiscount, "0") + " less. You can turn back at any time, but the money is spent.");
+            page.Text("there", "There you can bid at auctions all over " + TradeCountry.NameIn(plan.StateName) + ", and owners take " + Words.Percent(GameWorld.VisitDiscount, "0") + " less. You can turn back at any time, but the money is spent.");
             if (chosen.Cost > plan.Cash) page.Text("cash", "You need " + Words.Money(chosen.Cost - plan.Cash) + " more in your bank account.", Tone.Warning);
             page.Footer.Add(_kit.Act("Go for " + Words.Money(chosen.Cost), "Go to " + plan.Place, new TakeTrip(plan.CityId, chosen.Way, _nights), ButtonStyle.Main));
         }
@@ -268,10 +312,12 @@ namespace Tycoon.Screens
         {
             page.Title = "Your offices";
             TravelView travel = await _kit.Game.GetTravelAsync();
-            page.Text("about", "An office in a state has people who bid at auctions, sit down with owners, find bargains and look after your buildings, so you do not have to be there. One office is enough for a whole state.", Tone.Normal);
+            page.Text("about", "An office in a state or a country has people who bid at auctions, sit down with owners, find bargains and look after your buildings, so you do not have to be there. One office is enough for all of it.", Tone.Normal);
             foreach (OfficeView office in travel.Offices)
-                page.Add("office " + office.State, new RowItem { Icon = "companies", Title = office.StateName, Detail = office.Place + "\n" + People(office), Value = Words.Money(office.Monthly), Note = "a month", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open your office in " + office.StateName, "office:" + office.State) });
-            page.Actions("new", _kit.Go(travel.Offices.Count == 0 ? "Pick a state" : "Open another one", "Pick a state for an office", "states", travel.Offices.Count == 0 ? ButtonStyle.Main : ButtonStyle.Second));
+                page.Add("office " + office.State, new RowItem { Icon = "companies", Title = office.StateName, Detail = office.Place + "\n" + People(office), Value = Words.Money(office.Monthly), Note = "a month", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open your office in " + TradeCountry.NameIn(office.StateName), "office:" + office.State) });
+            PageButton state = _kit.Go("Pick a state", "Pick a state for an office", "states", travel.Offices.Count == 0 ? ButtonStyle.Main : ButtonStyle.Second);
+            if ((await _kit.Game.GetCountryAsync()).Abroad.Count > 0) page.Actions("new", state, _kit.Go("Pick a country", "Pick another country for an office", "nations"));
+            else page.Actions("new", state);
         }
 
         private static string People(OfficeView office)
@@ -294,10 +340,10 @@ namespace Tycoon.Screens
                 return;
             }
             OfficeView office = found;
-            page.Title = "Office in " + office.StateName;
+            page.Title = "Office in " + TradeCountry.NameIn(office.StateName);
             if (!office.IsOpen)
             {
-                page.Text("about", "People who work for you in " + office.StateName + " do there what you would have to travel for. They can also save you agents' fees and find places that cost less than they are worth.", Tone.Normal);
+                page.Text("about", "People who work for you in " + TradeCountry.NameIn(office.StateName) + " do there what you would have to travel for. They can also save you agents' fees and find places that cost less than they are worth.", Tone.Normal);
                 AddSites(page, office, "Open an office");
                 page.Heading("Then you can hire");
                 page.Row("deal", "A deal maker", "Bids at auctions for you, and gets " + Words.Percent(office.DealMakers[1].GetsOff, "0.0") + " to " + Words.Percent(office.DealMakers[3].GetsOff, "0.0") + " off prices", Words.Short(office.DealMakers[1].MonthlyPay) + " to " + Words.Short(office.DealMakers[3].MonthlyPay));
@@ -310,7 +356,7 @@ namespace Tycoon.Screens
             page.Add("cost", new FiguresItem().Add("All costs a month", Words.Money(office.Monthly)).Add("Rooms alone", Words.Money(office.Rooms)).Add("Next bill", "On the first").Add("In your bank account", Words.Money(office.Cash)));
 
             page.Heading("Deal maker", _kit.Term("deal_maker"));
-            page.Text("deal-about", office.DealMaker > 0 ? office.DealMakerName + " bids at auctions for you and sits down with owners, all over " + office.StateName + "." : "Without one you have to be in " + office.StateName + " to bid at auctions.");
+            page.Text("deal-about", office.DealMaker > 0 ? office.DealMakerName + " bids at auctions for you and sits down with owners, all over " + TradeCountry.NameIn(office.StateName) + "." : "Without one you have to be in " + TradeCountry.NameIn(office.StateName) + " to bid at auctions.");
             foreach (StaffChoiceView choice in office.DealMakers) AddLevel(page, office, OfficeJob.DealMaker, choice, choice.Level == 0 ? "You travel there yourself" : "Gets " + Words.Percent(choice.GetsOff, "0.0") + " off what owners ask");
             page.Heading("Scout", _kit.Term("scout"));
             foreach (StaffChoiceView choice in office.Scouts) AddLevel(page, office, OfficeJob.Scout, choice, choice.Level == 0 ? "You look around yourself" : "Up to " + choice.Finds + " places below their value");
@@ -324,17 +370,17 @@ namespace Tycoon.Screens
                         Title = find.Lot.Address, Detail = find.Lot.Kind + " in " + find.Lot.City + "\nWorth " + Words.Money(find.Value) + ", asks " + Words.Money(find.Lot.Asking), Value = Words.Money(find.Try), Note = "try this", NoteTone = Tone.Accent, Tap = _kit.Go("Open", "Open " + find.Lot.Address, "lot:" + find.Lot.Number),
                     });
                 }
-                if (office.Finds.Count == 0) page.Text("no-finds", "Nothing in " + office.StateName + " costs clearly less than it is worth right now.");
+                if (office.Finds.Count == 0) page.Text("no-finds", "Nothing in " + TradeCountry.NameIn(office.StateName) + " costs clearly less than it is worth right now.");
             }
             page.Heading("Property managers", _kit.Term("property_manager"));
             PageButton To(string label, int count) => _kit.Act(label, label, new StaffOffice(office.StateId, OfficeJob.Manager, Math.Max(0, count)));
             page.Add("managers", new StepperItem { Holds = false, Title = "Property managers", Detail = Words.Money(office.ManagerPay) + " a month each, for " + Office.TenantsEach + " tenants", Value = Words.Number(office.Managers), Less = To("One fewer", office.Managers - 1), More = To("One more", office.Managers + 1) });
-            page.Add("tenants", new FiguresItem().Add("Your tenants in the state", Words.Number(office.Tenants)).Add("They look after", Words.Number(office.Covered)).Add("Agents' fees saved", Words.Money(office.Saved) + " a month").Add("Still paid to agents", Words.Money(office.AgentFees) + " a month"));
+            page.Add("tenants", new FiguresItem().Add("Your tenants there", Words.Number(office.Tenants)).Add("They look after", Words.Number(office.Covered)).Add("Agents' fees saved", Words.Money(office.Saved) + " a month").Add("Still paid to agents", Words.Money(office.AgentFees) + " a month"));
             int needed = (office.Tenants + Office.TenantsEach - 1) / Office.TenantsEach;
             page.Text("managers-about", office.Tenants == 0 ? "You have no buildings here that an agent looks after." : "All of your tenants here need " + Words.Count(needed, "property manager") + ". They pay off once the fees they save are more than their pay." + (office.Lot < 0 ? " Rented rooms hold " + office.MostManagers + "." : ""));
 
             AddSites(page, office, "Move the office");
-            page.Actions("close", _kit.Risky("close_office", "Close it", "Close your office in " + office.StateName, new CloseOffice(office.StateId), ButtonStyle.Quiet));
+            page.Actions("close", _kit.Risky("close_office", "Close it", "Close your office in " + TradeCountry.NameIn(office.StateName), new CloseOffice(office.StateId), ButtonStyle.Quiet));
         }
 
         private void AddLevel(Page page, OfficeView office, OfficeJob job, StaffChoiceView choice, string does) => page.Add((job == OfficeJob.DealMaker ? "deal " : "scout ") + choice.Level, new RowItem

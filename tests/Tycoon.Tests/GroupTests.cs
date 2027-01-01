@@ -135,7 +135,7 @@ public class GroupTests
         Firm firm = BuyWithCash(50_000);
         ToOpenMarket();
         No(new PlaceOrder("peach", TradeSide.Short, TradeType.Market, 1, 0, false, firm.Number));
-        No(new PlaceOrder("ryn", TradeSide.Buy, TradeType.Market, 1, 0, false, firm.Number));
+        No(new PlaceOrder("yen", TradeSide.Buy, TradeType.Market, 1, 0, false, firm.Number));
         No(new PlaceOrder("peach", TradeSide.Buy, TradeType.Market, 1_000_000, 0, false, firm.Number));
         No(new PlaceOrder("peach", TradeSide.Sell, TradeType.Market, 1, 0, false, firm.Number));
         Assert.Contains("do not own", No(new PlaceOrder("peach", TradeSide.Buy, TradeType.Market, 1, 0, false, Firms.Firms.First(f => f.Owner != _world.Player).Number)));

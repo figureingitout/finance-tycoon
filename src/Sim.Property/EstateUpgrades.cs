@@ -30,7 +30,7 @@ namespace Tycoon.Sim.Property
         private static readonly Fix FloorCosts = Fix.Ratio(115, 100);
 
         /// <summary>The city sells the right to build higher for this part of what it brings above its cost.</summary>
-        private static readonly Fix CityPart = Fix.Ratio(75, 100);
+        private static readonly Fix CityPart = Fix.Ratio(75, 100), CityPartAbroad = Fix.Ratio(90, 100);
 
         /// <summary>The same for a garage or a gym, compared with what it adds to the value.</summary>
         private static readonly Fix ExtraOfBuilding = Fix.Ratio(45, 100), ExtraOfPrice = Fix.Ratio(60, 100);
@@ -56,7 +56,7 @@ namespace Tycoon.Sim.Property
                 from = FinishQuality[i];
             }
             Fix price = PriceOn(holding.Lot, kind);
-            return Total(steps * (Market.BuildCostOf(kind) * FittingsOfBuilding + price * FittingsOfPrice), holding.Area) + RepairCost(holding);
+            return Total(steps * (Market.BuildCostOf(kind, CityOf(holding.Lot)) * FittingsOfBuilding + price * FittingsOfPrice), holding.Area) + RepairCost(holding);
         }
 
         /// <summary>A small step takes a month or two, and going from basic to the finest over half a year.</summary>
@@ -85,7 +85,7 @@ namespace Tycoon.Sim.Property
 
         /// <summary>What floors on top cost at today's prices, before a builder's own margin.</summary>
         public Money FloorCost(Holding holding, int floors) =>
-            KindOf(holding) is BuildingKind kind ? Total(Market.BuildCostOf(kind) * FloorCosts, FloorArea(holding, floors)) : Money.Zero;
+            KindOf(holding) is BuildingKind kind ? Total(Market.BuildCostOf(kind, CityOf(holding.Lot)) * FloorCosts, FloorArea(holding, floors)) : Money.Zero;
 
         /// <summary>What the city asks for the right to build higher.</summary>
         /// <param name="area">The new floor space.</param>
@@ -95,7 +95,7 @@ namespace Tycoon.Sim.Property
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return Money.Zero;
             Money worth = Total(PriceOn(holding.Lot, kind) * holding.Quality, area);
-            return Money.Max(cost * Fix.Ratio(2, 100), (worth - cost) * CityPart);
+            return Money.Max(cost * Fix.Ratio(2, 100), (worth - cost) * (_map.IsAbroad(CityOf(holding.Lot)) ? CityPartAbroad : CityPart));
         }
 
         public int FloorDays(Holding holding, int floors) =>
@@ -110,7 +110,7 @@ namespace Tycoon.Sim.Property
             Widen(site, planned > 0 ? planned : FloorArea(site, floors));
             site.ExtraFloors += floors;
             site.Works = Money.Zero;
-            site.LetRent = site.Let > 0 ? site.LetRent * Fix.Ratio(area, site.Area) * Fix.Ratio(UnitsIn(kind, site), units) : MarketRent(site);
+            site.LetRent = site.Let > 0 ? site.LetRent * Fix.Ratio(area, site.Area) * Fix.Ratio(UnitsIn(kind, site), units) : MarketRent(site) / RateAt(site);
             if (site.Let == 0 && site.UsedBy == 0 && !site.IsHome) site.Letting = kind.Units > 1;
         }
 
@@ -164,7 +164,7 @@ namespace Tycoon.Sim.Property
             BuildingKind? kind = KindOf(holding);
             if (kind == null) return Money.Zero;
             Extra plan = _map.Extras[extra];
-            Fix price = PriceOn(holding.Lot, kind), build = Market.BuildCostOf(kind);
+            Fix price = PriceOn(holding.Lot, kind), build = Market.BuildCostOf(kind, CityOf(holding.Lot));
             return Total(build * plan.Cost, ExtraArea(holding, extra)) + Total((build * ExtraOfBuilding + price * ExtraOfPrice) * plan.Worth * plan.Cost, holding.Area);
         }
 
@@ -176,7 +176,7 @@ namespace Tycoon.Sim.Property
             Widen(site, planned > 0 ? (int)WideMath.MulDiv(planned, _map.Extras[extra].Area.Raw, Fix.Scale) : ExtraArea(site, extra));
             site.Extras |= 1 << extra;
             site.Works = Money.Zero;
-            site.LetRent = site.Let > 0 ? site.LetRent * Fix.Ratio(before, site.Area) : MarketRent(site);
+            site.LetRent = site.Let > 0 ? site.LetRent * Fix.Ratio(before, site.Area) : MarketRent(site) / RateAt(site);
         }
 
         /// <summary>The same building without tenants, use or offers, to see what work on it would be worth.</summary>

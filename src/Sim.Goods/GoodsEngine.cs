@@ -108,6 +108,9 @@ namespace Tycoon.Sim.Goods
         /// <summary>Today's price in one region against the normal price at the start of the era.</summary>
         public Fix PriceIndex(int good, int region) => _goods[good].Markets[region].Level / _plan.Normal[good] * _macro!.PriceLevel;
 
+        /// <summary>The same without inflation.</summary>
+        internal Fix RealPriceOf(int good, int region) => _goods[good].Markets[region].Level / _plan.Normal[good];
+
         /// <summary>Today's price of one unit in one region.</summary>
         public Money PriceOf(int good, int region) => _settings.Goods[good].Price * PriceIndex(good, region);
 

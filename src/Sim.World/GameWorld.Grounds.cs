@@ -122,7 +122,7 @@ namespace Tycoon.Sim.World
         private bool Break(Firm firm, List<CasinoGround> own, int city)
         {
             var cities = new List<int>();
-            for (int i = 0; i < Map.Cities.Count; i++) if (i != city && Map.Cities[i].Region == firm.Region) cities.Add(i);
+            for (int i = 0; i < Map.Cities.Count; i++) if (i != city && !Map.IsAbroad(i) && Map.Cities[i].Region == firm.Region) cities.Add(i);
             cities.Sort((a, b) => Map.Cities[a].Size != Map.Cities[b].Size ? Map.Cities[b].Size.CompareTo(Map.Cities[a].Size) : a.CompareTo(b));
             if (city >= 0) cities.Insert(0, city);
             for (int round = 0; round < 2; round++)
@@ -151,7 +151,7 @@ namespace Tycoon.Sim.World
             if (!s.Loading) return;
             foreach (CasinoGround ground in _grounds)
             {
-                if (!HasEstate || ground.Neighborhood < 0 || ground.Neighborhood >= Map.Neighborhoods.Count || Map.IsRange(ground.Neighborhood) || ground.Block < 0 || ground.Block >= LotMaker.Blocks || _firms?.Settings.Find(ground.Kind) == null)
+                if (!HasEstate || ground.Neighborhood < 0 || ground.Neighborhood >= Map.Neighborhoods.Count || Map.IsRange(ground.Neighborhood) || ground.Neighborhood >= Map.FirstAbroad || ground.Block < 0 || ground.Block >= LotMaker.Blocks || _firms?.Settings.Find(ground.Kind) == null)
                     throw new ArgumentException("This save has a casino in a place that does not exist.");
             }
             if (!placed) PlaceCasinos();

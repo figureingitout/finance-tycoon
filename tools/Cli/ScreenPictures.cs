@@ -21,7 +21,7 @@ namespace Tycoon.Cli
     /// <summary>Plays a sensible life for a few years, then writes every screen of the app as a web page.</summary>
     internal static class ScreenPictures
     {
-        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates, bool onlyStocks, bool onlyMoments, bool onlyDesk, bool onlyFirst, bool onlySky, bool onlyYears, bool onlyRivals, bool onlyChoices, bool onlyThings, bool onlyInvestors, bool onlyBeach, bool onlyCasino, bool onlyEtfs, bool large, bool onlyRanches)
+        public static async Task WriteAsync(EraPack pack, GuideBook guide, string repository, string folder, ulong seed, int years, bool onlyEstate, bool onlyBank, bool onlyBanks, bool onlyContracts, bool onlyGoals, bool onlyFamily, bool onlyGroups, bool onlyGrand, bool onlyEvents, bool onlyLessons, bool onlyAlerts, bool onlyStates, bool onlyStocks, bool onlyMoments, bool onlyDesk, bool onlyFirst, bool onlySky, bool onlyYears, bool onlyRivals, bool onlyChoices, bool onlyThings, bool onlyInvestors, bool onlyBeach, bool onlyCasino, bool onlyEtfs, bool onlyAbroad, bool onlyTrade, bool onlyFirmsAbroad, bool large, bool onlyRanches)
         {
             Directory.CreateDirectory(folder);
             string saves = Path.Combine(Path.GetTempPath(), "tycoon-screens-" + Guid.NewGuid().ToString("N"));
@@ -32,7 +32,7 @@ namespace Tycoon.Cli
                 var phone = new AlertPictures.PretendPhone();
                 var session = new GameSession(pack, new SaveStore(Path.Combine(saves, "saves")), "pictures", () => phone.Now, shared);
                 var settings = new DeviceSettings();
-                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.41.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Share = (_, _) => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.41.0", "Pictures") : null, Reports = onlyGroups ? new ReportBook(() => GameDate.Of(2027, 1, 1), "0.41.0") { ForPlayers = true } : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
+                var app = new AppScreens(session, settings, guide, new AppTools { NewSeed = () => seed, Version = "0.42.0", Notes = phone, Widget = phone, SelfTest = () => "", OpenLink = _ => { }, Share = (_, _) => { }, Feedback = onlyGroups ? new FeedbackBox(Path.Combine(saves, "notes.json"), new NoMail(), () => 1_798_200_000_000, "0.42.0", "Pictures") : null, Reports = onlyGroups ? new ReportBook(() => GameDate.Of(2027, 1, 1), "0.42.0") { ForPlayers = true } : null, Extra = onlyBank || onlyBanks || onlyGoals || onlyEvents ? new OwnerScreens(Path.Combine(saves, "copies")) : null });
                 var options = new LayoutOptions { Width = 440, Height = 956, Safe = new Edges(59, 0, 34, 0) };
                 string art = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Art"))).AbsoluteUri;
                 string fonts = new Uri(Path.GetFullPath(Path.Combine(repository, "app/Unity/Assets/Resources/Fonts"))).AbsoluteUri;
@@ -203,6 +203,21 @@ namespace Tycoon.Cli
                 if (onlyStates)
                 {
                     await StatePictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyTrade)
+                {
+                    await TradePictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyFirmsAbroad)
+                {
+                    await FirmsAbroadPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
+                    return;
+                }
+                if (onlyAbroad)
+                {
+                    await AbroadPictures.ShootAsync(app, game, (name, other) => Shoot(name, other));
                     return;
                 }
                 if (onlyMoments)
@@ -462,7 +477,7 @@ namespace Tycoon.Cli
             await show("portfolio", "portfolio-rich");
 
             await show("gopublic:" + (await game.GetFirmsAsync()).Mine[0].Number, "gopublic-early");
-            Firm large = world.Firms.Firms.Where(firm => firm.IsForSale && firm.LastYear(q => q.Profit) > Money.Zero).OrderByDescending(firm => firm.Asking).First();
+            Firm large = world.Firms.Firms.Where(firm => firm.IsForSale && !firm.IsAbroad && firm.LastYear(q => q.Profit) > Money.Zero).OrderByDescending(firm => firm.Asking).First();
             int mine = large.Number;
             await Must(game, new BuyFirm(mine, large.Asking));
             await Must(game, new SetFirmBoss(mine, 3, 0));
@@ -482,7 +497,7 @@ namespace Tycoon.Cli
         private static async Task BuyFirmAsync(LocalGameService game)
         {
             GameWorld world = game.World;
-            foreach (FirmQuote offer in (await game.GetFirmsAsync()).ForSale.OrderBy(firm => firm.Profit * Fix.FromInt(5) < firm.Asking).ThenBy(firm => firm.Asking))
+            foreach (FirmQuote offer in (await game.GetFirmsAsync()).ForSale.Where(firm => !firm.IsAbroad).OrderBy(firm => firm.Profit * Fix.FromInt(5) < firm.Asking).ThenBy(firm => firm.Asking))
             {
                 // The smallest ones only pay while their owner works in them, and this one has a job.
                 if (offer.Asking < Money.FromUnits(100_000) || (await game.GetFirmAsync(offer.Number))!.Materials.Count < 2) continue;

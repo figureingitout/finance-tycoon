@@ -119,15 +119,18 @@ namespace Tycoon.Sim.Property
             if (_map.IsRange(place.Index)) return MakeRange(place);
             Rng rng = Rng.ForStream(_seed, "lots:" + place.Index);
             Character character = _map.Characters[place.Character];
+            List<string> names = StreetsIn(place);
             int land = _map.Buildings.Count, total = 0;
             foreach (int weight in character.Mix) total += weight;
 
             var streets = new string[Side + 1];
-            int street = (int)rng.NextBelow(_map.Streets.Count);
+            int street = (int)rng.NextBelow(names.Count);
             for (int i = 0; i < streets.Length; i++)
             {
-                streets[i] = _map.Streets[street];
-                street = (street + 1 + (int)rng.NextBelow(5)) % _map.Streets.Count;
+                // Short lists of names run out before the streets do, so one that is taken gives way to the next.
+                while (System.Array.IndexOf(streets, names[street]) >= 0) street = (street + 1) % names.Count;
+                streets[i] = names[street];
+                street = (street + 1 + (int)rng.NextBelow(5)) % names.Count;
             }
 
             var parks = new List<int>();
@@ -149,6 +152,7 @@ namespace Tycoon.Sim.Property
             return lots.ToArray();
         }
 
+        private List<string> StreetsIn(Neighborhood place) => _map.NationOf(place.City)?.Streets ?? _map.Streets;
         // ---- Ranch land ------------------------------------------------------------------------------------
 
         /// <summary>Ranch land is a square of this many fields on each side.</summary>
@@ -222,9 +226,10 @@ namespace Tycoon.Sim.Property
         {
             Rng rng = Rng.ForStream(_seed, "grand street:" + place.Index), plain = Rng.ForStream(_seed, "plain street:" + place.Index);
             int chance = ChanceOfPlain(_map.LevelOf(place, Homes));
-            int street = (int)rng.NextBelow(_map.Streets.Count);
-            while (System.Array.IndexOf(old, _map.Streets[street]) >= 0) street = (street + 1) % _map.Streets.Count;
-            var streets = new[] { _map.Streets[street], old[0] };
+            List<string> names = StreetsIn(place);
+            int street = (int)rng.NextBelow(names.Count);
+            while (System.Array.IndexOf(old, names[street]) >= 0) street = (street + 1) % names.Count;
+            var streets = new[] { names[street], old[0] };
             List<int> weights = WeightsIn(place, character.Grand, out int total);
             for (int block = Blocks; block < AllBlocks; block++)
             {
@@ -358,8 +363,11 @@ namespace Tycoon.Sim.Property
             int row = block >= Blocks ? 0 : block / Side, column = block % Side;
             bool front = corner < 2;
             long number = (column + 1) * 100 + corner % 2 * 50 + rng.NextBelow(20) * 2 + (front ? 2 : 1);
-            lot.Address = number + " " + streets[front ? row : row + 1];
-            string name = _map.Owners[(int)rng.NextBelow(_map.Owners.Count)];
+            string name = streets[front ? row : row + 1];
+            Nation? nation = _map.NationOf(place.City);
+            lot.Address = nation != null && nation.NumberAfter ? name + " " + number : number + " " + name;
+            List<string> owners = nation?.Owners ?? _map.Owners;
+            name = owners[(int)rng.NextBelow(owners.Count)];
             bool family = !isLand && _map.Buildings[lot.Building].Units == 1 && (block >= Blocks || _map.Buildings[lot.Building].Area < 5_000);
             lot.Owner = family ? "The " + name + " family" : name + CompanyWords[(int)rng.NextBelow(CompanyWords.Length)];
             return lot;

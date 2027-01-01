@@ -407,8 +407,8 @@
     },
     {
       "id": "import_price",
-      "name": "Price from abroad",
-      "text": "What a foreign seller asks, with shipping. Buyers turn to imports when goods at home cost more than this, so it keeps prices from rising without end."
+      "name": "What importers ask",
+      "text": "What an importer asks for a load that is here at once, with everything done for you. It is more than you pay when you buy in another country yourself. Buyers turn to imports when goods at home cost more than this, so it keeps prices from rising without end."
     },
     {
       "id": "days_in_store",
@@ -429,6 +429,16 @@
       "id": "spoils",
       "name": "Goes bad",
       "text": "Some goods lose a small part every month in store. Cement, paint and microchips go out of date fastest, and food does not keep forever. Most metals and stone keep for years."
+    },
+    {
+      "id": "customs",
+      "name": "Customs",
+      "text": "A tax that a country takes on goods when they come in from another country, as a part of their price. Some goods come in free, others cost a lot: here steel costs 10% and most goods 2.5%.\nYou pay it at once when you buy in another country. When you sell there, the buyer pays that country's customs and offers you less for it."
+    },
+    {
+      "id": "trade_abroad",
+      "name": "Trade between countries",
+      "text": "Each country sells what it makes well and buys what it lacks. Its prices follow the world, its own money and its own needs, so they drift away from the prices at home and come back.\nYou earn when the gap is larger than customs, the trip and the dealers together. Ships are cheap but take weeks, and full ports can hold them up. Planes take days and only pay for light, dear goods.\nLarge amounts push the price against you, and other traders close good gaps quickly. A gain counts as income for tax."
     },
     {
       "id": "freight_price",
@@ -584,6 +594,16 @@
       "id": "state_tax",
       "name": "State income tax",
       "text": "Part of your pay and other income goes to the state you live in, on top of federal income tax. A few states take nothing.\nIf you move during a year, each state taxes the part of the year you lived there. The rates here are one simple number for each state, close to the real ones."
+    },
+    {
+      "id": "tax_abroad",
+      "name": "Tax in another country",
+      "text": "A country takes its part of the rent you earn there and of what you gain when you sell. You pay it at once.\nIt counts against the federal tax you owe at home on the same income, so you do not pay twice. If the other country takes more than you would owe at home, the rest is lost. The rates here are one simple number for each country, close to the real ones."
+    },
+    {
+      "id": "money_abroad",
+      "name": "Buildings in other money",
+      "text": "A building in Germany is priced and let in euros. When the euro gets dearer, the same building and the same rent are worth more dollars, and less when it gets cheaper.\nCountries where prices rise fast usually have money that keeps getting cheaper. That takes back a part of the higher rents. If you want to be safe from it, you can sell that currency short in the market."
     },
     {
       "id": "city_life",
@@ -891,6 +911,11 @@
       "text": "A price you want to hear about. You are told once, when a share, fund, bond, future, currency or good gets there. It never buys or sells anything."
     },
     {
+      "id": "business_abroad",
+      "name": "A business in another country",
+      "text": "It pays the country's own tax on its profit first. What it then pays out to you is taxed at home as a dividend.\nPrices, pay and rent there are in the country's own money. When that money gets cheaper, both sales and costs shrink in dollars. Customers come and go with that country's good and bad times, not with those at home.\nThe tax rates here are one simple number for each country, close to the real ones."
+      },
+      {
       "id": "hedge_fund",
       "name": "Hedge fund",
       "text": "A fund for people with a lot of money. It may bet on falls as well as rises, borrow, and put a lot on one share.\nWhoever runs it gets a fee every year, and a part of what clients gain. Clients who are unhappy take their money back."
