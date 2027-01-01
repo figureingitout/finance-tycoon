@@ -108,6 +108,14 @@ namespace Tycoon.Screens
                 things.Add(new WalkThing { Model = models.Get(CitySprites.Pick("street", block * 7 + town.Quote.Index, worn: town.Quote.IsPoor)), IsStreet = true });
                 things.Add(new WalkThing { Model = models.Get(CitySprites.Pick("front", block * 5 + town.Quote.Index)), IsStreet = true });
                 foreach (WalkThing thing in things) Furnish(thing);
+                if (!things.Exists(IsCasino)) continue;
+                foreach (WalkThing thing in things)
+                {
+                    // Nothing stands between the street and the doors of a casino.
+                    if (!thing.IsStreet) continue;
+                    thing.Trees = Array.FindAll(thing.Trees, tree => tree.Y > 0 || MathF.Abs(tree.X - Lot) > 7);
+                    thing.Cars = Array.FindAll(thing.Cars, car => car.Y > 0 || MathF.Abs(car.X - Lot) > 7);
+                }
             }
         }
 
@@ -117,6 +125,8 @@ namespace Tycoon.Screens
             foreach (LotQuote lot in town.Lots) if (Has(lot)) yield return lot;
             foreach (LotQuote lot in town.Casinos) yield return lot;
         }
+
+        private static bool IsCasino(WalkThing thing) => thing.Lot?.Building.StartsWith("casino_", StringComparison.Ordinal) == true;
 
         /// <summary>True if one can walk there. The beach and the ranch land outside a city are not part of the walk yet.</summary>
         public static bool Has(LotQuote lot) => !lot.IsShore && !lot.IsRange;

@@ -19,6 +19,7 @@ def wanted(folder):
         if f.endswith('.png') and not f.startswith('edge'): names.add(f[:-4])  # The game's own pictures: everything there is
         if f.endswith('.json'): names |= {lot['picture'] for lot in json.load(open(os.path.join(folder, f)))['lots']}
     kinds = ['villa_' + k for k in ('tuscan', 'spanish', 'island', 'farmhouse', 'japanese', 'beach')] + ['mansion_' + k for k in ('chateau', 'tudor', 'victorian', 'shingle', 'glass', 'lodge')] + ['estate_' + k for k in ('castle', 'palace', 'lake', 'curves')]
+    names = {n for n in names if not n.startswith(('beach', 'palm'))} | {'casino_' + k + '-0' for k in ('brass_magpie', 'marigold_court', 'midnight_orchard', 'card_room', 'casino', 'casino_resort', 'casino_city')}  # The walk has no beaches yet.
     return sorted(names | {k + look + '-0' for k in kinds for look in ('', '_tall', '_wide', '_tall_wide', '_worn')})  # The styles of homes.py.
 
 def grown(name): return any(k in name for k in ('_tall', '_wide', '_pool'))
@@ -54,20 +55,20 @@ def palm(G, m, R, x, y, h=6.5, z=.2):
 
 def part(names, worn, out):
     if worn: os.environ['WORN'] = '1'  # For homes.py
-    import bpy, kit, city, grand, ranch
+    import bpy, kit, city, grand, ranch, casino_buildings
     looks = {}; own = {}; plain = kit.mat
     def noted(name, col, rough=.8, metal=0, emit=0, noise=.0, nscale=.6, bump=0, brick=None, spec=.5, alpha=1, trans=0):
         if name in ('W', 'R', 'D'): own[name] = [round(x, 4) for x in kit.hexc(col)[:3]]
         else: looks[name] = dict(c=[round(x, 4) for x in kit.hexc(col)[:3]], r=rough, m=metal, e=emit, n=noise, s=nscale, b=int(bool(brick)), a=alpha)
         return plain(name, col, rough, metal, emit, noise, nscale, bump, brick, spec, alpha, trans)
-    for module in (kit, city, grand, ranch): module.mat = noted
+    for module in (kit, city, grand, ranch, casino_buildings): module.mat = noted
     seen = {'trees': [], 'cars': []}
     def tree(m, R, x, y, s=1):
         R.choice(range(4)); up = s * R.uniform(.9, 1.15); turn = R.uniform(0, 6)
         o = bpy.data.objects.new('t', None); o.location = (x, y, .1); bpy.context.scene.collection.objects.link(o)  # The scripts lift some onto a roof.
         seen['trees'].append((o, s, up, turn)); return o
     def car(G, m, x, y, ax, ci): seen['cars'].append([round(x, 2), round(y, 2), 0 if ax == 'x' else 1, ci])
-    for module in (kit, city, grand, ranch):
+    for module in (kit, city, grand, ranch, casino_buildings):
         for f in (tree, car):
             if hasattr(module, f.__name__): setattr(module, f.__name__, f)
     import tall
@@ -75,7 +76,7 @@ def part(names, worn, out):
     import marks, homes  # Which materials of a home are paint. In place of its marks, a face keeps its material and notes what it is.
     def maple(m, R, x, y, s): tree(m, R, x, y, s); o, *size, turn = seen['trees'].pop(); seen['trees'].append((o, *size, turn + 10))  # A turn over 10 means red leaves.
     homes.maple = maple
-    homes.palm = grand.palm = palm
+    homes.palm = grand.palm = casino_buildings.palm = palm
     class Paint:
         def __init__(s, name): s.name = name
     kit.Geo.quad = lambda s, m, *a: marks.quad(s, Paint(m.name + '~' + marks.NOW[m.name]) if m.name in marks.NOW else m, *a)

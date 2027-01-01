@@ -15,6 +15,7 @@ using Tycoon.Sim.Banks;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 using Xunit;
 
@@ -514,6 +515,60 @@ public sealed class PageTests : IDisposable
         Assert.Equal(after.Owned[0].Id, (await Item<WalkItem>("walk")).Scene.Drives);
         await Tap("Get out", "drive");
         Assert.Equal("", (await Item<WalkItem>("walk")).Scene.Drives);
+    }
+
+    [Fact]
+    public async Task On_a_walk_one_goes_into_a_casino_and_plays_at_the_table_one_stands_at()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000)));
+        CasinoView place = (await _session.Game.GetCasinosAsync()).Places.Single(one => one.Id == "brass_magpie");
+        _app.Show("walk:" + LotMaker.PlaceOf(place.Lot));
+        WalkScene scene = (await Item<WalkItem>("walk")).Scene;
+        LotQuote lot = Assert.Single(scene.Town.Casinos);
+        Assert.Contains(scene.Signs, sign => sign.Lot == lot.Number && sign.Text == place.Name);
+        await scene.Tap(lot).Run();
+        await Tap("Go in", "picked");
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        Assert.True(guest.IsThere);
+        scene = (await Item<WalkItem>("walk")).Scene;
+        Assert.Equal(lot.Number, scene.Inside!.Number);
+        Assert.True(scene.HasRooms(scene.Inside));
+
+        // The page offers the game of the table one stands at, and nothing else.
+        Assert.DoesNotContain((await Front()).AllButtons(), button => button.Label.StartsWith("Play", StringComparison.Ordinal));
+        await scene.At!(CasinoGame.Blackjack).Run();
+        await Tap("Play blackjack", "inside");
+        Assert.Equal("blackjack", (await Front()).Screen);
+        int tries = 0;
+        do
+        {
+            while (guest.IsPlaying) await Tap("Stand");
+            await Tap("Deal for $10");
+        }
+        while (!guest.IsPlaying && tries++ < 20); // Somebody with 21 has nothing to decide.
+        Assert.True(guest.IsPlaying);
+
+        // Nobody leaves in the middle of a hand, but one may look around and come back to it.
+        await (await Front()).Back!.Run();
+        await Tap("Go out", "inside");
+        Assert.True(guest.IsThere);
+        Assert.NotNull((await Item<WalkItem>("walk")).Scene.Inside);
+        await Tap("Play on", "inside");
+        while (guest.IsPlaying) await Tap("Stand");
+        await (await Front()).Back!.Run();
+        await (await Item<WalkItem>("walk")).Scene.At!(CasinoGame.Slots).Run();
+        Assert.Contains((await Front()).AllButtons(), button => button.Label == "Play the slot machines");
+        await Tap("Go out", "inside");
+        Assert.False(guest.IsThere);
+        Assert.Null((await Item<WalkItem>("walk")).Scene.Inside);
+
+        // The casino's own page leads in as well.
+        _app.Show("casino:" + place.Id);
+        await Tap("Walk in");
+        Assert.True(guest.IsThere);
+        Assert.Equal(lot.Number, (await Item<WalkItem>("walk")).Scene.Inside!.Number);
     }
 
     [Fact]
