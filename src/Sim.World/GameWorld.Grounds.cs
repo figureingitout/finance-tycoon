@@ -79,6 +79,7 @@ namespace Tycoon.Sim.World
                 foreach (Lot lot in Estate.Lots.In(town)) if (lot.Block < taken.Length) taken[lot.Block] = true;
                 foreach ((int at, int house) in houses) if (at == here) taken[house] = true;
                 if (others) foreach (CasinoGround ground in _grounds) if (ground.Neighborhood == here) taken[ground.Block] = true;
+                if (others) foreach (StadiumGround ground in _stadiums) if (ground.Neighborhood == here) taken[ground.Block] = true;
                 for (int i = 0; i < taken.Length; i++)
                 {
                     int far = Math.Abs(i / LotMaker.Side - Middle) + Math.Abs(i % LotMaker.Side - Middle);

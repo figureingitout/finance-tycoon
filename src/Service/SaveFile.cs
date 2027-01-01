@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 37;
+        public const int Format = 41;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -773,6 +773,14 @@ namespace Tycoon.Service
                 if (casino["guests"] != null) casino["map"] = new JObject { ["placed"] = 0, ["grounds"] = new JArray() };
                 foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "found_firm") CommandLog.Need((JObject)entry, "data")["city"] = "";
             },
+
+            // Formats 37 to 39 are for other countries, crypto and stock options. Their steps come with those parts.
+            (header, body) => { },
+            (header, body) => { },
+            (header, body) => { },
+
+            // Format 40 had no giant projects. They open when the save is loaded.
+            (header, body) => ((JObject)CommandLog.Need(body, "state"))["giants"] = new JObject { ["open"] = 0 },
         };
 
         private static void AddPaint(JObject state)

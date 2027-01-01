@@ -162,6 +162,14 @@ namespace Tycoon.Sim.World
                 case "spin_roulette": return new SpinRoulette();
                 case "pull_slots": return new PullSlots(default);
                 case "set_table_limits": return new SetTableLimits(0, default);
+                case "begin_giant": return new BeginGiant("", "", "", 0);
+                case "build_giant": return new BuildGiant(0, 0);
+                case "pause_giant": return new PauseGiant(0, false);
+                case "answer_giant": return new AnswerGiant(0, 0);
+                case "run_team": return new RunTeam(0, 0, 0);
+                case "rename_giant": return new RenameGiant(0, "");
+                case "visit_giant": return new VisitGiant(0, false);
+                case "sell_giant": return new SellGiant(0);
                 case "buy_animals": return new BuyAnimals(0, "", 0);
                 case "sell_animals": return new SellAnimals(0, "", 0);
                 case "set_herd": return new SetHerd(0, "", false);

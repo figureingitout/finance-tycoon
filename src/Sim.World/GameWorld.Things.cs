@@ -279,36 +279,39 @@ namespace Tycoon.Sim.World
         public GameDate NextWeekOff => _lastWeekOff.AddDays(DaysBetweenWeeksOff);
         public GameDate NextParty => _lastParty.AddDays(DaysBetweenParties);
 
-        private CommandCode Rest(Person person, ThingKind kind, out string message)
+        private CommandCode Rest(Person person, ThingKind kind, out string message) => kind.Rest <= 0 ? Deny("Nobody can spend a week on that.", out message) : Rest(person, kind.Rest, On(kind), out message);
+
+        /// <param name="where">Such as "on your island".</param>
+        private CommandCode Rest(Person person, int rest, string where, out string message)
         {
-            if (kind.Rest <= 0) return Deny("Nobody can spend a week on that.", out message);
             if (person.Trip.IsOn) return Deny("You are away from home. Wait until you are back.", out message);
             if (Today < NextWeekOff) return Deny("You just had a week off. The next one can be from " + NextWeekOff.Words + ".", out message);
             _lastWeekOff = Today;
-            person.Energy = LifeEngine.Grow(person.Energy, Fix.FromInt(kind.Rest));
+            person.Energy = LifeEngine.Grow(person.Energy, Fix.FromInt(rest));
             bool works = person.Job.Length > 0;
             if (works) person.MissedDays += WorkdaysOff;
             bool together = Closer(person, CloserInAWeek);
-            message = "A week " + On(kind) + (together ? " with your family" : "") + ". You feel rested." + (works ? " Your employer does not pay for the week." : "");
+            message = "A week " + where + (together ? " with your family" : "") + ". You feel rested." + (works ? " Your employer does not pay for the week." : "");
             return CommandCode.Accepted;
         }
 
         /// <summary>People are on a yacht, but at a house or a rocket.</summary>
         private static string On(ThingKind kind) => (kind.Group == ThingGroup.Place ? "at " : "on ") + kind.Name;
 
-        private CommandCode Invite(Person person, ThingKind kind, out string message)
+        private CommandCode Invite(Person person, ThingKind kind, out string message) => kind.Party <= Money.Zero ? Deny("That is not a place for a party.", out message) : Invite(person, kind.Party, kind.PartyFame, On(kind), out message);
+
+        private CommandCode Invite(Person person, Money party, int fame, string where, out string message)
         {
-            if (kind.Party <= Money.Zero) return Deny("That is not a place for a party.", out message);
             if (person.IsMinor) return Deny("You can do that when you are 18.", out message);
             if (person.Trip.IsOn) return Deny("You are away from home. Wait until you are back.", out message);
             if (Today < NextParty) return Deny("People still talk about your last party. The next one can be from " + NextParty.Words + ".", out message);
-            Money cost = PartyCost(kind);
+            Money cost = AtToday(party);
             CommandCode code = CodeOf(_life.BuyForFamily(person, cost, out message));
             if (code != CommandCode.Accepted) return code;
             _lastParty = Today;
-            person.Reputation = LifeEngine.Grow(person.Reputation, Fix.FromInt(kind.PartyFame));
+            person.Reputation = LifeEngine.Grow(person.Reputation, Fix.FromInt(fame));
             Closer(person, CloserAtAParty);
-            message = "Your party " + On(kind) + " cost " + cost + ", and everybody who matters was there. Your reputation grew.";
+            message = "Your party " + where + " cost " + cost + ", and everybody who matters was there. Your reputation grew.";
             return CommandCode.Accepted;
         }
 

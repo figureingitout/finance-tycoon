@@ -1,0 +1,254 @@
+{
+  "answer_days": 60,
+  "unfinished": 0.7,
+  "grows_months": 24,
+  "kinds": [
+    {"id": "island", "name": "An island of your own", "noun": "an island", "first_name": "Long Shallows", "needs_sea": true, "selling_fee": 0.03,
+      "about": "Raise an island out of the sea, build a harbor and hotels on it, and in the end a town where people live and pay you rent.",
+      "steps": [
+        {"id": "land", "name": "The land", "about": "Ships pour sand onto a shoal until it is land, and a ring of rocks keeps the sea out. How large it gets decides what fits on it later.", "done": "{name} is land now, where there was only water.",
+          "price": 25000000000, "months": 36, "keep": 60000000, "worth": 0.9, "trouble": 0.045, "fame": 6, "materials": {"sand": 0.05, "crushed_stone": 0.09, "diesel": 0.08},
+          "plans": [
+            {"id": "medium", "name": "Medium island", "about": "Room for a harbor, six hotels and a town of 20,000."},
+            {"id": "small", "name": "Small island", "about": "Everything on it is a third smaller, and so is what it costs and earns.", "price": 0.75, "months": 0.8, "size": 0.67},
+            {"id": "large", "name": "Large island", "about": "Everything on it is half again as large, and so is what it costs and earns.", "price": 1.4, "months": 1.25, "size": 1.5, "trouble": 1.2}
+          ]},
+        {"id": "harbor", "name": "Harbor and airport", "about": "A breakwater, docks for ferries and yachts, and a runway for jets. Nobody comes without them.", "done": "The first ferry docked at {name}, and the first jet landed.",
+          "price": 20000000000, "months": 24, "earns": 900000000, "keep": 350000000, "worth": 0.95, "trouble": 0.04, "swing": 2, "fame": 4, "comfort": 2, "rest": 20, "materials": {"concrete": 0.1, "structural_steel": 0.06, "diesel": 0.04},
+          "plans": [
+            {"id": "usual", "name": "As planned", "about": "The usual time and price."},
+            {"id": "quick", "name": "Work day and night", "about": "A third faster, a quarter dearer.", "price": 1.25, "months": 0.67, "trouble": 1.3},
+            {"id": "careful", "name": "Slow and careful", "about": "Longer and a little dearer, but half as much goes wrong.", "price": 1.08, "months": 1.25, "trouble": 0.5}
+          ]},
+        {"id": "hotels", "name": "Hotels and villas", "about": "Beach hotels, villas over the water, restaurants and a golf course. From here on guests pay you.", "done": "The first guests moved into the hotels on {name}.",
+          "price": 45000000000, "months": 36, "earns": 9800000000, "keep": 4300000000, "worth": 1.05, "trouble": 0.035, "swing": 4, "fame": 7, "comfort": 5, "rest": 35, "party": 20000000, "party_fame": 12, "materials": {"concrete": 0.07, "window_glass": 0.03, "framing_lumber": 0.03, "fittings": 0.03},
+          "plans": [
+            {"id": "mixed", "name": "For everybody", "about": "Hotels from simple to fine. Steady guests in good and bad years."},
+            {"id": "quiet", "name": "Only the finest", "about": "Fewer and much dearer rooms. They earn more for what they cost, but they empty out first in a bad year.", "price": 1.3, "earns": 1.45, "trouble": 1.1},
+            {"id": "quick", "name": "Open sooner", "about": "A third faster, a quarter dearer.", "price": 1.25, "months": 0.67, "trouble": 1.3}
+          ]},
+        {"id": "town", "name": "The town", "about": "Streets, homes, schools, a hospital and offices for 20,000 people, who all pay rent to you.", "done": "People moved into the town on {name}. It has a mayor, a school and a football field.",
+          "price": 160000000000, "months": 60, "earns": 20500000000, "keep": 5000000000, "worth": 1.08, "growth": 0.01, "trouble": 0.035, "swing": 2, "fame": 14, "comfort": 7, "rest": 40, "party": 30000000, "party_fame": 16, "materials": {"concrete": 0.08, "structural_steel": 0.05, "bricks": 0.02, "window_glass": 0.03, "copper_wire": 0.02},
+          "plans": [
+            {"id": "usual", "name": "As planned", "about": "The usual time and price."},
+            {"id": "quick", "name": "Work day and night", "about": "A third faster, a quarter dearer.", "price": 1.25, "months": 0.67, "trouble": 1.3},
+            {"id": "careful", "name": "Slow and careful", "about": "Longer and a little dearer, but half as much goes wrong.", "price": 1.08, "months": 1.25, "trouble": 0.5}
+          ]}
+      ],
+      "troubles": [
+        {"id": "storm", "title": "A storm washed part of it away", "text": "Two days of wind and waves took a piece of the shore and everything that stood on it.", "steps": ["land", "harbor"],
+          "answers": [
+            {"name": "Rebuild it stronger", "about": "More rocks and a higher wall, paid now.", "cost": 0.055},
+            {"name": "Patch it and go on", "about": "Free now. The next storm may find the weak spot.", "risk": 0.4, "again": 0.12, "later_months": 8, "later": "the next storm broke through the patch, and part of the work has to be done again.", "luck": "the patched shore held through the storm season."},
+            {"name": "Wait for calmer seas", "about": "Costs nothing but time.", "months": 7}
+          ]},
+        {"id": "strike", "title": "The workers are on strike", "text": "They want more pay for living so far from home, and the cranes stand still.", "steps": ["harbor", "hotels", "town"],
+          "answers": [
+            {"name": "Pay them more", "about": "The work goes on tomorrow.", "cost": 0.04},
+            {"name": "Bring in new crews", "about": "Cheap and quick, but they have never built anything like this.", "risk": 0.35, "again": 0.11, "later_months": 9, "later": "what the new crews built is not safe, and part of it has to come down.", "luck": "the new crews did good work after all."},
+            {"name": "Sit it out", "about": "They need money at some point, too.", "months": 5}
+          ]},
+        {"id": "turtles", "title": "Turtles nest on the building site", "text": "Hundreds of eggs lie right where the cranes should go, and the whole country watches.", "steps": ["land", "hotels"],
+          "answers": [
+            {"name": "Build around them", "about": "New plans, and a beach that stays wild.", "cost": 0.03},
+            {"name": "Wait until they hatch", "about": "Nobody can say anything against that.", "months": 4}
+          ]},
+        {"id": "sinking", "title": "The ground is sinking", "text": "The new streets have dropped by a foot in a year. The engineers did not expect that.", "steps": ["hotels", "town"],
+          "answers": [
+            {"name": "Put everything on deep piles", "about": "Dear, and then it is over for good.", "cost": 0.06},
+            {"name": "Hope that it stops", "about": "It often does. If not, streets and walls crack.", "risk": 0.4, "again": 0.14, "later_months": 12, "later": "the ground kept sinking, and cracked buildings have to be built again.", "luck": "the ground came to rest, just as you hoped."},
+            {"name": "Let it settle first", "about": "Stop for some months and measure.", "months": 8}
+          ]}
+      ]},
+    {"id": "space", "name": "A space company", "noun": "a space company", "first_name": "Farther Out", "selling_fee": 0.03,
+      "about": "Begin with a rocket that flies. Then put satellites up that bring internet to every place on Earth, a hotel in orbit, and in the end a town on the Moon.",
+      "steps": [
+        {"id": "rocket", "name": "A rocket that flies", "about": "A factory, a launch site and test flights until one comes back in one piece. Some will blow up. Then others pay you to bring their things up.", "done": "The rocket of {name} flew to orbit and landed again. Customers are lining up.",
+          "price": 18000000000, "months": 36, "earns": 4200000000, "keep": 2700000000, "worth": 1, "trouble": 0.07, "swing": 1, "fame": 10, "materials": {"aluminum": 0.05, "chips": 0.05, "natural_gas": 0.01, "electricity": 0.01},
+          "plans": [
+            {"id": "usual", "name": "One test at a time", "about": "Learn from each flight before the next one."},
+            {"id": "quick", "name": "Fly, break, fly again", "about": "A third faster, and more of them blow up.", "price": 1.1, "months": 0.67, "trouble": 1.8},
+            {"id": "careful", "name": "Check everything twice", "about": "Longer and a little dearer, but half as much goes wrong.", "price": 1.1, "months": 1.3, "trouble": 0.5}
+          ]},
+        {"id": "satellites", "name": "Internet from space", "about": "Thousands of small satellites, so that every ship, farm and village has fast internet and pays you for it every month.", "done": "The satellites of {name} cover the whole Earth, and customers sign up by the million.",
+          "price": 70000000000, "months": 48, "earns": 17500000000, "keep": 7500000000, "worth": 1.15, "trouble": 0.045, "swing": 1, "fame": 9, "materials": {"chips": 0.12, "aluminum": 0.03, "batteries": 0.03},
+          "plans": [
+            {"id": "usual", "name": "For everybody", "about": "A dish that a family can pay for."},
+            {"id": "business", "name": "For ships, planes and armies", "about": "Dearer and safer. Fewer customers who pay much more.", "price": 1.25, "earns": 1.3, "trouble": 1.1},
+            {"id": "quick", "name": "Be first", "about": "A third faster, a quarter dearer.", "price": 1.25, "months": 0.67, "trouble": 1.4}
+          ]},
+        {"id": "hotel", "name": "A hotel in orbit", "about": "A turning ring with rooms, a restaurant and a view that nobody forgets. You can throw your own parties up there.", "done": "The first guests floated into the hotel of {name}.",
+          "price": 250000000000, "months": 60, "earns": 24000000000, "keep": 12000000000, "worth": 0.9, "trouble": 0.05, "swing": 5, "fame": 16, "comfort": 6, "rest": 45, "party": 100000000, "party_fame": 22, "materials": {"aluminum": 0.05, "technical_glass": 0.02, "chips": 0.04},
+          "plans": [
+            {"id": "usual", "name": "One ring", "about": "Two hundred guests at a time."},
+            {"id": "large", "name": "Two rings", "about": "Twice the rooms for two thirds more money, and more that can go wrong.", "price": 1.65, "months": 1.2, "earns": 1.7, "trouble": 1.3},
+            {"id": "careful", "name": "Slow and careful", "about": "Longer and a little dearer, but half as much goes wrong.", "price": 1.08, "months": 1.25, "trouble": 0.5}
+          ]},
+        {"id": "moon", "name": "A town on the Moon", "about": "Domes, a mine for ice, a greenhouse and homes for the first thousand people. It earns little for what it costs, but nobody else has one.", "done": "A thousand people live in the town of {name} on the Moon. You can see its lights from Earth.",
+          "price": 1500000000000, "months": 108, "earns": 50000000000, "keep": 32000000000, "worth": 0.8, "trouble": 0.045, "swing": 1, "fame": 40, "comfort": 9, "rest": 50, "party": 400000000, "party_fame": 34, "materials": {"aluminum": 0.02, "chips": 0.02, "technical_glass": 0.01, "batteries": 0.01},
+          "plans": [
+            {"id": "usual", "name": "As planned", "about": "The usual time and price."},
+            {"id": "quick", "name": "Get there sooner", "about": "A third faster, a quarter dearer.", "price": 1.25, "months": 0.67, "trouble": 1.5},
+            {"id": "careful", "name": "Slow and careful", "about": "Longer and a little dearer, but half as much goes wrong.", "price": 1.08, "months": 1.25, "trouble": 0.5}
+          ]}
+      ],
+      "troubles": [
+        {"id": "explosion", "title": "The rocket blew up", "text": "Forty seconds after the start it was a ball of fire. Nobody was hurt, but the pad is gone and the pictures are everywhere.", "steps": ["rocket"],
+          "answers": [
+            {"name": "Put everybody on it", "about": "A new pad and twice as many engineers, paid now.", "cost": 0.06},
+            {"name": "Fly the next one anyway", "about": "It is almost ready, and the fault was probably a single valve.", "risk": 0.45, "again": 0.14, "later_months": 4, "later": "the next one blew up as well. It was not the valve.", "luck": "the next flight went well. It was only the valve."},
+            {"name": "Find the fault first", "about": "Take it all apart and look at every piece.", "months": 8}
+          ]},
+        {"id": "lost_batch", "title": "Sixty satellites are lost", "text": "A storm on the Sun made the air thicker, and a whole batch fell back and burned up.", "steps": ["satellites"],
+          "answers": [
+            {"name": "Build sixty more", "about": "Paid now, and the work goes on.", "cost": 0.05},
+            {"name": "Fly the others lower", "about": "They cover the gap, as long as they last.", "risk": 0.35, "again": 0.11, "later_months": 10, "later": "the satellites that flew lower fell down early, and new ones have to go up.", "luck": "the satellites in the lower orbit cover the gap well."},
+            {"name": "Wait for a calmer Sun", "about": "Costs nothing but time.", "months": 6}
+          ]},
+        {"id": "leak", "title": "There is a leak", "text": "The air gets thinner, slowly, and nobody has found the hole.", "steps": ["hotel", "moon"],
+          "answers": [
+            {"name": "Send up a new section", "about": "Dear, and then it is over for good.", "cost": 0.04},
+            {"name": "Seal it from inside", "about": "It should hold. If not, a whole section has to be replaced.", "risk": 0.35, "again": 0.09, "later_months": 9, "later": "the seal broke, and a whole section has to be replaced.", "luck": "the seal held."},
+            {"name": "Search for the hole", "about": "Everybody stops and looks.", "months": 6}
+          ]},
+        {"id": "permit", "title": "The government wants another inspection", "text": "After a close call with another satellite, nobody may fly until they have seen all your papers.", "steps": ["rocket", "satellites", "hotel", "moon"],
+          "answers": [
+            {"name": "Hire the best lawyers", "about": "They know everybody in the capital.", "cost": 0.025},
+            {"name": "Wait for the stamp", "about": "Costs nothing but time.", "months": 5}
+          ]},
+        {"id": "homesick", "title": "The crew wants to go home", "text": "Seven months up there are enough, they say. They miss rain.", "steps": ["hotel", "moon"],
+          "answers": [
+            {"name": "Fly up a second crew", "about": "From now on they take turns.", "cost": 0.03},
+            {"name": "Ask them to hold on", "about": "Tired people make mistakes.", "risk": 0.4, "again": 0.08, "later_months": 5, "later": "a tired crew made a mistake, and part of the work has to be done again.", "luck": "the crew held on, and you flew them home as heroes."},
+            {"name": "Bring them home", "about": "Nothing moves until the next crew is ready.", "months": 5}
+          ]}
+      ]},
+    {"id": "team", "name": "A sports team", "noun": "a sports team", "first_name": "Your Team", "is_team": true, "selling_fee": 0.02,
+      "about": "Buy a place in the league, build the stadium and play a season every year. You decide what the players may cost and what a ticket costs.",
+      "steps": [
+        {"id": "league", "name": "A place in the league", "about": "The other owners vote you in when you pay. Teams have gained value for as long as anybody remembers.", "done": "The league welcomes {name}. Now you need a place to play.",
+          "price": 10000000000, "months": 0, "worth": 1, "growth": 0.035,
+          "plans": [
+            {"id": "usual", "name": "Buy it", "about": "The whole price at once."}
+          ]},
+        {"id": "stadium", "name": "The stadium", "about": "It goes up on the map of your city. When it stands, the first season begins.", "done": "The stadium of {name} is open. The first season begins soon.",
+          "price": 5000000000, "months": 36, "earns": 420000000, "keep": 170000000, "worth": 0.9, "trouble": 0.04, "swing": 2, "fame": 10, "comfort": 3, "party": 5000000, "party_fame": 8, "materials": {"structural_steel": 0.12, "concrete": 0.1, "window_glass": 0.01},
+          "plans": [
+            {"id": "usual", "name": "As planned", "about": "The usual time and price."},
+            {"id": "fine", "name": "The finest one there is", "about": "Twice as many boxes for rich guests and a roof that opens.", "price": 1.6, "months": 1.15, "earns": 1.7, "trouble": 1.2},
+            {"id": "quick", "name": "Work day and night", "about": "A third faster, a quarter dearer.", "price": 1.25, "months": 0.67, "trouble": 1.3}
+          ]}
+      ],
+      "troubles": [
+        {"id": "roof", "title": "The roof is too heavy", "text": "The engineers checked their numbers again. In a winter with much snow it might not hold.", "steps": ["stadium"],
+          "answers": [
+            {"name": "Put in more steel", "about": "Dear, and then it is safe.", "cost": 0.055},
+            {"name": "Trust the first numbers", "about": "They were probably right.", "risk": 0.35, "again": 0.12, "later_months": 8, "later": "the roof began to bend, and part of it has to come down.", "luck": "the roof stood through the first snow."},
+            {"name": "Draw it new", "about": "Costs nothing but time.", "months": 6}
+          ]},
+        {"id": "neighbors", "title": "The neighbors go to court", "text": "They fear noise and traffic on every game day, and a judge has stopped the work.", "steps": ["stadium"],
+          "answers": [
+            {"name": "Build them a new train stop", "about": "Everybody wins, and you pay.", "cost": 0.04},
+            {"name": "Wait for the judge", "about": "You will probably win.", "months": 6}
+          ]},
+        {"id": "strike", "title": "The workers are on strike", "text": "They want their part of it, and the cranes stand still.", "steps": ["stadium"],
+          "answers": [
+            {"name": "Pay them more", "about": "The work goes on tomorrow.", "cost": 0.04},
+            {"name": "Sit it out", "about": "They need money at some point, too.", "months": 5}
+          ]},
+        {"id": "raise", "title": "Your best player wants more money", "text": "Two other teams have called already. The fans carry the player's name on their backs.",
+          "answers": [
+            {"name": "Pay what it takes", "about": "The star stays, and so does everybody else's good mood.", "cost": 0.18, "strength": 3, "fans": 3},
+            {"name": "Trade for two young ones", "about": "The team gets a little weaker and the fans are sad.", "strength": -3, "fans": -5},
+            {"name": "Let the player go", "about": "It costs nothing, and it hurts.", "strength": -7, "fans": -6}
+          ]},
+        {"id": "injury", "title": "Your best player is hurt", "text": "The doctor says the season is over for the star of your team.",
+          "answers": [
+            {"name": "Buy a replacement now", "about": "Dear in the middle of a season.", "cost": 0.14, "strength": -1},
+            {"name": "Give a young one a chance", "about": "The fans love a new face.", "strength": -6, "fans": 2}
+          ]},
+        {"id": "sponsor", "title": "A company wants its name on your stadium", "text": "They offer good money for the sign over the gate. Many fans like the old name.",
+          "answers": [
+            {"name": "Take the money", "about": "It is only a sign.", "cost": -0.25, "fans": -7},
+            {"name": "Keep your name", "about": "The fans will not forget that.", "fans": 4}
+          ]},
+        {"id": "coach", "title": "The players do not like the coach", "text": "They say it in the newspapers, and it shows in the games.",
+          "answers": [
+            {"name": "Hire a famous coach", "about": "You pay two coaches for a while.", "cost": 0.1, "strength": 4, "fans": 1},
+            {"name": "Stand by the coach", "about": "Some of them will grumble on.", "strength": -3}
+          ]}
+      ]},
+    {"id": "district", "name": "A new part of a city", "noun": "a new part of a city", "first_name": "North Meadows", "selling_fee": 0.03,
+      "about": "Buy land at the edge of a city and build a whole district with your name for it: streets, a park, towers, a center and the tallest building in the country.",
+      "steps": [
+        {"id": "land", "name": "Land, streets and a park", "about": "Hundreds of owners sell to you, one after another. Then come streets, pipes, a train line and trees. What you plan here decides who moves in.", "done": "The streets of {name} are ready, and the first trees are planted.",
+          "price": 30000000000, "months": 24, "keep": 150000000, "worth": 1, "growth": 0.01, "trouble": 0.045, "fame": 4, "materials": {"concrete": 0.05, "pipes": 0.05, "crushed_stone": 0.03, "copper_wire": 0.02},
+          "plans": [
+            {"id": "mix", "name": "Homes and offices", "about": "A bit of everything. Someone is on the street at every hour."},
+            {"id": "homes", "name": "Mostly homes", "about": "A quieter district, a little smaller, where less goes wrong.", "price": 0.9, "size": 0.9, "trouble": 0.8},
+            {"id": "offices", "name": "Mostly offices", "about": "Taller and dearer. More rent, and more to build.", "price": 1.1, "size": 1.2}
+          ]},
+        {"id": "towers", "name": "The first towers", "about": "Twenty towers around the park. The first rent comes in.", "done": "The first people moved into the towers of {name}.",
+          "price": 60000000000, "months": 36, "earns": 7800000000, "keep": 2400000000, "worth": 1.06, "growth": 0.01, "trouble": 0.035, "swing": 2, "fame": 7, "comfort": 3, "materials": {"structural_steel": 0.08, "concrete": 0.1, "window_glass": 0.05, "copper_wire": 0.02},
+          "plans": [
+            {"id": "usual", "name": "As planned", "about": "The usual time and price."},
+            {"id": "fine", "name": "Fine materials", "about": "Stone, wood and large windows. Dearer, and the rent is higher still.", "price": 1.25, "earns": 1.32, "trouble": 1.1},
+            {"id": "quick", "name": "Work day and night", "about": "A third faster, a quarter dearer.", "price": 1.25, "months": 0.67, "trouble": 1.3}
+          ]},
+        {"id": "center", "name": "The center", "about": "Shops, a concert hall, a museum, hotels and more towers. In a recession some of it will stand empty.", "done": "The center of {name} opened with a concert, and half the city came.",
+          "price": 110000000000, "months": 48, "earns": 16000000000, "keep": 5000000000, "worth": 1.08, "growth": 0.01, "trouble": 0.035, "swing": 4, "fame": 11, "comfort": 5, "party": 25000000, "party_fame": 12, "materials": {"structural_steel": 0.08, "concrete": 0.08, "window_glass": 0.04, "fittings": 0.03},
+          "plans": [
+            {"id": "usual", "name": "As planned", "about": "The usual time and price."},
+            {"id": "careful", "name": "Slow and careful", "about": "Longer and a little dearer, but half as much goes wrong.", "price": 1.08, "months": 1.25, "trouble": 0.5},
+            {"id": "quick", "name": "Work day and night", "about": "A third faster, a quarter dearer.", "price": 1.25, "months": 0.67, "trouble": 1.3}
+          ]},
+        {"id": "landmark", "name": "The landmark", "about": "The tallest tower in the country, with a deck on top from which you see three states.", "done": "The landmark of {name} is finished. Nothing in the country is taller.",
+          "price": 50000000000, "months": 36, "earns": 4200000000, "keep": 1500000000, "worth": 0.95, "growth": 0.01, "trouble": 0.045, "swing": 3, "fame": 18, "comfort": 7, "rest": 20, "party": 40000000, "party_fame": 18, "materials": {"structural_steel": 0.14, "concrete": 0.08, "window_glass": 0.06},
+          "plans": [
+            {"id": "usual", "name": "As planned", "about": "The usual time and price."},
+            {"id": "careful", "name": "Slow and careful", "about": "Longer and a little dearer, but half as much goes wrong.", "price": 1.08, "months": 1.25, "trouble": 0.5},
+            {"id": "quick", "name": "Work day and night", "about": "A third faster, a quarter dearer.", "price": 1.25, "months": 0.67, "trouble": 1.4}
+          ]}
+      ],
+      "troubles": [
+        {"id": "holdout", "title": "One owner will not sell", "text": "An old house stands in the middle of your main street, and its owner only laughs at your offers.", "steps": ["land"],
+          "answers": [
+            {"name": "Offer a silly amount", "about": "Everybody has a price.", "cost": 0.03},
+            {"name": "Build around the house", "about": "The street gets a bend that people will love.", "months": 3},
+            {"name": "Wait", "about": "Costs nothing but time.", "months": 6}
+          ]},
+        {"id": "ruins", "title": "Old walls in the ground", "text": "A digger hit walls that are three hundred years old, and now people with brushes sit in your pit.", "steps": ["land", "towers", "center"],
+          "answers": [
+            {"name": "Build them a museum", "about": "They dig faster when you pay, and the city thanks you.", "cost": 0.03},
+            {"name": "Let them dig", "about": "Costs nothing but time.", "months": 6}
+          ]},
+        {"id": "strike", "title": "The workers are on strike", "text": "They want more pay, and forty cranes stand still.", "steps": ["towers", "center", "landmark"],
+          "answers": [
+            {"name": "Pay them more", "about": "The work goes on tomorrow.", "cost": 0.04},
+            {"name": "Bring in new crews", "about": "Cheap and quick, but nobody here knows their work.", "risk": 0.35, "again": 0.11, "later_months": 9, "later": "what the new crews built is not safe, and part of it has to come down.", "luck": "the new crews did good work after all."},
+            {"name": "Sit it out", "about": "They need money at some point, too.", "months": 5}
+          ]},
+        {"id": "wind", "title": "The tower sways too much", "text": "On windy days people on the upper floors feel sick. The engineers have an idea.", "steps": ["landmark"],
+          "answers": [
+            {"name": "Hang a giant weight in the top", "about": "It swings against the wind. Dear, and it works.", "cost": 0.055},
+            {"name": "Say that it is normal", "about": "It may be. Or the wind may loosen the windows.", "risk": 0.4, "again": 0.12, "later_months": 7, "later": "windows fell from the tower, and the upper part has to be built again.", "luck": "people got used to it. The tower is safe."},
+            {"name": "Draw the top new", "about": "Costs nothing but time.", "months": 7}
+          ]},
+        {"id": "crane", "title": "A crane fell over", "text": "Nobody was hurt, but it lies across two half-finished buildings.", "steps": ["towers", "center", "landmark"],
+          "answers": [
+            {"name": "Clear it and fix everything", "about": "Paid now, and the work goes on.", "cost": 0.04},
+            {"name": "Check only what you can see", "about": "There may be cracks that nobody saw.", "risk": 0.35, "again": 0.11, "later_months": 8, "later": "there were cracks after all, and two buildings have to be built again.", "luck": "the buildings are fine."},
+            {"name": "Check every beam", "about": "Costs nothing but time.", "months": 5}
+          ]}
+      ]}
+  ],
+  "league": {"teams": 30, "last": 16, "television": 210000000, "gate": 140000000, "fans": 90000000, "payroll": 190000000, "staff": 80000000, "title": 60000000,
+    "pay_levels": [0.7, 1, 1.6, 3], "strengths": [40, 50, 62, 74], "ticket_levels": [0.7, 1, 1.4, 1.9], "trouble": 0.14,
+    "sports": [
+      {"id": "football", "name": "Football", "ground": "a stadium", "size": 1.6, "start_month": 9, "weeks": 18, "games": 17, "names": ["Ironclads", "Night Owls", "Longhaulers"]},
+      {"id": "basketball", "name": "Basketball", "ground": "an arena", "size": 1.4, "start_month": 10, "weeks": 24, "games": 82, "names": ["Skyhooks", "Comets", "Fastbreakers"]},
+      {"id": "baseball", "name": "Baseball", "ground": "a ballpark", "size": 1.1, "start_month": 4, "weeks": 25, "games": 162, "names": ["Sluggers", "River Cats", "Lamplighters"]},
+      {"id": "hockey", "name": "Ice hockey", "ground": "an arena", "size": 1, "start_month": 10, "weeks": 25, "games": 82, "names": ["Icebreakers", "North Stars", "Snow Hawks"]},
+      {"id": "soccer", "name": "Soccer", "ground": "a stadium", "size": 1, "start_month": 3, "weeks": 32, "games": 34, "ties": true, "names": ["United", "Rovers", "Athletic"]}
+    ]}
+}
