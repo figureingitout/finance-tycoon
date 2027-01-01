@@ -202,7 +202,7 @@ namespace Tycoon.App
                 Set(Get(_screens, "_estate")!, "_inside", lot.Number);
                 Set(_app, "_stale", true);
                 float from = Time.realtimeSinceStartup;
-                while (Now.Inside == null && Time.realtimeSinceStartup - from < 60) yield return null;
+                while (Now.Inside == null && Time.realtimeSinceStartup - from < 30) yield return null;
                 Log("inside " + WalkHomePlan.Of(lot).Trade + " " + lot.Address + " after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + (Now.Inside == null ? "nothing" : Now.Inside.Home.Wide + "x" + Now.Inside.Home.Deep));
                 yield return new WaitForSecondsRealtime(1);
                 foreach (string sight in new[] { "Behind", "Eyes", "Above" })
@@ -279,7 +279,7 @@ namespace Tycoon.App
                 yield return Frames(4);
                 Set(Get(_screens, "_estate")!, "_inside", lot.Number);
                 Set(_app, "_stale", true);
-                while (Now.Inside == null && Time.realtimeSinceStartup - from < 60) yield return null;
+                while (Now.Inside == null && Time.realtimeSinceStartup - from < 30) yield return null;
                 Log("inside " + dealer.Trade + " after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s, " + (Now.Inside == null ? "nothing" : Now.Inside.Home.Plan.Trade + " with " + Now.Inside.Rides.Count + " rides") + ", the light took " + light.ToString("0.00") + " s");
                 yield return new WaitForSecondsRealtime(1);
                 foreach (string sight in new[] { "Behind", "Eyes" })

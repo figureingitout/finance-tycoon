@@ -45,7 +45,8 @@ namespace Tycoon.Screens
             if (_order.Length > 0) Sort(0, 0, _order.Length);
             _all = _order.Length > 0 ? _boxes.ToArray() : Array.Empty<Box>();
             // A large hall is open, and its light changes slowly from place to place. A home has walls that are close together.
-            _cell = home.Plan.Trade == WalkTrade.Home ? Finest : Finest * MathF.Max(1, MathF.Cbrt(home.Wide * home.Deep * home.High / (Finest * Finest * Finest) / Many));
+            // Not MathF.Cbrt: a phone does not seem to have it, and doors stayed shut.
+            _cell = home.Plan.Trade == WalkTrade.Home ? Finest : Finest * MathF.Max(1, MathF.Pow(home.Wide * home.Deep * home.High / (Finest * Finest * Finest) / Many, 1 / 3f));
             (Wide, Deep, Layers) = ((int)MathF.Ceiling(home.Wide / _cell) + 1, (int)MathF.Ceiling(home.Deep / _cell) + 1, (int)MathF.Ceiling(home.High / _cell) + 1);
             int count = Wide * Deep * Layers;
             (_light, _solid) = (new Vector3[count], new bool[count]);

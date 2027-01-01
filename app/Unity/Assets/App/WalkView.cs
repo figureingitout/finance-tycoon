@@ -71,6 +71,9 @@ namespace Tycoon.App
         private WalkScene? _scene;
         private Walk? _walk;
         private bool _isReady;
+
+        /// <summary>A room could not be made. Trying again would end the same way.</summary>
+        private static bool _isStuck;
         private int _late, _frames;
         private float _platesIn;
 
@@ -228,13 +231,14 @@ namespace Tycoon.App
         {
             WalkHomePlan plan = WalkHomePlan.Of(lot);
             string key = plan.Class + "," + plan.Bedrooms + "," + plan.Seed + "," + plan.IsHouse + "," + plan.Trade;
-            if (_furnished is { } last && last.Key == key && !last.Work.IsFaulted) return last.Work;
+            if (_furnished is { } last && last.Key == key) return last.Work;
             Task<(WalkHome, WalkGlow)> work = Task.Run(() =>
             {
                 var home = new WalkHome(plan);
                 return (home, new WalkGlow(home));
             });
             _furnished = (key, work);
+            _isStuck = false;
             return work;
         }
 
@@ -252,13 +256,18 @@ namespace Tycoon.App
                 else
                 {
                     Task<(WalkHome Home, WalkGlow Glow)> work = Furnish(to);
-                    waits = !work.IsCompleted;
+                    waits = work.Status != TaskStatus.RanToCompletion;
+                    if (work.IsFaulted && !_isStuck)
+                    {
+                        _isStuck = true;
+                        Debug.LogException(work.Exception!.InnerException ?? work.Exception); // Once, and not in every frame.
+                    }
                     if (!waits) _walk.GoIn(new WalkInside(work.Result.Home, work.Result.Glow, to, _walk));
                 }
             }
             _dark.style.display = _darkness > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _dark.style.opacity = _darkness;
-            _waits.text = "Opening the door";
+            _waits.text = _isStuck ? "This door is stuck. Tap Go out." : "Opening the door";
             _waits.style.color = Color.white;
             _waits.style.display = waits ? DisplayStyle.Flex : DisplayStyle.None;
         }
