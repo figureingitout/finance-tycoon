@@ -4,7 +4,9 @@ set -eo pipefail
 out=$1; what=$2; export TURNS=$3; part=$4; parts=$5; P=${PYTHON:-python}
 [ "$what" = city ] || [ "$what" = lights ] || [ "$what" = snow ] || [ "$what" = leaves ] || [ "$what" = mark ] && folder=$out/$what$TURNS || folder=$out/$what
 mkdir -p "$folder"; cd "$(dirname "$0")/.."
-run() { env "$@" "$part" "$parts" $FEW 2>"$folder/log" | { grep DONE || true; } || { tail -20 "$folder/log"; exit 1; }; }
+# Blender sometimes crashes for no reason. Every script skips what is there already, so it goes on from there.
+try() { for again in 1 2 3 4 5 6; do if env "$@" 2>"$folder/log" | { grep DONE || true; }; then return 0; fi; tail -5 "$folder/log"; echo "once more after $again"; done; return 1; }
+run() { try "$@" "$part" "$parts" $FEW; }
 quality=85-98
 case $what in
   city)
@@ -18,7 +20,7 @@ case $what in
     quality=60-92; export SMALL=0.5; run $P real.py marks "$folder"; run MARK=1 $P real.py homes "$folder";;
   photo)
     run $P real.py photos "$folder"; run STYLES=1 $P real.py photos "$folder"
-    old() { env "$@" $P real.py photos "$folder" "$part" "$parts" worn $FEW 2>"$folder/log" | { grep DONE || true; }; }; old A=1; old STYLES=1
+    for styles in A=1 STYLES=1; do try $styles $P real.py photos "$folder" "$part" "$parts" worn $FEW; done
     $P photos_to_jpg.py "$folder" "$folder"; rm "$folder"/*.png;;
   markphoto)
     quality=60-92; export MARK=1 WIDE=560 HIGH=390; run $P real.py photos "$folder"; run STYLES=1 $P real.py photos "$folder"

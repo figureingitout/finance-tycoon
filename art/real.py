@@ -6,7 +6,7 @@ import math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
-from mathutils import Vector as V
+from mathutils import Vector as V, Matrix
 import kit
 from kit import hexc
 
@@ -235,7 +235,7 @@ def dress(m):
     elif name[:2] == 'bk' and name[2:].isdigit():
         n = osl(nt, 'far', FAR, Base=base[:3] + (1,)); L(co(), n.inputs['Pos']); e = add('ShaderNodeEmission'); L(n.outputs['Col'], e.inputs[0]); L(e.outputs[0], out.inputs[0])
     if STREET[0]: # air: what is far away is paler
-        old = out.inputs[0].links[0].from_socket; air = add('ShaderNodeEmission'); air.inputs[0].default_value = (1.0, .66, .42, 1) if GOLD else (.60, .71, .82, 1); p = add('ShaderNodeLightPath'); e = add('ShaderNodeMath'); e.operation = 'MULTIPLY'; e.inputs[1].default_value = -1 / 3200
+        old = out.inputs[0].links[0].from_socket; air = add('ShaderNodeEmission'); air.inputs[0].default_value = (1.0, .66, .42, 1) if GOLD else (.60, .71, .82, 1); p = add('ShaderNodeLightPath'); e = add('ShaderNodeMath'); e.operation = 'MULTIPLY'; e.inputs[1].default_value = -1 / 3200 / max(1, bpy.context.scene.camera.location.length / 30) ** .75  # a tower is seen from far away, but on just as clear a day
         L(p.outputs['Ray Length'], e.inputs[0]); x = add('ShaderNodeMath'); x.operation = 'EXPONENT'; L(e.outputs[0], x.inputs[0]); v = add('ShaderNodeMath'); v.operation = 'SUBTRACT'; v.inputs[0].default_value = 1; L(x.outputs[0], v.inputs[1]); c = add('ShaderNodeMath'); c.operation = 'MULTIPLY'; L(v.outputs[0], c.inputs[0]); L(p.outputs['Is Camera Ray'], c.inputs[1])
         s = add('ShaderNodeMixShader'); L(c.outputs[0], s.inputs[0]); L(old, s.inputs[1]); L(air.outputs[0], s.inputs[2]); L(s.outputs[0], out.inputs[0])
 
@@ -361,6 +361,11 @@ def car(G, m, x, y, ax, ci):
             if o.hide_render: continue
             e = bpy.data.meshes.new_from_object(o.evaluated_get(deps)); e.transform(o.matrix_world); e.validate(); idx = [mats.index(q) if q in mats else (mats.append(q) or len(mats) - 1) for q in e.materials]; at = len(whole.faces); whole.from_mesh(e); whole.faces.ensure_lookup_table()
             for f in whole.faces[at:]: f.material_index = idx[f.material_index] if idx else 0
+        if os.environ.get('LAYER') == 'lights': # the lamps are thin lines, too thin to see them shine from so far up
+            for n, px, h in (('headlight', 2.52, .17), ('taillight', -2.56, .10)):
+                for u in (-1, 1):
+                    at = len(whole.faces); bmesh.ops.create_cube(whole, size=1, matrix=Matrix.Translation((px, u * .58, .74)) @ Matrix.Diagonal((.2, .34, h, 1))); whole.faces.ensure_lookup_table()
+                    for f in whole.faces[at:]: f.material_index = next(i for i, q in enumerate(mats) if q.name.startswith(n))
         me = bpy.data.meshes.new('car'); whole.to_mesh(me); whole.free()
         for q in mats: me.materials.append(q)
         for o in new: bpy.data.objects.remove(o)
@@ -368,6 +373,7 @@ def car(G, m, x, y, ax, ci):
     else: first = bpy.data.objects.new('car', made[0].data)
     first.location = (x, y, .02 if G is not None and not STREET[0] else .02); first.scale = (.88, .94, .97); first.rotation_euler = (0, 0, 0 if ax == 'x' else math.pi / 2); bpy.context.scene.collection.objects.link(first)
 kit.car = car
+kit.LIGHTS.update(headlight=4.0, taillight=1.6); kit.BARE += ('glass', 'trimblack', 'headlight', 'taillight')  # the cars at night, and no snow on their windows
 
 # ---- Grass, light and drawing -------------------------------------------------------------------------------------------
 def slopes():
