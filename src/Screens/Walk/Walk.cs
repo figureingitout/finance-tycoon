@@ -82,7 +82,7 @@ namespace Tycoon.Screens
         private readonly WalkPaths _paths;
         private List<(float X, float Y)> _way = new List<(float X, float Y)>();
         private (float X, float Y) _goal;
-        private float _stuck, _far = Back, _lookGoal, _tiltGoal, _look, _tilt, _faces = float.NaN;
+        private float _stuck, _far = Back, _lookGoal, _tiltGoal, _look, _tilt, _faces = float.NaN, _facesUp = 0.22f;
         private int _tries;
 
         /// <summary>After getting in or out the view glides over from where it was. In meters.</summary>
@@ -344,7 +344,7 @@ namespace Tycoon.Screens
             if (Riding != null) return;
             _goal = (x, y);
             GoingTo = null;
-            (_stuck, _tries, _faces) = (0, 0, float.NaN);
+            (_stuck, _tries, _faces, _facesUp) = (0, 0, float.NaN, 0.22f);
             _way = WayTo(x, y, false);
         }
 
@@ -356,6 +356,72 @@ namespace Tycoon.Screens
             (float nearX, float nearY) = PlaceOf(lot);
             GoTo(nearX + x - startX, nearY + y - startY);
             _faces = angle;
+            if (_way.Count == 0) Face();
+        }
+
+        // ---- In a casino ------------------------------------------------------------------------------------
+
+        /// <summary>How far away from a table one may stand and still play there.</summary>
+        private const float Reaches = 1.2f;
+
+        /// <summary>The table or the row of machines the player stands at, or null.</summary>
+        public WalkTable? Table { get; private set; }
+
+        private void FindTable()
+        {
+            (WalkTable? best, float nearest) = (null, Reaches * Reaches);
+            if (Inside != null)
+            {
+                (float x, float z) = Inside.Into(Player.X, Player.Y);
+                foreach (WalkTable one in Inside.Home.Tables)
+                {
+                    (float atX, float atZ) = one.Nearest(x, z);
+                    float far = (atX - x) * (atX - x) + (atZ - z) * (atZ - z);
+                    if (far < nearest) (best, nearest) = (one, far);
+                }
+            }
+            Table = best;
+        }
+
+        /// <summary>The table or the machines at a point of the screen, or null.</summary>
+        public WalkTable? TableAt(float across, float down, float aspect)
+        {
+            if (Inside == null) return null;
+            WalkCamera camera = Camera(aspect);
+            (float x, float y, float up) = camera.Way(across, down, aspect);
+            (float fromX, float fromZ) = Inside.Into(camera.X, camera.Y);
+            (float toX, float toZ) = Inside.Into(camera.X + x, camera.Y + y);
+            float[] from = { fromX, camera.Z - Inside.Z, fromZ }, way = { toX - fromX, up, toZ - fromZ };
+            (WalkTable? best, float nearest) = (null, float.MaxValue);
+            foreach (WalkTable one in Inside.Home.Tables)
+            {
+                float[] low = { one.Low.X, one.Low.Y, one.Low.Z }, high = { one.High.X, one.High.Y, one.High.Z };
+                (float into, float leaves) = (0, nearest);
+                for (int i = 0; i < 3; i++)
+                {
+                    float per = 1 / (MathF.Abs(way[i]) < 1e-6f ? 1e-6f : way[i]), a = (low[i] - from[i]) * per, b = (high[i] - from[i]) * per;
+                    (into, leaves) = (MathF.Max(into, MathF.Min(a, b)), MathF.Min(leaves, MathF.Max(a, b)));
+                }
+                if (into < leaves) (best, nearest) = (one, into);
+            }
+            return best;
+        }
+
+        /// <summary>Walks up to a table on the side where the player is, and looks at it.</summary>
+        public void GoTo(WalkTable table)
+        {
+            if (Inside == null) return;
+            (float x, float z) = Inside.Into(Player.X, Player.Y);
+            (float atX, float atZ) = table.Nearest(x, z);
+            float offX = x - atX, offZ = z - atZ, far = MathF.Max(.001f, MathF.Sqrt(offX * offX + offZ * offZ));
+            if (far < .45f) (offX, offZ, far) = (0, 0, 1); // Right at it already.
+            (float goalX, float goalZ) = (atX + offX / far * .5f, atZ + offZ / far * .5f);
+            (float goX, float goY) = Inside.Out(goalX, goalZ);
+            GoTo(goX, goY);
+            (float endX, float endZ) = Inside.Into(_way.Count > 0 ? _way[^1].X : Player.X, _way.Count > 0 ? _way[^1].Y : Player.Y);
+            (atX, atZ) = table.Inner(endX, endZ);
+            _faces = MathF.Atan2(atZ - endZ, atX - endX) + (Inside.Back ? MathF.PI : 0);
+            _facesUp = table.High.Y > 1.3f ? -0.08f : -0.42f; // Down at the cards, straight at a machine.
             if (_way.Count == 0) Face();
         }
 
@@ -414,9 +480,11 @@ namespace Tycoon.Screens
             else StepOn(seconds);
             _look += (_lookGoal - _look) * soft;
             _tilt += (_tiltGoal - _tilt) * soft;
+            if (Inside != null) foreach (WalkCrowd.Person one in Inside.People) one.Waits += seconds;
             Crowd.Walk(seconds, Player.X, Player.Y, Town.Rows);
             Traffic.Drive(seconds, Player.X, Player.Y);
             KeepBack(seconds);
+            FindTable();
         }
 
         private void StepOn(float seconds)
@@ -506,7 +574,7 @@ namespace Tycoon.Screens
         /// <summary>At the end of the way to a lot: look at it.</summary>
         private void Face()
         {
-            if (!float.IsNaN(_faces)) _tiltGoal = 0.22f;
+            if (!float.IsNaN(_faces)) _tiltGoal = _facesUp;
         }
 
         // ---- The view --------------------------------------------------------------------------------------

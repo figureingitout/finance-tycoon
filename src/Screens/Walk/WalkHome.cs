@@ -9,7 +9,7 @@ namespace Tycoon.Screens
     /// <summary>What a place is for. The rooms of a home are in WalkHome.cs, those of the dealers in WalkDealer.cs, all others in WalkWork.cs.</summary>
     public enum WalkTrade
     {
-        Home = 0, Cafe = 1, Grocer = 2, Clothes = 3, Books = 4, Jeweler = 5, Office = 6, Cars = 7, Bikes = 8,
+        Home = 0, Cafe = 1, Grocer = 2, Clothes = 3, Books = 4, Jeweler = 5, Office = 6, Cars = 7, Bikes = 8, Casino = 9,
     }
 
     /// <summary>What a home, a shop or an office is like, before anybody has built it.</summary>
@@ -26,10 +26,23 @@ namespace Tycoon.Screens
         public readonly bool IsHouse;
         public readonly WalkTrade Trade;
 
+        /// <summary>Which casino it is, and the name on its wall.</summary>
+        public readonly WalkHouse House;
+        public readonly string Name;
+
         public WalkHomePlan(int class_, int bedrooms, int seed, bool isHouse, WalkTrade trade = WalkTrade.Home)
         {
-            (Class, Bedrooms, Seed, IsHouse, Trade) = (class_, bedrooms, seed, isHouse, trade);
+            (Class, Bedrooms, Seed, IsHouse, Trade, House, Name) = (class_, bedrooms, seed, isHouse, trade, WalkHouse.None, "");
         }
+
+        /// <summary>The inside of a casino.</summary>
+        public WalkHomePlan(WalkHouse house, string name, int seed)
+        {
+            (Class, Bedrooms, Seed, IsHouse, Trade, House, Name) = (1, 0, seed, house != WalkHouse.MidnightOrchard, WalkTrade.Casino, house, name);
+        }
+
+        /// <summary>The same words for the same rooms.</summary>
+        public string Key => Class + "," + Bedrooms + "," + Seed + "," + IsHouse + "," + Trade + "," + House + "," + Name;
 
         /// <summary>True if there are rooms to look at behind the door.</summary>
         public static bool Has(LotQuote lot) => lot.Building.Length > 0 && (lot.Space == "homes" || lot.Space == "shops" || lot.Space == "offices") && lot.Units > 0 && lot.Works < Fix.Zero;
@@ -61,7 +74,7 @@ namespace Tycoon.Screens
         /// <summary>What a surface is, for WalkRoom.shader.</summary>
         internal enum Stuff
         {
-            Plain = 0, Planks = 1, Tiles = 2, Marble = 3, Cloth = 4, Wood = 5, Rug = 6, Painting = 7, Screen = 8, Lamp = 9, Metal = 10, Books = 11, Brick = 12, Drape = 13, Leaf = 14, Mirror = 15, Fire = 16,
+            Plain = 0, Planks = 1, Tiles = 2, Marble = 3, Cloth = 4, Wood = 5, Rug = 6, Painting = 7, Screen = 8, Lamp = 9, Metal = 10, Books = 11, Brick = 12, Drape = 13, Leaf = 14, Mirror = 15, Fire = 16, Print = 17, Bright = 18, Wheel = 19, Carpet = 20,
         }
 
         /// <summary>A paint: its color as it looks on a page, how rough it is (or how much a lamp shines), and what it is.</summary>
@@ -160,6 +173,20 @@ namespace Tycoon.Screens
             _tileFloor = new Look(rich == 0 ? 0x8f9290u : rich == 1 ? 0x6f767cu : 0xcfcac1u, .2f, rich == 2 ? Stuff.Marble : Stuff.Tiles);
             _ceilingLook = new Look(0xe9e6df, .95f);
 
+            if (plan.Trade == WalkTrade.Casino)
+            {
+                (Wide, Deep, High) = HallOf(plan.House);
+                uint[] paints = PaintsOf(plan.House);
+                bool isLight = plan.House == WalkHouse.MarigoldCourt, isHigh = plan.House == WalkHouse.MidnightOrchard, isSmall = plan.House == WalkHouse.CardRoom;
+                (_wall, _accent, _ceilingLook) = (new Look(paints[0], .9f, isSmall ? Stuff.Brick : Stuff.Plain), new Look(paints[1], .8f), new Look(paints[4], .9f));
+                _floor = isLight || isHigh ? new Look(paints[2], isHigh ? .1f : .2f, Stuff.Marble) : isSmall ? new Look(paints[2], .45f, Stuff.Planks) : new Look(paints[2], ((int)plan.House - (int)WalkHouse.Casino + 1) * .25f * (plan.House == WalkHouse.BrassMagpie ? 0 : 1), Stuff.Carpet);
+                (_wood, _dark, _trim) = (new Look(paints[3], .35f, Stuff.Wood), new Look(0x2a1b13, .35f, Stuff.Wood), new Look(isLight || plan.House == WalkHouse.Resort ? 0xe6d9bdu : paints[1], .5f));
+                (_felt, _seat, _neon) = (new Look(paints[5], .95f, Stuff.Print), new Look(paints[6], .45f), new Look(paints[7], 1.7f, Stuff.Bright));
+                (_counter, _drape, _rug) = (new Look(0x2a2422, .12f, Stuff.Marble), new Look(0xe09a36, .95f, Stuff.Drape), new Look(isHigh ? 0x27407cu : 0x7a1712u, .98f, Stuff.Cloth));
+                Casino();
+                (StartX, StartZ, StartAngle) = (Wide / 2, .9f, MathF.PI / 2);
+                return;
+            }
             if (plan.Trade != WalkTrade.Home)
             {
                 (Wide, Deep, High) = SizeOf(plan);

@@ -7,8 +7,9 @@ Shader "Tycoon/WalkRoom"
         #pragma target 3.5
         #include "Assets/App/WalkLight.cginc"
 
-        sampler2D _Glow, _GlowWay;
+        sampler2D _Glow, _GlowWay, _Prints;
         float4 _MirrorLow[24], _MirrorHigh[24], _MirrorColor[24]; // The boxes around the mirror of the bathroom: corners, color, tiles.
+        float _Sunny; // 0 in a casino, where no sun comes in.
         float4 _GlowSize; // Cells across, away and up, and how many there are in a meter.
 
         struct Corner
@@ -123,6 +124,27 @@ Shader "Tycoon/WalkRoom"
             return color;
         }
 
+        // A loud carpet: suns with petals and diamonds between them, in the three colors of the house. One sun every two meters, and one between each four.
+        float3 Carpet(float2 at, float which, float3 under)
+        {
+            int house = (int)(which * 4 + 0.5);
+            float3 petal = house == 0 ? float3(0.69, 0.28, 0.03) : house == 1 ? float3(0.50, 0.34, 0.10) : house == 2 ? float3(0.55, 0.45, 0.28) : float3(0.62, 0.09, 0.36);
+            float3 ring = house == 0 ? float3(0.012, 0.050, 0.125) : house == 1 ? float3(0.10, 0.015, 0.02) : house == 2 ? float3(0.50, 0.12, 0.04) : float3(0.03, 0.16, 0.42);
+            float2 one = at / 2, cell = frac(one) - 0.5, other = frac(one + 0.5) - 0.5;
+            float soft = max(fwidth(one.x) + fwidth(one.y), 0.0005) * 0.7;
+            float2 sun = dot(cell, cell) < dot(other, other) ? cell : other;
+            float far = length(sun), turn = (frac(atan2(sun.y, sun.x) / (2 * UNITY_PI) * 12 + 0.5) - 0.5) / 12 * 2 * UNITY_PI;
+            float leaf = length(far * float2(cos(turn), sin(turn)) - float2(0.236, 0));
+            float3 color = lerp(petal, under, smoothstep(0.058 - soft, 0.058 + soft, leaf));
+            color = lerp(ring, color, smoothstep(0.208 - soft, 0.208 + soft, far));
+            color = lerp(under, color, smoothstep(0.150 - soft, 0.150 + soft, far));
+            color = lerp(petal, color, smoothstep(0.086 - soft, 0.086 + soft, far));
+            float2 gap = abs(float2(frac(one.x) - 0.5, frac(one.y + 0.5) - 0.5)), gap2 = abs(float2(frac(one.x + 0.5) - 0.5, frac(one.y) - 0.5));
+            float diamond = min(gap.x + gap.y, gap2.x + gap2.y);
+            color = lerp(ring, color, smoothstep(0.110 - soft, 0.110 + soft, diamond));
+            return lerp(under, color, smoothstep(0.042 - soft, 0.042 + soft, diamond));
+        }
+
         float4 ColorRoom(Pixel pixel) : SV_Target
         {
             int stuff = (int)(pixel.paint.a * 0.5);
@@ -142,6 +164,12 @@ Shader "Tycoon/WalkRoom"
                 float side = (at.x - 0.5) * 2, tall = 0.48 * saturate(0.1 + (tongue - 0.3) * 2.2) * (1 - side * side), hot = saturate(1 - fire.y / max(tall, 0.01));
                 if (hot < 0.08) discard;
                 return Seen(lerp(float3(1.6, 0.24, 0.02), lerp(float3(3.4, 1.0, 0.13), float3(4.6, 2.7, 1.0), smoothstep(0.45, 0.95, hot)), smoothstep(0.08, 0.5, hot)), pixel.world);
+            }
+            if (stuff == 18)
+            {
+                float4 lit = tex2D(_Prints, at);
+                clip(lit.a - 0.4);
+                return Seen(pow(lit.rgb, 2.2) * paint * rough * 2.6, pixel.world);
             }
             if (stuff == 8) return Seen(Chart(at) * rough * 1.4, pixel.world);
             if (stuff == 1)
@@ -195,6 +223,26 @@ Shader "Tycoon/WalkRoom"
                 paint *= (0.62 + 0.7 * Hash(floor(brick))) * lerp(0.85, 1.15, tex2D(_Spots, at * 1.7).r);
                 paint = lerp(paint, float3(0.33, 0.30, 0.26), joint * lerp(0.5, 0.9, close));
             }
+            else if (stuff == 17 || stuff == 19)
+            {
+                if (stuff == 19)
+                {
+                    // The wheel turns slowly. Its print is round, so it can be turned in the picture.
+                    float2 middle = float2(1256.0, 2048.0 - 216.0) / 2048.0, off = at - middle;
+                    float s_, c_;
+                    sincos(_Time.y * 0.5, s_, c_);
+                    at = middle + float2(off.x * c_ - off.y * s_, off.x * s_ + off.y * c_);
+                }
+                else if (rough > 0.9) paint *= lerp(0.86, 1.14, tex2D(_Spots, pixel.inside.xz * 9).g); // Felt.
+                float4 print_ = tex2D(_Prints, at);
+                paint = lerp(paint, pow(print_.rgb, 2.2), print_.a);
+            }
+            else if (stuff == 20)
+            {
+                float thread = tex2D(_Spots, at * 6).g, wide = tex2D(_Spots, at * 0.5).r;
+                paint = Carpet(at, rough, paint) * lerp(0.9, 1.1, wide) * lerp(1, 0.78 + 0.44 * thread, close);
+                rough = 0.97;
+            }
             else if (stuff == 7) { paint = Art(at, rough, paint); rough = 0.5; }
             else if (stuff == 10) metal = 1;
             else if (stuff == 14)
@@ -215,7 +263,7 @@ Shader "Tycoon/WalkRoom"
             float3 light = Glow(pixel.inside + normal * 0.17, way);
             float toward = dot(normal, way);
             float3 color = paint * (1 - metal) * light * max(0.25, 0.62 + 0.75 * toward) * (stuff == 14 ? 1.2 : 1);
-            float sun = saturate(dot(facing, Sun));
+            float sun = saturate(dot(facing, Sun)) * _Sunny;
             if (sun > 0) color += paint * (1 - metal) * SunLight / UNITY_PI * sun * SunShare(pixel.world, facing * 0.35);
 
             // What shines shows the light a little further along.

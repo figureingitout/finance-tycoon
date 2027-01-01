@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tycoon.Service;
+using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
 {
@@ -68,6 +69,20 @@ namespace Tycoon.Screens
 
         /// <summary>The home the player looks at from inside, or null in the street.</summary>
         public LotQuote? Inside;
+
+        /// <summary>The rooms of the casinos here, by the number of the lot. All others follow from the lot, see <see cref="WalkHomePlan.Of"/>.</summary>
+        public readonly Dictionary<int, WalkHomePlan> Casinos = new Dictionary<int, WalkHomePlan>();
+
+        /// <summary>Tells the page which game the player stands at now, or none.</summary>
+        public Func<CasinoGame, PageButton>? At;
+
+        /// <summary>Where the page thinks the player stands.</summary>
+        public CasinoGame Stands;
+
+        public WalkHomePlan PlanOf(LotQuote lot) => Casinos.TryGetValue(lot.Number, out WalkHomePlan plan) ? plan : WalkHomePlan.Of(lot);
+
+        /// <summary>True if one can see what is behind the door.</summary>
+        public bool HasRooms(LotQuote lot) => Casinos.ContainsKey(lot.Number) || WalkHomePlan.Has(lot);
 
         /// <summary>What a tap on the ground does, if a building was picked before.</summary>
         public PageButton? Leave;

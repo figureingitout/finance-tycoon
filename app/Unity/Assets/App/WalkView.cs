@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Screens;
 using Tycoon.Service;
+using Tycoon.Sim.World;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -66,7 +67,7 @@ namespace Tycoon.App
         /// <summary>The home that was furnished last, and the dark between the street and the rooms: how dark it is from 0 to 1.</summary>
         private static (string Key, Task<(WalkHome Home, WalkGlow Glow)> Work)? _furnished;
         private readonly VisualElement _dark = new VisualElement { pickingMode = PickingMode.Ignore };
-        private float _darkness;
+        private float _darkness, _told;
         private WalkPainter? _painter;
         private WalkScene? _scene;
         private Walk? _walk;
@@ -191,8 +192,8 @@ namespace Tycoon.App
         {
             _walk!.See(scene.Sight);
             _walk.Bring(scene.Owned.ConvertAll(one => new WalkRide(one.Id, one.Kind, one.Paint)));
-            if (scene.Inside != null) Furnish(scene.Inside);
-            else if (scene.Picked != null && WalkHomePlan.Has(scene.Picked) && scene.Drives.Length == 0) Furnish(scene.Picked); // So that nobody has to wait at the door.
+            if (scene.Inside != null) Furnish(scene.PlanOf(scene.Inside));
+            else if (scene.Picked != null && scene.HasRooms(scene.Picked) && scene.Drives.Length == 0) Furnish(scene.PlanOf(scene.Picked)); // So that nobody has to wait at the door.
             string now = (_walk.Riding ?? _walk.GoingTo)?.Id ?? "";
             if (scene.Drives.Length == 0) _walk.GetOut();
             else if (now != scene.Drives)
@@ -227,10 +228,9 @@ namespace Tycoon.App
 
         // ---- Through the door -------------------------------------------------------------------------------
 
-        private static Task<(WalkHome Home, WalkGlow Glow)> Furnish(LotQuote lot)
+        private static Task<(WalkHome Home, WalkGlow Glow)> Furnish(WalkHomePlan plan)
         {
-            WalkHomePlan plan = WalkHomePlan.Of(lot);
-            string key = plan.Class + "," + plan.Bedrooms + "," + plan.Seed + "," + plan.IsHouse + "," + plan.Trade;
+            string key = plan.Key;
             if (_furnished is { } last && last.Key == key) return last.Work;
             Task<(WalkHome, WalkGlow)> work = Task.Run(() =>
             {
@@ -255,7 +255,7 @@ namespace Tycoon.App
                 if (to == null) _walk.GoOut();
                 else
                 {
-                    Task<(WalkHome Home, WalkGlow Glow)> work = Furnish(to);
+                    Task<(WalkHome Home, WalkGlow Glow)> work = Furnish(_scene.PlanOf(to));
                     waits = work.Status != TaskStatus.RanToCompletion;
                     if (work.IsFaulted && !_isStuck)
                     {
@@ -279,12 +279,20 @@ namespace Tycoon.App
             if (_scene == null || panel == null) return;
             if (!_isReady || _coming != null) Prepare();
             if (!_isReady || !(layout.width > 1) || !(layout.height > 1)) return;
+            Frames.Smooth(0.1f); // Somebody always moves here.
             float seconds = Mathf.Clamp(Time.unscaledDeltaTime, 0.001f, 0.05f);
             bool wasGoing = _walk!.GoingTo != null;
             Enter(seconds);
             _walk.Step(seconds);
             if (wasGoing && _walk.GoingTo == null && _walk.Riding == null && _scene.GetOut != null) _tapped(_scene.GetOut); // The player walked off instead.
             WalkedOn = Time.frameCount;
+            CasinoGame stands = _walk.Table?.Game ?? default;
+            _told -= seconds;
+            if (stands != _scene.Stands && _scene.At != null && _scene.Inside != null && _darkness <= 0 && _told <= 0)
+            {
+                _told = 0.5f; // If the app is busy, it is told again.
+                _tapped(_scene.At(stands)); // The page offers to play what is in front of the player.
+            }
             KeepUp();
             float dots = Mathf.Min(scaledPixelsPerPoint, _sharp);
             if (_painter!.Fit(Mathf.Max(2, Mathf.RoundToInt(layout.width * dots)), Mathf.Max(2, Mathf.RoundToInt(layout.height * dots)))) _picture.MarkDirtyRepaint();
@@ -455,6 +463,11 @@ namespace Tycoon.App
             if (_walk.Riding == null && _walk.RideAt(at.x / layout.width, at.y / layout.height, layout.width / layout.height) is WalkRide ride && _scene.Owned.Find(one => one.Id == ride.Id) is WalkOwned owned)
             {
                 _tapped(_scene.Take(owned));
+                return;
+            }
+            if (_walk.TableAt(at.x / layout.width, at.y / layout.height, layout.width / layout.height) is WalkTable table)
+            {
+                _walk.GoTo(table);
                 return;
             }
             LotQuote? lot = _walk.At(at.x / layout.width, at.y / layout.height, layout.width / layout.height, out (float X, float Y)? ground);

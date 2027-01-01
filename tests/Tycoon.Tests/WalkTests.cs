@@ -458,7 +458,7 @@ public class WalkTests
         get
         {
             var data = new TheoryData<WalkTrade, int>();
-            foreach (WalkTrade trade in Enum.GetValues<WalkTrade>()) for (int kind = 0; kind < 3; kind++) if (trade != WalkTrade.Home) data.Add(trade, kind);
+            foreach (WalkTrade trade in Enum.GetValues<WalkTrade>()) for (int kind = 0; kind < 3; kind++) if (trade != WalkTrade.Home && trade != WalkTrade.Casino) data.Add(trade, kind);
             return data;
         }
     }
@@ -533,8 +533,50 @@ public class WalkTests
             }
             Assert.True(seen.Count > free * .8f, about + seen.Count + " of " + free + "\n" + PlanOf(home, inside));
             Assert.NotEmpty(home.People);
-            foreach ((float atX, float atZ, _, _) in home.People) Assert.Equal(1, home.Blocks.Count(block => block.Stops && atX > block.Low.X - .12f && atX < block.High.X + .12f && atZ > block.Low.Z - .12f && atZ < block.High.Z + .12f));
+            foreach ((float atX, float atZ) in home.People.Where(one => one.Hands == 0).Select(one => (one.X, one.Z))) Assert.Equal(1, home.Blocks.Count(block => block.Stops && atX > block.Low.X - .12f && atX < block.High.X + .12f && atZ > block.Low.Z - .12f && atZ < block.High.Z + .12f));
         }
+    }
+
+    public static TheoryData<WalkHouse> Houses
+    {
+        get
+        {
+            var data = new TheoryData<WalkHouse>();
+            foreach (WalkHouse house in Enum.GetValues<WalkHouse>()) if (house != WalkHouse.None) data.Add(house);
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Houses))]
+    public void In_every_casino_one_can_walk_up_to_every_game(WalkHouse house)
+    {
+        CanReach(new WalkHomePlan(house, "Nine Lanterns & Co.", 5), house + ": ");
+        var home = new WalkHome(new WalkHomePlan(house, "Nine Lanterns & Co.", 5));
+        foreach (CasinoGame game in new[] { CasinoGame.Blackjack, CasinoGame.Roulette, CasinoGame.Slots, CasinoGame.Holdem }) Assert.Contains(home.Tables, one => one.Game == game);
+        var walk = new Walk(new WalkTown(Towns[0], Models));
+        LotQuote lot = Towns[0].Lots.First(one => one.Building.Length > 0);
+        walk.GoIn(new WalkInside(home, null!, lot, 100, 200, .5f));
+        walk.Step(.03f);
+        Assert.Null(walk.Table);
+        foreach (WalkTable table in home.Tables)
+        {
+            walk.GoTo(table);
+            for (int i = 0; i < 1500; i++) walk.Step(.03f);
+            (float x, float z) = walk.Inside!.Into(walk.Player.X, walk.Player.Y);
+            (float atX, float atZ) = table.Nearest(x, z);
+            Assert.True(table.Game == walk.Table?.Game, $"{house} {table.Game} {table.Low} {table.High}: stands at {x:0.00} {z:0.00}, {walk.Table?.Game}");
+
+            // Once there, the player looks at it, and a tap in front of them means it too.
+            Assert.InRange(MathF.Sqrt((atX - x) * (atX - x) + (atZ - z) * (atZ - z)), 0, 1.2f);
+            walk.See(WalkSight.Eyes);
+            for (int i = 0; i < 60; i++) walk.Step(.03f);
+            WalkCamera eyes = walk.Camera(.7f);
+            Assert.True(Enumerable.Range(10, 10).Any(down => walk.TableAt(.5f, down / 20f, .7f)?.Game == table.Game), $"{house} {table.Game} {table.Low} {table.High}: stands at {x:0.00} {z:0.00}, looks {eyes.Angle:0.00} down {eyes.Tilt:0.00}");
+        }
+        walk.GoOut();
+        walk.Step(.03f);
+        Assert.Null(walk.Table);
     }
 
     /// <summary>What is free, seen from above, with the street at the bottom.</summary>

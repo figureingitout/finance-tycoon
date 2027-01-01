@@ -36,6 +36,9 @@ namespace Tycoon.Screens
         private string _drives = "";
         private int _inside = -1;
 
+        /// <summary>The game the player stands at in a casino.</summary>
+        private CasinoGame _table;
+
         /// <summary>The cars and motorcycles that wait in the street.</summary>
         private List<WalkOwned> _owned = new List<WalkOwned>(); // Filled once the game sells them. The trial of a walk puts some in.
         private TownView? _town;
@@ -456,12 +459,21 @@ namespace Tycoon.Screens
                 chip.Selected = _sight == sight;
                 sights.Choices.Add(chip);
             }
-            LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked && WalkTown.Has(lot)), inside = town.Lots.Find(lot => lot.Number == _inside && WalkHomePlan.Has(lot));
+            CasinosView? casinos = town.Casinos.Count > 0 ? await _kit.Game.GetCasinosAsync() : null;
+            LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked && WalkTown.Has(lot)) ?? town.Casinos.Find(lot => lot.Number == _picked), inside = town.Lots.Find(lot => lot.Number == _inside && WalkHomePlan.Has(lot)) ?? town.Casinos.Find(lot => lot.Number == _inside && casinos?.Find(lot.Casino) != null);
             var scene = new WalkScene
             {
                 Town = town, Visit = _visit, Start = picked, Picked = picked, Sight = _sight, Goes = _goes, Inside = inside,
                 Tap = lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = lot.Number; return ""; }), Leave = picked == null ? null : PageButton.Do("Close", "Put the card away", () => { _picked = -1; return ""; }),
             };
+            foreach (LotQuote lot in town.Casinos)
+            {
+                if (!(casinos?.Find(lot.Casino) is CasinoView place)) continue;
+                scene.Casinos[lot.Number] = new WalkHomePlan(WalkHome.HouseOf(place.Picture), place.Name, lot.Number);
+                scene.Signs.Add(new WalkSign(lot.Number, place.Name, lot == picked));
+            }
+            scene.Stands = _table;
+            scene.At = game => PageButton.Do("Look", "Look at the table", () => { _table = game; return ""; });
             scene.Owned.AddRange(_owned);
             WalkOwned? driven = _owned.Find(one => one.Id == _drives);
             scene.Drives = driven?.Id ?? "";
@@ -477,6 +489,11 @@ namespace Tycoon.Screens
             }
             scene.Words = "A street in " + town.Quote.Name + ". " + Words.Count(signs, "place") + " for sale. The list of the neighborhood shows each of them.";
             page.Add("walk", new WalkItem { Scene = scene });
+            if (inside != null && casinos?.Find(inside.Casino) is CasinoView house)
+            {
+                AddCasinoFloor(page, scene, casinos, house);
+                return;
+            }
             if (inside != null)
             {
                 // The rooms need the whole page, so there is only a way out and one to the price.
@@ -490,12 +507,81 @@ namespace Tycoon.Screens
                 if (scene.GetOut != null) page.Actions("drive", scene.GetOut);
                 return;
             }
+            if (casinos?.Find(picked.Casino) is CasinoView near)
+            {
+                var card = new PanelItem();
+                card.About.Subject = "casino " + near.Id;
+                card.About.Add("name", new RowItem { Title = near.Name, Detail = near.Kind + "\nBets from " + Words.Money(near.Lowest) + " to " + Words.Money(near.Highest), Value = near.Firm > 0 ? "Yours" : "", Tap = _kit.Go("Open", "Open " + near.Name, "casino:" + near.Id) });
+                card.Actions.Add(driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + near.Name, () => { _goes++; return ""; }));
+                if (driven == null) card.Actions.Add(new PageButton("Go in", "Go into " + near.Name, async () =>
+                {
+                    string refused = await VisitAsync(near);
+                    if (refused.Length == 0) (_inside, _table) = (picked.Number, CasinoGame.None);
+                    return refused;
+                }, ButtonStyle.Main));
+                page.Add("picked", card);
+                return;
+            }
             PanelItem panel = await PanelAsync(picked, true);
             panel.Actions.Insert(0, driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
             if (panel.Actions.Count > 2) panel.Actions.RemoveAt(1); // A tap on the name shows the details too.
             if (driven == null && WalkHomePlan.Has(picked) && (picked.Mine || picked.IsHome || IsOffered(picked) || picked.Space == "shops")) // Everybody may look around in a shop.
                 panel.Actions.Insert(1, PageButton.Do("Go inside", (picked.Space == "homes" ? "Look at the rooms of " : "Look around inside ") + picked.Address, () => { _inside = picked.Number; return ""; }));
             page.Add("picked", panel);
+        }
+
+        /// <summary>Makes the player a guest of a casino, and ends a visit to another one.</summary>
+        /// <returns>Why the door stays shut, or empty.</returns>
+        private async Task<string> VisitAsync(CasinoView place)
+        {
+            CasinosView all = await _kit.Game.GetCasinosAsync();
+            if (all.Here?.Id == place.Id) return "";
+            if (all.Here != null)
+            {
+                CommandResult left = await _kit.SubmitAsync(new LeaveCasino());
+                if (!left.Accepted) return left.Message;
+            }
+            CommandResult result = await _kit.SubmitAsync(new VisitCasino(place.Firm > 0 ? "" : place.Id, place.Firm));
+            return result.Accepted ? "" : result.Message;
+        }
+
+        private static readonly (CasinoGame Game, string Screen, string Name)[] Tables =
+        {
+            (CasinoGame.Blackjack, "blackjack", "blackjack"), (CasinoGame.Roulette, "roulette", "roulette"), (CasinoGame.Slots, "slots", "the slot machines"), (CasinoGame.Holdem, "holdem", "Texas hold 'em"),
+        };
+
+        /// <summary>Inside a casino: a way out, and the game at the table the player stands at.</summary>
+        private void AddCasinoFloor(Page page, WalkScene scene, CasinosView all, CasinoView place)
+        {
+            page.Title = place.Name;
+            page.Subtitle = Words.Money(all.Cash) + " in the bank";
+            scene.Words = "Inside " + place.Name + ".";
+            var ways = new List<PageButton>
+            {
+                new PageButton("Go out", "Go back out to the street", async () =>
+                {
+                    if (all.Here?.Id == place.Id)
+                    {
+                        CommandResult result = await _kit.SubmitAsync(new LeaveCasino());
+                        if (!result.Accepted) return result.Message; // A hand is waiting.
+                    }
+                    (_inside, _table) = (-1, CasinoGame.None);
+                    return "";
+                }),
+            };
+            foreach ((CasinoGame game, string screen, string name) in Tables)
+            {
+                if (game != _table) continue;
+                bool waits = all.IsPlaying && all.Game == game;
+                ways.Add(new PageButton(waits ? "Play on" : "Play " + name, waits ? "Finish your hand" : "Play " + name + " at " + place.Name, async () =>
+                {
+                    string refused = await VisitAsync(place); // After many days the house has shown everybody out.
+                    if (refused.Length == 0) _kit.Nav.Go(screen);
+                    return refused;
+                }, ButtonStyle.Main));
+            }
+            page.Actions("inside", ways.ToArray());
+            if (ways.Count == 1) page.Text("how", all.IsPlaying ? "Your hand is waiting at the " + (all.Game == CasinoGame.Holdem ? "poker" : "blackjack") + " table." : "Walk up to a table or a machine to play.");
         }
 
         private string Turn(int quarters)

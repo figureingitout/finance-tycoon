@@ -48,7 +48,7 @@ namespace Tycoon.App
 
         private static readonly int Eye = Shader.PropertyToID("_Eye"), Clear = Shader.PropertyToID("_Clear"), Gone = Shader.PropertyToID("_Gone"), SunAcross = Shader.PropertyToID("_SunAcross"), SunUp = Shader.PropertyToID("_SunUp"), SunDeep = Shader.PropertyToID("_SunDeep"),
             SunDepths = Shader.PropertyToID("_SunDepths"), SunSide = Shader.PropertyToID("_SunSide"), Spots = Shader.PropertyToID("_Spots"), Leaves = Shader.PropertyToID("_Leaves"), Coats = Shader.PropertyToID("_Coats"), Flat = Shader.PropertyToID("_Flat"),
-            Where = Shader.PropertyToID("_Where"), Sizes = Shader.PropertyToID("_Sizes"), Paints = Shader.PropertyToID("_Paints"), Joints = Shader.PropertyToID("_Joints"), Clothes = Shader.PropertyToID("_Clothes"), Air = Shader.PropertyToID("_Air"), AirSize = Shader.PropertyToID("_AirSize"),
+            Where = Shader.PropertyToID("_Where"), Sizes = Shader.PropertyToID("_Sizes"), Paints = Shader.PropertyToID("_Paints"), Joints = Shader.PropertyToID("_Joints"), Prints = Shader.PropertyToID("_Prints"), Sunny = Shader.PropertyToID("_Sunny"), Clothes = Shader.PropertyToID("_Clothes"), Air = Shader.PropertyToID("_Air"), AirSize = Shader.PropertyToID("_AirSize"),
             RoundNow = Shader.PropertyToID("_RoundNow"), RoundBefore = Shader.PropertyToID("_RoundBefore"), RoundMix = Shader.PropertyToID("_RoundMix"),
             Light = Shader.PropertyToID("_Light"), From = Shader.PropertyToID("_From"), ShadeAt = Shader.PropertyToID("_Shade"), Spill = Shader.PropertyToID("_Spill"), Dot = Shader.PropertyToID("_Dot"), Lens = Shader.PropertyToID("_Lens"), Glow = Shader.PropertyToID("_Glow"), GlowWay = Shader.PropertyToID("_GlowWay"), GlowSize = Shader.PropertyToID("_GlowSize"),
             MirrorLow = Shader.PropertyToID("_MirrorLow"), MirrorHigh = Shader.PropertyToID("_MirrorHigh"), MirrorColor = Shader.PropertyToID("_MirrorColor");
@@ -88,7 +88,7 @@ namespace Tycoon.App
         private int _block;
         private RenderTexture? _sun, _light, _shade, _soft;
         private readonly RenderTexture?[] _spill = new RenderTexture?[Spills], _round = new RenderTexture?[2];
-        private Texture2D? _air, _glow, _glowWay;
+        private Texture2D? _air, _glow, _glowWay, _prints;
 
         /// <summary>The home that is drawn now, everything in it, and its ceiling.</summary>
         private WalkInside? _inside;
@@ -323,7 +323,7 @@ namespace Tycoon.App
             }
             if (_inside != null)
             {
-                foreach (WalkCrowd.Person one in _inside.People) if (camera.MaySee(one.X, one.Y, 1, 1.2f, aspect)) DrawPerson(one, true);
+                foreach (WalkCrowd.Person one in _inside.People) if (camera.MaySee(one.X, one.Y, one.Ground + 1, 1.2f, aspect)) DrawPerson(one, Near(one.X, one.Y, camera, FacesTo));
                 foreach (WalkRide ride in _inside.Rides) if (camera.MaySee(ride.X, ride.Y, ride.Ground + 0.7f, 3, aspect)) DrawRide(ride);
             }
             if (_inside == null || walk.Sight != WalkSight.Above) DrawCity(walk, camera, aspect);
@@ -638,6 +638,16 @@ namespace Tycoon.App
             (_home, _ceiling, _glow, _glowWay) = (null, null, null, null);
             if (inside == null) return;
             (_home, _ceiling) = (MeshOf(inside.Home.Shape, 1, true), MeshOf(inside.Home.Ceiling, 1, true));
+            if (inside.Home.Tables.Count > 0 && _prints == null)
+            {
+                // Everything printed in a casino. Only those who go into one need it.
+                var packed = Resources.Load<TextAsset>("Art/city-prints");
+                _prints = new Texture2D(2, 2, TextureFormat.RGBA32, true, true) { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+                _prints.LoadImage(packed.bytes, true);
+                _prints.wrapMode = TextureWrapMode.Clamp;
+                Resources.UnloadAsset(packed);
+                _room.SetTexture(Prints, _prints);
+            }
             WalkGlow glow = inside.Glow;
             Texture2D Picture(byte[] dots)
             {
@@ -649,6 +659,7 @@ namespace Tycoon.App
             (_glow, _glowWay) = (Picture(glow.Light), Picture(glow.Way));
             _room.SetTexture(Glow, _glow);
             _room.SetTexture(GlowWay, _glowWay);
+            _room.SetFloat(Sunny, inside.Home.Tables.Count > 0 ? 0 : 1);
             _room.SetVector(GlowSize, new Vector4(glow.Wide, glow.Deep, glow.Layers, glow.PerMeter));
             static Vector4[] Ours(System.Numerics.Vector4[] all) => Array.ConvertAll(all, one => new Vector4(one.X, one.Y, one.Z, one.W));
             _room.SetVectorArray(MirrorLow, Ours(inside.Home.MirrorLow));
@@ -779,6 +790,7 @@ namespace Tycoon.App
             Drop(ref _sun);
             for (int i = 0; i < _round.Length; i++) Drop(ref _round[i]);
             if (_air != null) UnityEngine.Object.Destroy(_air);
+            if (_prints != null) UnityEngine.Object.Destroy(_prints);
             Keep(Array.Empty<WalkModel>());
             foreach (Mesh mesh in _rides.Values) UnityEngine.Object.Destroy(mesh);
             foreach (Mesh[] meshes in new[] { _crowns, _people, _distant, _near, _far }) foreach (Mesh mesh in meshes) UnityEngine.Object.Destroy(mesh);

@@ -38,10 +38,12 @@ namespace Tycoon.Screens
             float wide = lot.Size == 1 ? WalkTown.Lot : WalkTown.Block, deep = lot.Size == 4 ? WalkTown.Block : WalkTown.Lot;
             Back = lot.Size < 4 && lot.Corner < 2;
             (X, Y) = Back ? (left + (wide + home.Wide) / 2, near + deep - Behind) : (left + (wide - home.Wide) / 2, near + Behind);
-            foreach ((float x, float z, float angle, int kind) in home.People)
+            foreach (WalkWho one in home.People)
             {
-                (float atX, float atY) = Out(x, z);
-                People.Add(WalkCrowd.Someone(kind, (uint)(lot.Number * 7 + People.Count + 1), atX, atY, Z, angle + (Back ? MathF.PI : 0)));
+                (float atX, float atY) = Out(one.X, one.Z);
+                WalkCrowd.Person person = WalkCrowd.Someone(one.Kind, (uint)(lot.Number * 7 + People.Count + 1), atX, atY, Z, one.Angle + (Back ? MathF.PI : 0));
+                (person.Seat, person.Hands) = (one.Seat, one.Hands);
+                People.Add(person);
             }
             foreach ((WalkRideKind kind, uint paint, float x, float up, float z, float angle) in home.Rides)
             {
@@ -62,6 +64,7 @@ namespace Tycoon.Screens
         private static float FloorOf(WalkHome home, LotQuote lot, float high)
         {
             if (home.Plan.IsHouse) return .5f;
+            if (home.Plan.Trade == WalkTrade.Casino) return MathF.Max(.5f, high - home.High - 1); // At the very top.
             const float floor = 3.2f;
             int floors = Math.Max(1, (int)(MathF.Min(high, 60) / floor) - 1);
             return .5f + (floors < 3 ? floors - 1 : floors / 2 + lot.Number % (floors - floors / 2)) * floor;

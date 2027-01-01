@@ -4,14 +4,29 @@ using System.Numerics;
 
 namespace Tycoon.Screens
 {
+    /// <summary>Somebody in a room: where, the way they look, to the left from x, and which kind. See <see cref="WalkPeople"/>.</summary>
+    public readonly struct WalkWho
+    {
+        public readonly float X, Z, Angle;
+        public readonly int Kind;
+
+        /// <summary>How high the seat is, or 0 for somebody who stands, and how high the hands lie, or 0 if they hang down.</summary>
+        public readonly float Seat, Hands;
+
+        public WalkWho(float x, float z, float angle, int kind, float seat = 0, float hands = 0)
+        {
+            (X, Z, Angle, Kind, Seat, Hands) = (x, z, angle, kind, seat, hands);
+        }
+    }
+
     /// <summary>The insides of shops and offices, with the people who work there.</summary>
     public sealed partial class WalkHome
     {
         /// <summary>The middle of the door of a shop.</summary>
         private const float DoorAt = 1.5f, ShopDoor = 1.15f;
 
-        /// <summary>People who stand in these rooms: where, the way they look, to the left from x, and which kind. See <see cref="WalkPeople"/>.</summary>
-        public readonly List<(float X, float Z, float Angle, int Kind)> People = new List<(float, float, float, int)>();
+        /// <summary>People who stand or sit in these rooms.</summary>
+        public readonly List<WalkWho> People = new List<WalkWho>();
 
         private static readonly Look Glass = new Look(0x0e1418, .04f), Chalk = new Look(0xd9d6cc, .9f), Gold = new Look(0xd2a75c, .22f, Stuff.Metal), Panel = new Look(0xf4f1ea, 1.25f, Stuff.Lamp);
         private static readonly uint[] Goods = { 0xb8452fu, 0xd8a23au, 0x3f6f94u, 0x5d8a4cu, 0xe0d8c4u, 0x7a3c5cu, 0xc66a33u, 0x2f5d56u, 0x8f2f34u, 0xcfc9bbu };
@@ -81,7 +96,7 @@ namespace Tycoon.Screens
         private void Stand(float x, float z, int kind, int turn = 0)
         {
             Vector3 at = Out(x, 0, z);
-            People.Add((at.X, at.Z, (((_turn + turn) & 3) switch { 0 => .5f, 1 => 0, 2 => -.5f, _ => 1 }) * MathF.PI, kind));
+            People.Add(new WalkWho(at.X, at.Z, (((_turn + turn) & 3) switch { 0 => .5f, 1 => 0, 2 => -.5f, _ => 1 }) * MathF.PI, kind));
             Blocks.Add(new Block(at + new Vector3(-.16f, 0, -.16f), at + new Vector3(.16f, 1.75f, .16f), new Vector3(.2f), true));
         }
 

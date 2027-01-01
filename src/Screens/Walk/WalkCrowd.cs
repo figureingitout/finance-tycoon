@@ -32,6 +32,12 @@ namespace Tycoon.Screens
             /// <summary>How high the ground is. The sidewalk is a little higher than the street.</summary>
             public float Ground = 0.18f;
 
+            /// <summary>How high the seat is somebody sits on, or 0, and how high the hands lie on a table in front, or 0.</summary>
+            public float Seat, Hands;
+
+            /// <summary>Seconds that go by while somebody sits or stands, so that they look around a little.</summary>
+            public float Waits;
+
             /// <summary>Which of the shapes in <see cref="WalkPeople"/>.</summary>
             public int Kind;
 
@@ -183,6 +189,41 @@ namespace Tycoon.Screens
         /// <summary>From the elbow to the wrist.</summary>
         private const float LowerArm = 0.25f;
 
+        /// <summary>Somebody at a table: on a seat or behind it, with the hands on it. The head turns from time to time.</summary>
+        private static void Wait(Person one, Vector3[] rest, Matrix4x4[] now)
+        {
+            const int hips = (int)WalkJoint.Hips, trunk = (int)WalkJoint.Trunk, head = (int)WalkJoint.Head;
+            bool sits = one.Seat > 0;
+            float size = one.Size, breath = MathF.Sin(one.Waits * 1.5f) * 0.006f, lean = sits ? 0.1f : 0.06f, high = sits ? one.Seat / size + 0.1f : rest[hips].Y;
+            float looks = 0.34f * MathF.Sin(one.Waits * 0.37f) * MathF.Sin(one.Waits * 0.23f + 1), nods = 0.16f + 0.08f * MathF.Sin(one.Waits * 0.41f);
+            Matrix4x4 root = now[hips] = Matrix4x4.CreateTranslation(0, high, 0);
+            now[trunk] = Limb(root, rest[trunk] - rest[hips], lean + breath, 0, looks * 0.15f);
+            now[head] = Limb(now[trunk], rest[head] - rest[trunk], nods - lean, 0, looks);
+            for (int side = 0; side < 2; side++)
+            {
+                int way = side == 0 ? -1 : 1, thigh = side * 4 + (int)WalkJoint.LeftThigh, shin = thigh + 1, upper = thigh + 2, fore = thigh + 3, foot = side + (int)WalkJoint.LeftFoot;
+                float first = 0, second = 0, outward = 0;
+                Vector3 hip = rest[thigh] - rest[hips];
+                if (sits)
+                {
+                    // The feet are on the floor, or on the ring of a high stool.
+                    var to = new Vector3(hip.X + way * 0.03f, MathF.Max(0, one.Seat - 0.52f) / size + rest[foot].Y - high, 0.36f);
+                    (outward, first, second) = Reaching(to - hip, Vector3.Distance(rest[thigh], rest[shin]), Vector3.Distance(rest[shin], rest[foot]), true);
+                }
+                now[thigh] = Limb(root, hip, first, outward);
+                now[shin] = Limb(now[thigh], new Vector3(0, -Vector3.Distance(rest[thigh], rest[shin]), 0), second);
+                now[foot] = Limb(now[shin], new Vector3(0, -Vector3.Distance(rest[shin], rest[foot]), 0), -first - second);
+                Vector3 shoulder = Vector3.Transform(rest[upper] - rest[trunk], Limb(Matrix4x4.Identity, rest[trunk] - rest[hips], lean + breath));
+                float moves = 0.03f * MathF.Sin(one.Waits * 0.7f + side * 2);
+                var hand = new Vector3(way * (0.13f + moves * 0.5f), one.Hands / size + 0.05f - high, 0.43f + moves);
+                (outward, first, second) = Reaching(hand - shoulder, Vector3.Distance(rest[upper], rest[fore]), LowerArm, false);
+                now[upper] = Limb(root, shoulder, first, outward);
+                now[fore] = Limb(now[upper], new Vector3(0, -Vector3.Distance(rest[upper], rest[fore]), 0), second);
+            }
+            Matrix4x4 place = Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(MathF.PI / 2 - one.Angle) * Matrix4x4.CreateTranslation(one.X, one.Ground, one.Y);
+            for (int i = 0; i < Joints; i++) now[i] *= place;
+        }
+
         /// <summary>Somebody who stands or walks. The hips turn and sway a little, the shoulders go against them, and the head stays calm.</summary>
         private static void Go(Person one, Vector3[] rest, Matrix4x4[] now)
         {
@@ -221,6 +262,7 @@ namespace Tycoon.Screens
         public static void Pose(Person one, Vector3[] rest, Matrix4x4[] joints, WalkRide? ride = null)
         {
             if (ride != null) Sit(ride, rest, joints);
+            else if (one.Hands > 0) Wait(one, rest, joints);
             else Go(one, rest, joints);
             for (int i = 0; i < Joints; i++)
             {

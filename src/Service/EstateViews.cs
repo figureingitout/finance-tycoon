@@ -146,6 +146,9 @@ namespace Tycoon.Service
         /// <summary>The name the player put on the roof, or empty.</summary>
         public string Sign = "";
 
+        /// <summary>The ID of the casino that stands here, such as "brass_magpie" or "own-12", or empty.</summary>
+        public string Casino = "";
+
         /// <summary>The name of the rival who owns it, or empty, and their number.</summary>
         public string Rival = "";
         public int RivalNumber;
@@ -252,6 +255,8 @@ namespace Tycoon.Service
     {
         public TownQuote Quote = new TownQuote();
         public List<LotQuote> Lots { get; } = new List<LotQuote>();
+        /// <summary>Lots with casinos. Nobody can buy these.</summary>
+        public List<LotQuote> Casinos { get; } = new List<LotQuote>();
         public List<SpaceView> Spaces { get; } = new List<SpaceView>();
         public GameDate Today;
     }
