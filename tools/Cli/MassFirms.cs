@@ -17,6 +17,12 @@ namespace Tycoon.Cli
 
         private sealed record Result(double Growth, int Failed, bool Balanced, string? Wrong, double Millions, string Kind);
 
+        /// <summary>
+        /// The middle of 16 games says little about growth, because one owner buys a bakery and the next a builder of homes. Whatever
+        /// changes the random numbers changes who buys what, so the growth of a good owner is the middle of this many times more games.
+        /// </summary>
+        private const int MoreForGrowth = 10;
+
         public static int Run(EraPack pack, int seeds, int years)
         {
             var timer = Stopwatch.StartNew();
@@ -40,6 +46,12 @@ namespace Tycoon.Cli
                 Console.WriteLine($"  started {kind.Key,-18}{kind.Select(item => item.Growth).Order().ElementAt(kind.Count() / 2),8:0.0%} a year, closed {kind.Average(item => item.Failed):0.00} times");
             Console.WriteLine();
             if (ways.Length == 1) return 0;
+            int played = Array.IndexOf(ways, Way.Builder);
+            var grown = new Result[seeds * MoreForGrowth];
+            Parallel.For(0, grown.Length, i => grown[i] = i < seeds ? results[played, i] : Play(pack, (ulong)i + 1, years, Way.Builder));
+            double good = grown.Select(item => item.Growth).Order().ElementAt((grown.Length - 1) / 2);
+            every = every.Concat(grown.Skip(seeds)).ToArray();
+            Console.WriteLine($"A good owner over {grown.Length} games: {good:0.0%} a year in the middle, {grown.Count(item => item.Growth < 0) * 100 / grown.Length} % of them lose, at {timer.Elapsed.TotalSeconds:0} s");
             var checks = new List<(string Name, bool Passed)>
             {
                 ("Every quarter's accounts balance", every.All(item => item.Wrong == null)),
@@ -47,7 +59,7 @@ namespace Tycoon.Cli
                 ("Building up a business beats leaving it alone", middle[Way.Builder] > middle[Way.Manager]),
                 ("Running it badly loses to running it well", middle[Way.Squeezer] < middle[Way.Owner] && middle[Way.Dreamer] < middle[Way.Owner]),
                 ("Buying and selling quickly does not beat running", middle[Way.Flipper] < middle[Way.Builder] && middle[Way.Flipper] < 0.10),
-                ("Middle growth of a good owner is 5% to 35% a year", middle[Way.Builder] > 0.05 && middle[Way.Builder] < 0.35),
+                ("Middle growth of a good owner is 5% to 35% a year", good > 0.05 && good < 0.35),
             };
             foreach ((string name, bool passed) in checks) Console.WriteLine((passed ? "PASS  " : "FAIL  ") + name);
             return checks.All(check => check.Passed) ? 0 : 1;
