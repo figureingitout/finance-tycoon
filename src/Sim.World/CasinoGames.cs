@@ -155,6 +155,7 @@ namespace Tycoon.Sim.World
         Blackjack = 1,
         Roulette = 2,
         Slots = 3,
+        Holdem = 4,
     }
 
     /// <summary>What a person does in casinos: the visit that is going on, the last round, and all visits together.</summary>
@@ -198,6 +199,9 @@ namespace Tycoon.Sim.World
         /// <summary>What the three reels show.</summary>
         public List<int> Reels { get; } = new List<int>();
 
+        /// <summary>The poker table they sit at, or null.</summary>
+        public PokerTable? Poker { get; internal set; }
+
         internal static CasinoGuest Sync(StateSync s, CasinoGuest guest)
         {
             guest ??= new CasinoGuest();
@@ -221,6 +225,8 @@ namespace Tycoon.Sim.World
             guest.Pocket = s.Value("pocket", guest.Pocket);
             s.List("bets", guest.Bets, RouletteBet.Sync);
             s.List("reels", guest.Reels, (x, symbol) => x.Value("symbol", symbol));
+            if (s.Value("at_poker", guest.Poker != null)) s.Group("poker", x => guest.Poker = PokerTable.Sync(x, guest.Poker ?? new PokerTable()));
+            else guest.Poker = null;
             return guest;
         }
     }

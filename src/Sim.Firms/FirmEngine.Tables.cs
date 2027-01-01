@@ -110,6 +110,13 @@ namespace Tycoon.Sim.Firms
             firm.Tables.Luck += stake;
         }
 
+        /// <summary>The part of a pot at a poker table that stays with the casino. The pot itself belongs to the people at the table.</summary>
+        public void TakeRake(Firm firm, Money rake)
+        {
+            _ledger.Transfer(_outside, firm.Account, rake);
+            firm.Current.Sales += rake;
+        }
+
         /// <summary>Pays a guest at once. What is missing in the till is owed like any other bill.</summary>
         public void PayWinner(Firm firm, AccountId to, Money paid, GameDate today)
         {

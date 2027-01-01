@@ -1,5 +1,10 @@
 {
   "versions": [
+    {"number": "0.40.0", "date": "2026-12-31", "changes": [
+      "Texas hold 'em at the casino. Sit down with five computer players and check, call, raise or go all in. Ten regulars take turns at the table, and each plays in a way of their own.",
+      "Big blinds go from $10 at The Brass Magpie to $1 billion at The Midnight Orchard. You never lose more in a hand than the chips in front of you.",
+      "The casino takes 5% of a pot, at most three big blinds, and nothing when the hand ends before the first three cards are open. At your own casino that money is yours."
+    ]},
     {"number": "0.38.0", "date": "2026-12-31", "changes": [
       "Casinos. Go to The Brass Magpie, Marigold Court or The Midnight Orchard whenever you like and play blackjack, American roulette or the slot machines. Cards are dealt, the wheel turns and the reels roll, and a tap skips ahead.",
       "Every game shows its odds. The house wins a little more than it pays, as in real life, so playing for long costs money. What you win counts as income for your taxes.",

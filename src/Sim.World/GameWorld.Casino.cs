@@ -47,7 +47,7 @@ namespace Tycoon.Sim.World
             {
                 if (!_life.IsPerson(guest.Actor)) throw new ArgumentException("This save has a visit to a casino without its guest.");
                 if (guest.Place.Length > 0 && Settings.Casinos!.Find(guest.Place) == null) throw new ArgumentException("This save uses \"" + guest.Place + "\", which this version of the game does not have.");
-                if (guest.Reels.Exists(symbol => symbol < 0 || symbol >= Settings.Casinos!.Symbols.Count) || guest.Turn < 0 || (guest.IsPlaying && guest.Turn >= guest.Hands.Count)) throw new ArgumentException("This save has a game at a casino that cannot be.");
+                if (guest.Reels.Exists(symbol => symbol < 0 || symbol >= Settings.Casinos!.Symbols.Count) || guest.Turn < 0 || (guest.IsPlaying && guest.Game != CasinoGame.Holdem && guest.Turn >= guest.Hands.Count) || (guest.Game == CasinoGame.Holdem) != (guest.Poker != null) || (guest.Poker != null && !guest.Poker.IsSound(Settings.Casinos!.Regulars.Count))) throw new ArgumentException("This save has a game at a casino that cannot be.");
             }
         }
 
@@ -113,10 +113,10 @@ namespace Tycoon.Sim.World
             return Money.Max(lowest, WholeDollars(highest * Settings.Casinos!.SlotPart));
         }
 
-        public bool CanDouble(CasinoGuest guest) => guest.IsPlaying && guest.Hands[guest.Turn].Cards.Count == 2;
+        public bool CanDouble(CasinoGuest guest) => guest.IsPlaying && guest.Game == CasinoGame.Blackjack && guest.Hands[guest.Turn].Cards.Count == 2;
 
         public bool CanSplit(CasinoGuest guest) =>
-            guest.IsPlaying && guest.Hands.Count == 1 && guest.Hands[0].Cards.Count == 2 && Blackjack.PointsOf(guest.Hands[0].Cards[0]) == Blackjack.PointsOf(guest.Hands[0].Cards[1]);
+            guest.IsPlaying && guest.Game == CasinoGame.Blackjack && guest.Hands.Count == 1 && guest.Hands[0].Cards.Count == 2 && Blackjack.PointsOf(guest.Hands[0].Cards[0]) == Blackjack.PointsOf(guest.Hands[0].Cards[1]);
 
         // ---- Every day -------------------------------------------------------------------------------------
 
@@ -131,7 +131,11 @@ namespace Tycoon.Sim.World
                 if (!closed && !person.IsGone && !person.Trip.IsOn && Today.DayNumber - guest.LastPlayed.DayNumber < IdleDays) continue;
 
                 // The cards on the table are played as they lie. Money goes back only if there still is somebody to take it.
-                if (guest.IsPlaying && !person.IsGone && !closed) FinishHands(person, guest);
+                if (guest.IsPlaying && !person.IsGone && !closed)
+                {
+                    if (guest.Poker != null) Act(person, guest, PokerMove.Fold, 0);
+                    else FinishHands(person, guest);
+                }
                 guest.IsPlaying = false;
                 EndVisit(person, guest);
             }
@@ -158,6 +162,7 @@ namespace Tycoon.Sim.World
             if (guest == null || !guest.IsThere) return Deny("Go to a casino first.", out message);
             if (guest.Firm > 0 && (OwnCasino(person, guest.Firm) is not Firm own || (!guest.IsPlaying && WhyNoPlay(own).Length > 0)) && !(command is LeaveCasino)) return Deny("Your casino cannot take bets now.", out message);
             if (command is PlayBlackjack play) return Play(person, guest, play.Move, out message);
+            if (command is PlayHoldem poker) return Play(person, guest, poker.Move, poker.To, out message);
             if (guest.IsPlaying) return Deny("Finish your hand first.", out message);
             CommandCode code;
             switch (command)
@@ -169,6 +174,7 @@ namespace Tycoon.Sim.World
                     return CommandCode.Accepted;
                 case DealBlackjack c: code = Deal(person, guest, c.Stake, out message); break;
                 case SpinRoulette c: code = Spin(person, guest, c.Bets, out message); break;
+                case DealHoldem c: code = SitDown(person, guest, c.Blind, out message); break;
                 case PullSlots c: code = Pull(person, guest, c.Stake, out message); break;
                 default: return Deny("This version of the game does not know that action.", out message);
             }
@@ -217,6 +223,7 @@ namespace Tycoon.Sim.World
             guest.Bets.Clear();
             guest.Reels.Clear();
             guest.Turn = guest.Pocket = 0;
+            if (game != CasinoGame.Holdem) guest.Poker = null;
         }
 
         private CommandCode Check(Person person, CasinoGuest guest, Money stake, Money highest, out string message)
@@ -236,7 +243,7 @@ namespace Tycoon.Sim.World
         /// <summary>The bet goes to the house. If it wins, the house pays it back with what was won.</summary>
         private void Take(Person person, CasinoGuest guest, Money stake)
         {
-            if (guest.Firm > 0) Firms.TakeBet(Firms.Find(guest.Firm)!, person.Cash, stake);
+            if (guest.Firm > 0 && guest.Game != CasinoGame.Holdem) Firms.TakeBet(Firms.Find(guest.Firm)!, person.Cash, stake);
             else _ledger.Transfer(person.Cash, OutsideAccount, stake);
             guest.LastPlayed = Today;
             guest.Staked += stake;
@@ -250,7 +257,7 @@ namespace Tycoon.Sim.World
             guest.Paid = paid;
             if (paid > Money.Zero)
             {
-                if (guest.Firm > 0) Firms.PayWinner(Firms.Find(guest.Firm)!, person.Cash, paid, Today);
+                if (guest.Firm > 0 && guest.Game != CasinoGame.Holdem) Firms.PayWinner(Firms.Find(guest.Firm)!, person.Cash, paid, Today);
                 else _ledger.Transfer(OutsideAccount, person.Cash, paid);
                 Count(person, guest, paid);
             }
@@ -306,7 +313,7 @@ namespace Tycoon.Sim.World
 
         private CommandCode Play(Person person, CasinoGuest guest, BlackjackMove move, out string message)
         {
-            if (!guest.IsPlaying) return Deny("Bet on a new hand first.", out message);
+            if (!guest.IsPlaying || guest.Game != CasinoGame.Blackjack) return Deny("Bet on a new hand first.", out message);
             BlackjackHand hand = guest.Hands[guest.Turn];
             switch (move)
             {
@@ -384,6 +391,88 @@ namespace Tycoon.Sim.World
                 : dealer > 21 ? "The dealer is over 21. " : "The dealer has " + dealer + ". ";
             return what + Result(guest);
         }
+
+        // ---- Poker -----------------------------------------------------------------------------------------
+
+        /// <summary>The tables of a casino by their big blind, each ten times as high as the one before.</summary>
+        public List<Money> BlindsFor(CasinoGuest guest)
+        {
+            var all = new List<Money>();
+            if (Settings.Casinos!.Regulars.Count < Poker.Seats) return all;
+            (Money lowest, Money highest) = BetsFor(guest);
+            for (Money blind = lowest; all.Count == 0 || blind * Fix.FromInt(10) <= highest; blind *= Fix.FromInt(10)) all.Add(blind);
+            return all;
+        }
+
+        /// <summary>What somebody needs in the bank to sit down.</summary>
+        public static Money LeastForTable(Money blind) => blind * Fix.FromInt(20);
+
+        private CommandCode SitDown(Person person, CasinoGuest guest, Money blind, out string message)
+        {
+            if (!BlindsFor(guest).Contains(blind)) return Deny("There is no table with that blind here.", out message, CommandCode.OutOfRange);
+            CommandCode code = CanPay(person, LeastForTable(blind), out message);
+            if (code != CommandCode.Accepted) return Deny("You need at least " + LeastForTable(blind) + " in your bank account for this table.", out message, code);
+            long dollars = blind.Cents / 100;
+            Clear(guest, CasinoGame.Holdem);
+            List<PokerRegular> regulars = Settings.Casinos!.Regulars;
+            if (guest.Poker == null || guest.Poker.Blind != dollars) (guest.Poker = new PokerTable()).Open(dollars, regulars.Count, _casinoRng!);
+            PokerTable table = guest.Poker;
+            guest.Rounds++;
+
+            // A stack below the full one is filled up before every hand. What was won stays on the table.
+            table.Deal(Math.Min(_ledger.Get(person.Cash).Balance.Cents / 100, Math.Max(table.Guest.Stack, PokerTable.FullStack * dollars)), regulars, _casinoRng!);
+            AfterPoker(person, guest, 0);
+            message = guest.IsPlaying ? "It is your turn." : PokerResult(guest);
+            return CommandCode.Accepted;
+        }
+
+        private CommandCode Play(Person person, CasinoGuest guest, PokerMove move, Money to, out string message)
+        {
+            if (!guest.IsPlaying || !(guest.Poker is PokerTable table)) return Deny("Take a seat at a poker table first.", out message);
+
+            // Bills may have been paid since the cards came. Nobody bets what is no longer there.
+            long there = _ledger.Get(person.Cash).Balance.Cents / 100;
+            if (move != PokerMove.Fold && there < table.Guest.Stack) table.Guest.Stack = Math.Max(0, there);
+            switch (move)
+            {
+                case PokerMove.Fold:
+                    if (table.ToCall(0) == 0 && table.High == table.Guest.Bet) return Deny("You can check for free, so there is no reason to fold.", out message);
+                    break;
+                case PokerMove.Call: break;
+                case PokerMove.Raise:
+                    if (!table.CanRaise(0)) return Deny("You cannot raise now.", out message);
+                    (long least, long most) = table.RaiseOf(0);
+                    if (to.Cents % 100 != 0 || to.Cents / 100 < least || to.Cents / 100 > most) return Deny("Bet whole dollars from " + Money.FromUnits(least) + " to " + Money.FromUnits(most) + ".", out message, CommandCode.OutOfRange);
+                    break;
+                default: return Deny("Choose what to do with your hand.", out message);
+            }
+            Act(person, guest, move, to.Cents / 100);
+            message = guest.IsPlaying ? "It is your turn." : PokerResult(guest);
+            return CommandCode.Accepted;
+        }
+
+        private void Act(Person person, CasinoGuest guest, PokerMove move, long to)
+        {
+            PokerTable table = guest.Poker!;
+            long before = table.Guest.In;
+            table.Steps.Clear();
+            table.Act(0, move, to);
+            table.GoOn(Settings.Casinos!.Regulars, _casinoRng!);
+            AfterPoker(person, guest, before);
+        }
+
+        /// <summary>The bets of the guest leave the bank at once. What they win comes back when the hand is over.</summary>
+        private void AfterPoker(Person person, CasinoGuest guest, long before)
+        {
+            PokerTable table = guest.Poker!;
+            guest.IsPlaying = !table.IsOver;
+            if (table.Guest.In > before) Take(person, guest, Money.FromUnits(table.Guest.In - before));
+            if (!table.IsOver) return;
+            Settle(person, guest, Money.FromUnits(table.Guest.Won));
+            if (guest.Firm > 0 && table.Taken > 0) Firms.TakeRake(Firms.Find(guest.Firm)!, Money.FromUnits(table.Taken));
+        }
+
+        private static string PokerResult(CasinoGuest guest) => (guest.Poker!.Guest.Folded ? "You folded. " : guest.Poker.IsShown ? "" : "Everybody else folded. ") + Result(guest);
 
         // ---- Roulette and slot machines --------------------------------------------------------------------
 

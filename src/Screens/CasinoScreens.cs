@@ -23,6 +23,11 @@ namespace Tycoon.Screens
         /// <summary>Places on the roulette table that the next bet goes on.</summary>
         private readonly List<(RouletteSpot Spot, int Which)> _spots = new List<(RouletteSpot, int)>();
 
+        /// <summary>The poker table to sit at next by its big blind, and the next bet there as typed.</summary>
+        private Money _blind;
+        private string _raise = "";
+        private Money _raiseIn;
+
         public CasinoScreens(ScreenKit kit) { _kit = kit; }
 
         /// <summary>The movement at the table the player sits at.</summary>
@@ -101,9 +106,10 @@ namespace Tycoon.Screens
             bool here = all.Here == place;
             if (here)
             {
-                page.Add("tonight", new HeroItem { Label = "In your bank account", Value = Words.Money(all.Cash), Amount = all.Cash, Change = all.Rounds == 0 ? "" : Signed(all.Tonight) + " in this visit", ChangeTone = Words.ToneOf(all.Tonight), Note = all.IsPlaying ? "A hand of blackjack is waiting for you" : "" });
+                page.Add("tonight", new HeroItem { Label = "In your bank account", Value = Words.Money(all.Cash), Amount = all.Cash, Change = all.Rounds == 0 ? "" : Signed(all.Tonight) + " in this visit", ChangeTone = Words.ToneOf(all.Tonight), Note = all.IsPlaying ? "A hand of " + (all.Game == CasinoGame.Holdem ? "poker" : "blackjack") + " is waiting for you" : "" });
                 page.Heading("Games");
                 Game(page, "blackjack", "Blackjack", "Get closer to 21 than the dealer. Played well, it costs you about " + Keeps(all.BlackjackEdge) + ".");
+                if (all.Blinds.Count > 0) Game(page, "holdem", "Texas hold 'em", "Poker against five others. Play better than they do, and you can win. The casino takes a small part of each pot.");
                 Game(page, "roulette", "Roulette", "Red, black or a number. It costs you about " + Keeps(all.RouletteEdge) + ".");
                 Game(page, "slots", "Slot machines", "Three reels and big prizes. They cost you about " + Keeps(all.SlotEdge) + ".");
                 if (!all.IsPlaying) page.Footer.Add(new PageButton("Leave", "Leave " + place.Name, async () =>
@@ -133,14 +139,15 @@ namespace Tycoon.Screens
         private void Game(Page page, string screen, string title, string detail) => page.Add(screen, new RowItem { Title = title, Detail = detail, Tap = _kit.Go("Play", "Play " + title, screen) });
 
         /// <summary>The table the player sits at, or null after saying that there is none.</summary>
-        private async Task<CasinosView?> SitDownAsync(Page page, string title, bool isCards)
+        private async Task<CasinosView?> SitDownAsync(Page page, string title, CasinoGame game)
         {
             CasinosView all = await _kit.Game.GetCasinosAsync();
             page.Title = title;
-            if (all.Here == null || (all.IsPlaying && !isCards))
+            if (all.Here == null || (all.IsPlaying && all.Game != game))
             {
-                page.Text("away", all.Here == null ? "You are not at a casino. Go into one first." : "Finish your hand of blackjack first.", Tone.Normal);
-                page.Footer.Add(all.Here == null ? _kit.Go("Casinos", "Open the list of casinos", "casinos", ButtonStyle.Main) : _kit.Go("Blackjack", "Go to the blackjack table", "blackjack", ButtonStyle.Main));
+                bool isPoker = all.Game == CasinoGame.Holdem;
+                page.Text("away", all.Here == null ? "You are not at a casino. Go into one first." : "Finish your hand of " + (isPoker ? "poker" : "blackjack") + " first.", Tone.Normal);
+                page.Footer.Add(all.Here == null ? _kit.Go("Casinos", "Open the list of casinos", "casinos", ButtonStyle.Main) : isPoker ? _kit.Go("Texas hold 'em", "Go to the poker table", "holdem", ButtonStyle.Main) : _kit.Go("Blackjack", "Go to the blackjack table", "blackjack", ButtonStyle.Main));
                 return null;
             }
             page.Subtitle = all.Here.Name + ". " + Words.Money(all.Cash - Show.Hidden) + " in the bank";
@@ -149,6 +156,8 @@ namespace Tycoon.Screens
                 _at = all.Here.Id;
                 _stake = "";
                 _spots.Clear();
+                _blind = Money.Zero;
+                _raiseIn = Money.Zero;
             }
             return all;
         }
@@ -204,7 +213,7 @@ namespace Tycoon.Screens
 
         public async Task AddBlackjackAsync(Page page)
         {
-            CasinosView? all = await SitDownAsync(page, "Blackjack", true);
+            CasinosView? all = await SitDownAsync(page, "Blackjack", CasinoGame.Blackjack);
             if (all == null) return;
             CasinosView shown = all.Game == CasinoGame.Blackjack ? all : new CasinosView();
             AddTable(page, "table", 340, (width, height, text) => CasinoDrawings.Table(shown, Show, width, height, text));
@@ -236,7 +245,7 @@ namespace Tycoon.Screens
 
         public async Task AddRouletteAsync(Page page)
         {
-            CasinosView? all = await SitDownAsync(page, "Roulette", false);
+            CasinosView? all = await SitDownAsync(page, "Roulette", CasinoGame.Roulette);
             if (all == null) return;
             AddTable(page, "wheel", 320, (width, height, text) => CasinoDrawings.Wheel(all, Show, width, height, text));
             AddRound(page, all, CasinoGame.Roulette);
@@ -256,6 +265,91 @@ namespace Tycoon.Screens
                 if (total > all.Here.Highest) page.Text("too much", "All bets together can be at most " + Words.Money(all.Here.Highest) + ". Yours come to " + Words.Money(total) + ".", Tone.Warning);
                 else page.Footer.Add(Play("Spin for " + Words.Money(total), "Bet " + Words.Money(total) + " and spin the wheel", new SpinRoulette(_spots.ConvertAll(spot => new RouletteBet(spot.Spot, spot.Which, bet)).ToArray()), all, ButtonStyle.Main));
             }
+        }
+
+        public async Task AddHoldemAsync(Page page)
+        {
+            CasinosView? all = await SitDownAsync(page, "Texas hold 'em", CasinoGame.Holdem);
+            if (all == null) return;
+            PokerView? table = all.Game == CasinoGame.Holdem ? all.Poker : null;
+            AddTable(page, "table", 420, (width, height, text) => CasinoDrawings.Holdem(table, Show, width, height, text));
+            if (Show.IsRunning)
+            {
+                AddRound(page, all, CasinoGame.Holdem);
+                page.Footer.Add(Skip());
+                return;
+            }
+            if (all.IsPlaying && table != null)
+            {
+                AddTurn(page, all, table);
+                return;
+            }
+            _raiseIn = Money.Zero;
+            AddRound(page, all, CasinoGame.Holdem);
+            if (table != null && table.IsShown && table.Taken > Money.Zero) page.Text("taken", "The casino took " + Words.Money(table.Taken) + " of the pot.");
+            if (all.Blinds.Count == 0) return;
+            if (!all.Blinds.Contains(_blind)) _blind = table != null && all.Blinds.Contains(table.Blind) ? table.Blind : all.Blinds[0];
+            if (all.Blinds.Count > 1)
+            {
+                ChipsItem tables = page.Add("tables", new ChipsItem { Title = "Choose a table by its big blind" });
+                foreach (Money blind in all.Blinds)
+                {
+                    tables.Choices.Add(PageButton.Do(Words.Short(blind), "The table with a big blind of " + Words.Money(blind), () => { _blind = blind; return ""; }));
+                    tables.Choices[tables.Choices.Count - 1].Selected = blind == _blind;
+                }
+            }
+            bool stays = table != null && table.Blind == _blind;
+            Money stack = Money.Max(_blind * Fix.FromInt(PokerTable.FullStack), stays ? table!.Me.Stack : Money.Zero), least = GameWorld.LeastForTable(_blind);
+            page.Text("stack", all.Cash < least ? "You need at least " + Words.Money(least) + " in the bank for this table." : "You can lose at most " + Words.Money(Money.Min(stack, all.Cash)) + " in one hand. Your bets leave the bank only when you make them.", all.Cash < least ? Tone.Warning : Tone.Quiet);
+            if (table != null && stays)
+            {
+                page.Heading("At the table");
+                for (int i = 1; i < table.Seats.Count; i++) page.Row("seat " + i, table.Seats[i].Name, table.Seats[i].About, Words.Short(table.Seats[i].Stack));
+            }
+            page.Heading("The rules");
+            page.Text("rules", "Everybody gets two cards. Three more come on the table for all, then a fourth and a fifth. The best five cards out of your two and the five on the table win the pot.\nBefore each new card you can check, bet, call, raise or fold. Two players put in the small and the big blind before the cards come, so there is always something to win.\nThe others do not know your cards, and you do not know theirs. The casino takes 5% of a pot once the first three cards lie, and at most three big blinds.");
+            page.Heading("From the best hand to the lowest");
+            page.Text("hands", "Royal flush: 10, jack, queen, king and ace of one suit\nStraight flush: five in a row of one suit\nFour of a kind\nFull house: three of a kind and a pair\nFlush: five of one suit\nStraight: five in a row\nThree of a kind\nTwo pairs\nA pair\nThe highest card");
+            if (all.Cash >= least) page.Footer.Add(Play(stays ? "Next hand" : "Sit down", stays ? "Play the next hand" : "Sit down at the table with a big blind of " + Words.Money(_blind), new DealHoldem(_blind), all, ButtonStyle.Main));
+        }
+
+        /// <summary>The player has to decide: fold, go along, or bet more.</summary>
+        private void AddTurn(Page page, CasinosView all, PokerView table)
+        {
+            bool isFree = table.ToCall == Money.Zero, isFirst = table.High == Money.Zero, isAll = table.ToCall == table.Me.Stack;
+            if (_raiseIn != table.Pot)
+            {
+                // Something happened since the last choice, so that amount may mean something else now.
+                _raiseIn = table.Pot;
+                _raise = Words.Typed(table.LeastRaise);
+            }
+            if (!isFree) page.Footer.Add(Play("Fold", "Give up this hand", new PlayHoldem(PokerMove.Fold), all));
+            page.Footer.Add(Play(isFree ? "Check" : (isAll ? "All in for " : "Call ") + Words.Short(table.ToCall), isFree ? "Stay in without a bet" : "Call for " + Words.Money(table.ToCall), new PlayHoldem(PokerMove.Call), all, ButtonStyle.Main));
+            string word = isFirst ? "Bet" : "Raise to";
+            if (table.CanRaise)
+            {
+                var chips = page.Add("chips", new ChipsItem { Title = isFirst ? "Or bet" : "Or raise" });
+                Money pot = table.Pot + table.ToCall;
+                void Choice(string name, Money to)
+                {
+                    to = Money.FromUnits(to.Cents / 100);
+                    if (to < table.LeastRaise || to > table.MostRaise || (to == table.MostRaise && name != "All in")) return;
+                    chips.Choices.Add(PageButton.Do(name, word + " " + Words.Money(to), () => { _raise = Words.Typed(to); return ""; }));
+                    chips.Choices[chips.Choices.Count - 1].Selected = _raise == Words.Typed(to);
+                }
+                Choice("Least", table.LeastRaise);
+                Choice("Half the pot", table.High + pot * Fix.Ratio(1, 2));
+                Choice("The pot", table.High + pot);
+                Choice("Twice the pot", table.High + pot * Fix.FromInt(2));
+                Choice("All in", table.MostRaise);
+                if (Words.TryMoney(_raise, out Money raise) && raise.Cents % 100 == 0 && raise >= table.LeastRaise && raise <= table.MostRaise)
+                    page.Actions("do raise").All.Add(Play(raise == table.MostRaise ? "All in with " + Words.Money(table.Me.Stack) : word + " " + Words.Money(raise), word + " " + Words.Money(raise), new PlayHoldem(PokerMove.Raise, raise), all));
+                else page.Text("bad raise", "Here you can " + (isFirst ? "bet" : "raise to") + " whole dollars from " + Words.Money(table.LeastRaise) + " to " + Words.Money(table.MostRaise) + ".", Tone.Warning);
+            }
+            page.Add("round", new FiguresItem().Add("You put in", Words.Money(table.Me.In)).Add(isFree ? "To stay in" : "To call", isFree ? "Nothing" : Words.Money(table.ToCall)).Add("This visit", Signed(all.Tonight), null, Words.ToneOf(all.Tonight)));
+            if (table.CanRaise) page.Add("raise", new FieldItem { Label = isFirst ? "Another bet" : "Raise to another amount", Value = _raise, Hint = Words.Typed(table.LeastRaise), Numeric = true, MostLetters = 15, Typed = text => _raise = text, Refreshes = true });
+            page.Heading("Still in");
+            for (int i = 1; i < table.Seats.Count; i++) if (!table.Seats[i].Folded) page.Row("seat " + i, table.Seats[i].Name, table.Seats[i].About, Words.Short(table.Seats[i].Stack));
         }
 
         private static string NameOf(RouletteSpot spot, int which)
@@ -287,7 +381,7 @@ namespace Tycoon.Screens
 
         public async Task AddSlotsAsync(Page page)
         {
-            CasinosView? all = await SitDownAsync(page, "Slot machines", false);
+            CasinosView? all = await SitDownAsync(page, "Slot machines", CasinoGame.Slots);
             if (all == null) return;
             AddTable(page, "reels", 190, (width, height, text) => CasinoDrawings.Reels(all, Show, width, height, text));
             AddRound(page, all, CasinoGame.Slots);

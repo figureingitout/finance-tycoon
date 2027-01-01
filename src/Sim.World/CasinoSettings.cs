@@ -41,6 +41,9 @@ namespace Tycoon.Sim.World
         /// <summary>The largest bet on a slot machine, as a part of the largest bet at the tables.</summary>
         public Fix SlotPart;
         public List<SlotSymbol> Symbols { get; } = new List<SlotSymbol>();
+
+        /// <summary>People who sit at the poker tables. Without them there is no poker.</summary>
+        public List<PokerRegular> Regulars { get; } = new List<PokerRegular>();
         public CasinoPlace? Find(string id) => Places.Find(place => place.Id == id);
 
         /// <summary>The places on one reel.</summary>

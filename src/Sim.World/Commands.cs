@@ -150,6 +150,8 @@ namespace Tycoon.Sim.World
                 case "leave_casino": return new LeaveCasino();
                 case "deal_blackjack": return new DealBlackjack(default);
                 case "play_blackjack": return new PlayBlackjack(default);
+                case "deal_holdem": return new DealHoldem(default);
+                case "play_holdem": return new PlayHoldem(default);
                 case "spin_roulette": return new SpinRoulette();
                 case "pull_slots": return new PullSlots(default);
                 case "set_table_limits": return new SetTableLimits(0, default);
