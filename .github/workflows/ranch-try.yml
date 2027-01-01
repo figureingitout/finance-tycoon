@@ -20,6 +20,9 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - run: test -f app/Unity/Assets/Resources/Art/animals/cow_brown.png || ls app/Unity/Assets/Resources/Art/animals/*.png
       - name: Take only what a ranch needs
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
