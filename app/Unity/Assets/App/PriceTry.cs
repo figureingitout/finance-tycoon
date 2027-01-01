@@ -184,7 +184,7 @@ namespace Tycoon.App
             yield return Tap(Words("2% above"), "2% above");
             Tell("after 2% above");
             yield return new WaitForSecondsRealtime(1);
-            yield return Replace(true);
+            yield return Replace(false);
             yield return Replace(true);
             yield return Replace(false);
             Tell("after the fault");
