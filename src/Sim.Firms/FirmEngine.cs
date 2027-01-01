@@ -245,6 +245,7 @@ namespace Tycoon.Sim.Firms
             // Everything else.
             Money busySales = kind.SiteSales * level * Fix.FromInt(firm.Sites);
             Money other = Money.FromCents(WideMath.MulDiv(WideMath.MulDiv(made, kind.Price.Cents, 1_000), (level * kind.OtherMaterials * waste).Raw, Fix.Scale));
+            if (kind.IsCasino) other += PlayTables(firm, sales, today);
             Money wages = PerDay(kind.YearlyPay * Fix.FromInt(kind.Staff) * Fix.FromInt(firm.Sites) * (plan.Staff * plan.Pay * level * waste));
             Money manager = firm.RunByOwner ? Money.Zero : PerDay(ManagerPay(firm, firm.Skill));
             Money rent = PerDay(busySales * (kind.Rent * waste)) + ExtraRoom(firm);
@@ -430,6 +431,7 @@ namespace Tycoon.Sim.Firms
             Finish(firm, q);
             firm.Current = new FirmReport();
             firm.Made = firm.CouldMake = 0;
+            CloseTables(firm);
             firm.Reports.Add(q);
             if (firm.Reports.Count > Firm.ReportsKept) firm.Reports.RemoveAt(0);
             if (firm.Rehearsing) return;

@@ -2,7 +2,7 @@
   "format": 1,
   "id": "modern",
   "name": "Modern",
-  "version": "0.35.0",
+  "version": "0.38.0",
   "min_engine_version": 21,
   "max_engine_version": 21,
   "start_date": "2027-01-01",
@@ -31,6 +31,7 @@
     "choices": "choices.json",
     "things": "things.json",
     "investors": "investors.json",
+    "casino": "casino.json",
     "look": "look.json"
   }
 }

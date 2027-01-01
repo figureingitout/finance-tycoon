@@ -70,6 +70,7 @@ namespace Tycoon.Screens
             /// <summary>Leaves, snow and lights. A sky that shows none of them costs nothing.</summary>
             private void Dress(string name, float x, float y, int turn, int hue, SpritePlace place)
             {
+                name = CityCoats.NameOf(name);
                 foreach ((Coat coat, string folder) in CityCoats.Kinds)
                 {
                     if (!_scene.Sky.Shows(coat)) continue;
@@ -113,11 +114,14 @@ namespace Tycoon.Screens
             return at;
         }
 
+        /// <summary>The name of a lot's picture, with its colors if it is painted.</summary>
         public static string PictureOf(LotQuote lot)
         {
             if (lot.Works >= Fix.Ratio(35, 100)) return "site1-" + lot.Size;
             if (lot.Works >= Fix.Zero) return "site0-" + lot.Size;
-            return lot.Building.Length == 0 ? "land-" + lot.Size : CitySprites.Pick(lot.Building, lot.Number / 3, lot.Tall, lot.Wide, lot.Pool, lot.Worn);
+            if (lot.Building.Length == 0) return "land-" + lot.Size;
+            string picture = CitySprites.Pick(lot.Style.Length == 0 ? lot.Building : lot.Building + "_" + lot.Style, lot.Number / 3, lot.Tall, lot.Wide, lot.Pool, lot.Worn);
+            return HomeColors.Paint(picture, lot.WallColor, lot.RoofColor, lot.DoorColor);
         }
 
         /// <summary>Buildings with a flat roof that looks right with a name on it.</summary>

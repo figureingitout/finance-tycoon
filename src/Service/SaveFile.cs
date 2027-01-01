@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 29;
+        public const int Format = 31;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -710,7 +710,30 @@ namespace Tycoon.Service
                 if (CommandLog.Need(state, "estate")["holdings"] is JArray lots)
                     foreach (JToken lot in lots) lot["offer_by"] = 0;
             },
+
+            // Format 29 had one look for each kind of building and no paint. What the player owns stays as it is.
+            (header, body) =>
+            {
+                AddPaint((JObject)CommandLog.Need(body, "state"));
+                foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "order_building") CommandLog.Need((JObject)entry, "data")["style"] = 0;
+            },
+
+            // Format 30 had no casinos, and no tax on what is won there. They open when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["casino"] = new JObject { ["houses"] = new JObject { ["tables"] = new JArray() }, ["open"] = 0 };
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["year"]!["winnings"] = 0;
+            },
         };
+
+        private static void AddPaint(JObject state)
+        {
+            JToken estate = CommandLog.Need(state, "estate");
+            if (estate["holdings"] is JArray holdings) foreach (JToken holding in holdings) foreach (string added in new[] { "style", "paint", "painting", "next_paint", "painted_on" }) holding[added] = 0;
+            JToken firms = CommandLog.Need(state, "firms");
+            if (firms["jobs"] is JArray jobs) foreach (JToken job in jobs) job["style"] = 0;
+        }
 
         private static void AddHalfHours(JObject market)
         {

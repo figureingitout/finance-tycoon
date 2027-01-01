@@ -41,12 +41,19 @@ namespace Tycoon.App
         private long _since;
         private Vector2 _start;
         private float? _at;
+        private readonly Action<PageButton> _tapped;
+        private readonly IVisualElementScheduledItem _living;
+        private PageButton? _skips;
         private ChartSlide? _slide;
         private float _slidBefore;
         private bool _isStale;
 
-        public ChartView()
+        /// <param name="tapped">Runs a button.</param>
+        public ChartView(Action<PageButton> tapped)
         {
+            _tapped = tapped;
+            _living = schedule.Execute(Rebuild).Every(1);
+            _living.Pause();
             _chart.style.overflow = Overflow.Hidden;
             Add(_chart);
             Add(_over);
@@ -68,10 +75,15 @@ namespace Tycoon.App
 
         /// <param name="source">Makes a drawing for a given width and height.</param>
         /// <param name="slide">How far it is slid, which a finger changes, or null for a chart that stays put.</param>
-        public void Show(Func<float, float, Drawing> source, ChartSlide? slide)
+        /// <param name="lives">True to make it anew for every frame.</param>
+        /// <param name="skips">What a touch does while it changes, or null.</param>
+        public void Show(Func<float, float, Drawing> source, ChartSlide? slide, bool lives, PageButton? skips)
         {
             _source = source;
             _slide = slide;
+            _skips = skips;
+            if (lives) _living.Resume();
+            else _living.Pause();
             Rebuild();
         }
 
@@ -97,6 +109,13 @@ namespace Tycoon.App
 
         private void Down(PointerDownEvent change)
         {
+            if (_skips != null)
+            {
+                PageButton skips = _skips;
+                _skips = null;
+                _tapped(skips);
+                return;
+            }
             bool canSlide = _slide != null && _drawing?.Slides != null, canRead = _drawing?.Moments != null;
             if (_reads != Reads.Nothing || (!canRead && !canSlide)) return;
             _finger = change.pointerId;

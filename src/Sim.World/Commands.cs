@@ -97,6 +97,7 @@ namespace Tycoon.Sim.World
                 case "close_sale": return new CloseSale(0, default);
                 case "set_letting": return new SetLetting(0, false, default, default, false);
                 case "repair_lot": return new RepairLot(0);
+                case "paint_lot": return new PaintLot(0, default);
                 case "move_into": return new MoveInto(0);
                 case "take_mortgage": return new TakeMortgage(0, default, 0);
                 case "use_lot": return new UseLot(0, 0);
@@ -145,6 +146,13 @@ namespace Tycoon.Sim.World
                 case "rest_on_board": return new RestOnBoard(0);
                 case "throw_party": return new ThrowParty(0);
                 case "give_thing": return new GiveThing(0);
+                case "visit_casino": return new VisitCasino("");
+                case "leave_casino": return new LeaveCasino();
+                case "deal_blackjack": return new DealBlackjack(default);
+                case "play_blackjack": return new PlayBlackjack(default);
+                case "spin_roulette": return new SpinRoulette();
+                case "pull_slots": return new PullSlots(default);
+                case "set_table_limits": return new SetTableLimits(0, default);
                 case "decide": return new Decide(0, 0);
                 case "apply_for_bank": return new ApplyForBank("", "", "", default);
                 case "apply_to_buy_bank": return new ApplyToBuyBank(0, default);

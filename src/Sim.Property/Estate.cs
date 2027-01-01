@@ -91,6 +91,7 @@ namespace Tycoon.Sim.Property
         private Holding Fresh(Lot lot)
         {
             var holding = new Holding { Lot = lot.Number, OwnerName = lot.Owner, Building = lot.Building, Area = lot.Building < 0 ? 0 : lot.Area, Quality = lot.Quality, Condition = lot.Condition, YearBuilt = lot.YearBuilt };
+            if (lot.Building >= 0) holding.Style = StyleFor(lot.Number, lot.Building);
             if (lot.Building >= 0 || lot.Grows < 0) return holding;
             Space space = Market.Of(lot.Neighborhood, _map.Buildings[lot.Grows].Use);
             if (space.Peak < lot.GrowsAt) return holding;
@@ -100,6 +101,7 @@ namespace Tycoon.Sim.Property
             holding.Area = lot.Area;
             holding.Condition = Fix.Ratio(95, 100);
             holding.YearBuilt = 0;
+            holding.Style = StyleFor(lot.Number, lot.Grows);
             return holding;
         }
 
@@ -277,6 +279,12 @@ namespace Tycoon.Sim.Property
                     holding.Condition = Fix.Max(holding.Condition, AfterRepair);
                     Events.Add(new EstateEvent(EstateEventKind.Repaired, holding, owner, Money.Zero));
                 }
+                if (holding.Painting && today >= holding.PaintedOn)
+                {
+                    holding.Painting = false;
+                    holding.Paint = holding.NextPaint;
+                    Events.Add(new EstateEvent(EstateEventKind.Painted, holding, owner, Money.Zero));
+                }
                 if (today.Weekday == 1 && holding.Asking > Money.Zero) LookForBuyer(holding, owner);
             }
             HoldAuctions();
@@ -381,7 +389,7 @@ namespace Tycoon.Sim.Property
             holding.Paid = paid;
             holding.Works = holding.WrittenOff = holding.LossKept = holding.Asking = holding.Offer = Money.Zero;
             holding.Loan = 0;
-            holding.IsHome = holding.Repairing = holding.Renovating = holding.HasOffice = holding.ByOffice = false;
+            holding.IsHome = holding.Repairing = holding.Painting = holding.Renovating = holding.HasOffice = holding.ByOffice = false;
             ClearUse(holding);
             holding.DaysLived = 0;
             if (to == null)

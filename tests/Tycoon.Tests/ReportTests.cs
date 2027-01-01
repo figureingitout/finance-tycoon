@@ -9,7 +9,10 @@ using Tycoon.Screens;
 using Tycoon.Service;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.Property;
+using Listing = Tycoon.Sim.Markets.Listing;
 using Tycoon.Sim.World;
 using Xunit;
 
@@ -167,6 +170,148 @@ public sealed class ReportTests : IDisposable
         // The same things are still known after the app was closed.
         string kept = ReportBook.Read(_book.Write(), () => _today, "0.27.1").SoFar(null);
         Assert.Equal(text, kept);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
+    public async Task Fancy_things_and_dealerships_are_in_the_report_and_it_stays_short()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        _book.SoFar(game);
+        CommandResult gift = world.Submit(world.GameOwner, world.Actors.LastNumber(world.GameOwner) + 1, new OwnerAction(OwnerReason.Test, new GiveMoney(world.Player, GameWorld.MostByHand)));
+        Assert.True(gift.Accepted, gift.Message);
+        game.Pass(24);
+        async Task Do(Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            Assert.True(result.Accepted, result.Message);
+        }
+        foreach (DealerKind dealer in world.Settings.Things!.Dealers)
+            if (dealer.Business.Length > 0) await Do(new FoundFirm(dealer.Business, world.Goods.Settings.Regions[0].Id, "Zebra " + dealer.Id, world.Firms.Settings.Find(dealer.Business)!.SiteCost * Fix.FromInt(4), 0));
+        await Do(new BuyThing("smallbatch"));
+        foreach (ThingKind kind in world.Settings.Things.Kinds) await Do(new BuyThing(kind.Id));
+        await Do(new SellThing(world.Things.First(thing => thing.Kind == "scooter").Number));
+        await Do(new RestOnBoard(world.Things.First(thing => thing.Kind == "moonhouse").Number));
+        await Do(new ThrowParty(world.Things.First(thing => thing.Kind == "island").Number));
+        for (int i = 0; i < 14; i++)
+        {
+            game.Pass(24 * 30);
+            _book.SoFar(game);
+        }
+        await Do(new BuyThing("sports"));
+
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        Assert.Contains("boats, cars and other things, 83 of 81 kinds: moonhouse $", text);
+        Assert.Contains("and 51 more kinds", text);
+        Assert.Contains("pays what dealers pay at: cardealer, bikedealer, boatdealer, aircraftdealer, jeweler, auctionhouse", text);
+        foreach (string fact in new[] { "Motorcycle, bought 11", "Motorcycle, sold 1", "Bottle, bought 7", "weeks off on them 1", "parties on them 1", "bought for what dealers pay 1", "car_dealer, sales $", "car_dealer, profit " }) Assert.Contains(fact, text);
+        Assert.DoesNotContain("sold for more than it cost", text);
+        Assert.DoesNotContain("sold nothing for a quarter", text);
+        Assert.DoesNotContain("Zebra", text);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
+    public async Task Ordered_styles_and_painted_houses_are_in_the_report()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        Estate estate = world.Estate;
+        _book.SoFar(game);
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000))).Accepted);
+        async Task Do(Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            Assert.True(result.Accepted, result.Message);
+        }
+        async Task<Holding> Buy(Predicate<Holding> such)
+        {
+            Holding lot = Enumerable.Range(0, estate.Map.Neighborhoods.Count).SelectMany(n => estate.Lots.In(n)).Select(estate.Of).First(item => item.Owner == null && such(item) && world.JobOn(item.Lot) == null && estate.AuctionOf(item.Lot) == null && estate.LeasebackOf(item.Lot) == null);
+            await Do(new BuyLot(lot.Lot, estate.ListingOf(lot).Asking * Fix.Ratio(12, 10), Money.Zero, 0, false));
+            return estate.Find(lot.Lot)!;
+        }
+        int mansion = estate.Map.FindBuilding("mansion");
+        Holding house = await Buy(item => estate.KindOf(item)?.Id == "house"), ground = await Buy(item => item.Building < 0 && estate.MayBuild(estate.GroundOf(item), mansion));
+        await Do(new PaintLot(house.Lot, new HomePaint(1, 2, 3)));
+        await Do(new OrderBuilding(ground.Lot, mansion, 2));
+        game.Pass(24 * (estate.Map.Paints.Days + 2));
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        foreach (string fact in new[] { "houses painted, painters at work: 1, 0", "ordered " + estate.Map.Buildings[mansion].Styles[1].Id + " 1", "painters called 1", "painted 1", "paid for paint $" }) Assert.Contains(fact, text);
+        Assert.Contains("LOOKS WRONG (times, the largest one)\n  nothing\n", text);
+
+        // What must never happen is told.
+        house.Paint = default;
+        house.Painting = true;
+        house.PaintedOn = world.Today.AddDays(-3);
+        await Do(new OpenBrokerage(Money.FromUnits(1_000)));
+        text = _book.SoFar(game);
+        Assert.Contains("painters who do not finish", text);
+        Assert.Contains("a house in colors nobody ordered", text);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
+    public async Task Casinos_are_in_the_report_and_a_game_that_pays_too_much_looks_wrong()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        _book.SoFar(game);
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000))).Accepted);
+        async Task Do(Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            Assert.True(result.Accepted, result.Message);
+        }
+        FirmKind room = world.Firms.Settings.Kinds.First(kind => kind.IsCasino);
+        await Do(new FoundFirm(room.Id, world.Goods.Settings.Regions[0].Id, "Zebra", room.SiteCost * Fix.FromInt(4), 0));
+        CasinoPlace place = world.Settings.Casinos!.Places[0];
+        Money bet = world.LowestBet(place);
+        await Do(new VisitCasino(place.Id));
+        for (int i = 0; i < 400; i++) await Do(new SpinRoulette(new RouletteBet(RouletteSpot.Red, 0, bet)));
+        for (int i = 0; i < 2_100; i++)
+        {
+            await Do(new PullSlots(bet));
+            if (i % 100 == 0) _book.SoFar(game); // The app looks far more often.
+        }
+        _book.SoFar(game);
+        for (int i = 0; i < 400; i++)
+        {
+            await Do(new DealBlackjack(bet));
+            while (world.GuestOf(world.Player)!.IsPlaying) await Do(new PlayBlackjack(BlackjackMove.Stand));
+        }
+        await Do(new LeaveCasino());
+        _book.SoFar(game);
+        for (int i = 0; i < 4; i++) game.Pass(24 * 30);
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        foreach (string fact in new[] { "Roulette, rounds 400", "Slots, rounds 2,100", "Blackjack, rounds 400", "Roulette, bet $", "Slots, paid out $", "visits 1", "casino " + room.Id + ", limits", "casinos, visits, bet, won or lost" }) Assert.Contains(fact, text);
+        Assert.DoesNotContain("far from its rules", text);
+        Assert.DoesNotContain("Zebra", text);
+
+        // A table that always pays is told.
+        await Do(new VisitCasino(place.Id));
+        await Do(new SpinRoulette(new RouletteBet(RouletteSpot.Red, 0, bet)));
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        for (int i = 0; i < 300; i++)
+        {
+            guest.Rounds++;
+            guest.Paid = guest.Staked * Fix.FromInt(2);
+            game.Deliver();
+        }
+        text = _book.SoFar(game);
+        Assert.Contains("a casino game far from its rules", text);
         Assert.True(text.Length < 16_000, text.Length + " letters");
     }
 

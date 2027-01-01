@@ -1,5 +1,24 @@
 {
   "versions": [
+    {"number": "0.38.0", "date": "2026-12-31", "changes": [
+      "Casinos. Go to The Brass Magpie, Marigold Court or The Midnight Orchard whenever you like and play blackjack, American roulette or the slot machines. Cards are dealt, the wheel turns and the reels roll, and a tap skips ahead.",
+      "Every game shows its odds. The house wins a little more than it pays, as in real life, so playing for long costs money. What you win counts as income for your taxes.",
+      "Own a casino: a card room, a casino, a casino resort, or a whole casino city for the richest. You choose how high guests may bet. High limits bring richer guests, and days on which the house loses a lot.",
+      "Play at your own casino too. What you lose there goes into its till."
+    ]},
+    {"number": "0.37.0", "date": "2026-12-31", "changes": [
+      "Paint your house. Pick colors for the walls, the roof and the front door, and see them before you pay. The painters need a few days, and your house shows its new colors everywhere, also on the map.",
+      "Sixteen styles of villas, mansions and estates: a Tuscan villa, a beach house, a Tudor manor, a castle and more. They stand around the cities and some are for sale.",
+      "When you build a villa, a mansion or an estate, you choose its style.",
+      "A new style or a new color does not change what a home is worth. Homes you already own keep their look."
+    ]},
+    {"number": "0.36.0", "date": "2026-12-31", "changes": [
+      "Fifty-eight more fancy things, eighty-two in all: an island, your own rocket, a home that circles the Earth, and a $2 trillion house on the Moon.",
+      "Eleven motorcycles, from a town scooter to one that runs on its own tiny star.",
+      "Things to collect: old bottles, coins and stamps, baseball cards and comics, instruments, a dinosaur and a piece of Mars. Many gain value in a usual year, but prices can also fall.",
+      "Seven dealers to shop at, from Kickstand Row for motorcycles to Pemberwick's for everything rare.",
+      "Own a dealership yourself. It earns money like any other business, and while yours is open you pay about a tenth less for most of what it sells."
+    ]},
     {"number": "0.35.0", "date": "2026-12-31", "changes": [
       "The people and hedge funds from the stock market buy homes and buildings too. Thousands of places now belong to somebody you can look up, from a beginner with a first flat to a fund with office towers.",
       "They sell for a reason: a good profit, falling prices, or heavy losses on the stock market. Somebody who has to sell asks less and takes less.",

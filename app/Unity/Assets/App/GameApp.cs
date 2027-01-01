@@ -310,6 +310,7 @@ namespace Tycoon.App
             int whole = (int)_milliseconds;
             _milliseconds -= whole;
             _stale |= _screens.Played(whole);
+            for (Cue cue = _screens.TakeCue(); cue != Cue.None; cue = _screens.TakeCue()) _sound.Table(cue, _settings.Sounds);
             _sound.Update();
             int synced = _session.SyncCount;
 
@@ -523,6 +524,9 @@ namespace Tycoon.App
             _watch.Restart();
             try
             {
+
+                // VoiceOver asks where things are at once, so for a listener nothing moves.
+                _drawer.Moves = _screens.TablesMove = _settings.Movement && !PhoneFeel.ReducesMotion && !AssistiveSupport.isScreenReaderEnabled;
                 _frame = await _screens.BuildAsync();
                 Say(_frame.News, _frame.NewsOpens);
                 if (_frame.Result != null)
@@ -535,9 +539,6 @@ namespace Tycoon.App
                 _panel.scale = Scale;
                 _root.style.paddingBottom = _phone.Keyboard / Scale;
                 _root.style.backgroundColor = (Color)Palette.Of(Ink.Background);
-
-                // VoiceOver asks where things are at once, so for a listener nothing moves.
-                _drawer.Moves = _settings.Movement && !PhoneFeel.ReducesMotion && !AssistiveSupport.isScreenReaderEnabled;
                 bool changed = _drawer.Show(new PageLayout(Options()).Screen(_frame, Toast(), _toast.Length > 0 ? _result : null, PageButton.Do("Put away", "Put the message away", () => { _toast = ""; return ""; })));
                 DescribeForVoiceOver(changed);
                 _reports?.Time("page " + _screens.Open, _watch.Elapsed.TotalMilliseconds, 33);

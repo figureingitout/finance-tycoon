@@ -73,6 +73,10 @@ namespace Tycoon.Charts
 
         /// <summary>The frame of a monitor.</summary>
         Bezel,
+
+        /// <summary>The cloth of a card table, and what is red on paper, such as hearts on a card.</summary>
+        Felt,
+        PaperRed,
     }
 
     public enum TextAlign

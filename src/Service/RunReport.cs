@@ -19,7 +19,7 @@ namespace Tycoon.Service
     /// </summary>
     internal static class RunReport
     {
-        private const int MostShown = 12;
+        private const int MostShown = 12, MostThings = 30;
         private static readonly Fix BigMove = Fix.Ratio(5, 100);
 
         public static string Make(GameWorld world, RunMarks marks, WeeklyGoals week, long playMilliseconds)
@@ -66,6 +66,16 @@ namespace Tycoon.Service
                         + (quarter == null ? ", none yet" : ", " + quarter.Sales.Said + ", " + quarter.OwnProfit.Said));
                 }
             }
+            if (world.HasFirms)
+            {
+                foreach (Firm firm in world.Firms.Firms)
+                {
+                    if (firm.Owner != world.Player || !firm.Kind.IsCasino) continue;
+                    Money luck = firm.Tables.Luck;
+                    foreach (Money past in firm.Tables.Past) luck += past;
+                    Line(text, "casino " + firm.Kind.Id + ", limits, tables win in a usual year, lucky or unlucky by, last year's sales and profit", firm.Tables.Limits + ", " + world.Firms.TablesWin(firm).Said + ", " + luck.Said + ", " + firm.LastYear(q => q.Sales).Said + ", " + firm.LastYear(q => q.OwnProfit).Said);
+                }
+            }
             if (world.HasBanks)
             {
                 foreach (Bank bank in world.Banks.Banks)
@@ -78,16 +88,29 @@ namespace Tycoon.Service
             if (world.HasEstate) AddLots(text, world);
             if (world.HasThings && world.Things.Count > 0)
             {
-                var things = new List<string>();
-                foreach (Thing thing in world.Things) things.Add(thing.Kind + " " + world.ValueOf(thing).Said);
-                Line(text, "boats, cars and other things", string.Join(", ", things));
+                var kinds = new List<(string Kind, int Count, Money Worth)>();
+                foreach (Thing thing in world.Things)
+                {
+                    int at = kinds.FindIndex(item => item.Kind == thing.Kind);
+                    if (at < 0) kinds.Add((thing.Kind, 1, world.ValueOf(thing)));
+                    else kinds[at] = (thing.Kind, kinds[at].Count + 1, kinds[at].Worth + world.ValueOf(thing));
+                }
+                kinds.Sort((a, b) => a.Worth != b.Worth ? b.Worth.CompareTo(a.Worth) : string.CompareOrdinal(a.Kind, b.Kind));
+                var list = new List<string>();
+                for (int i = 0; i < Math.Min(MostThings, kinds.Count); i++) list.Add((kinds[i].Count > 1 ? Whole(kinds[i].Count) + " " : "") + kinds[i].Kind + " " + kinds[i].Worth.Said);
+                Line(text, "boats, cars and other things, " + Whole(world.Things.Count) + " of " + Whole(kinds.Count) + " kinds", string.Join(", ", list) + (kinds.Count > MostThings ? ", and " + Whole(kinds.Count - MostThings) + " more kinds" : ""));
             }
+            if (!world.HasThings) return;
+            var dealers = new List<string>();
+            foreach (DealerKind dealer in world.Settings.Things!.Dealers) if (world.OwnDealer(world.PlayerPerson, dealer.Business) != null) dealers.Add(dealer.Id);
+            if (dealers.Count > 0) Line(text, "pays what dealers pay at", string.Join(", ", dealers));
         }
 
         private static void AddLots(StringBuilder text, GameWorld world)
         {
             var kinds = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            int let = 0, empty = 0, works = 0;
+            var styles = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            int let = 0, empty = 0, works = 0, painted = 0, painting = 0;
             Money rent = Money.Zero, costs = Money.Zero, owed = Money.Zero;
             foreach (Holding lot in world.Estate.Holdings)
             {
@@ -95,6 +118,14 @@ namespace Tycoon.Service
                 string kind = lot.Building < 0 ? "empty lot" : world.Estate.Map.Buildings[lot.Building].Id;
                 kinds.TryGetValue(kind, out int before);
                 kinds[kind] = before + 1;
+                if (lot.Building >= 0 && world.Estate.Map.Buildings[lot.Building].Styles.Count > 0)
+                {
+                    string style = RunWatch.StyleName(world.Estate.Map.Buildings[lot.Building], lot.Style);
+                    styles.TryGetValue(style, out int same);
+                    styles[style] = same + 1;
+                }
+                if (!lot.Paint.IsOriginal) painted++;
+                if (lot.Painting) painting++;
                 if (lot.Let > 0) let++;
                 else if (lot.Letting) empty++;
                 if (world.JobOn(lot.Lot) != null) works++;
@@ -106,6 +137,13 @@ namespace Tycoon.Service
             var list = new List<string>();
             foreach (KeyValuePair<string, int> kind in kinds) list.Add(Whole(kind.Value) + " " + kind.Key);
             Line(text, "buildings", string.Join(", ", list));
+            if (styles.Count > 0)
+            {
+                list.Clear();
+                foreach (KeyValuePair<string, int> style in styles) list.Add(Whole(style.Value) + " " + style.Key);
+                Line(text, "styles of villas, mansions and estates", string.Join(", ", list));
+            }
+            if (painted + painting > 0) Line(text, "houses painted, painters at work", Whole(painted) + ", " + Whole(painting));
             Line(text, "let, looking for a tenant, being worked on, last month's rent and costs, owed on them", Whole(let) + ", " + Whole(empty) + ", " + Whole(works) + ", " + rent.Said + ", " + costs.Said + ", " + owed.Said);
         }
 
@@ -116,6 +154,8 @@ namespace Tycoon.Service
             Sim.Life.Person person = world.PlayerPerson;
             Line(text, "age, job, pay a year, studying", Whole(person.AgeOn(world.Today)) + ", " + (person.Job.Length == 0 ? "none" : person.Job) + ", " + person.YearlyPay.Said + ", " + (person.Course.Length == 0 ? "nothing" : person.Course));
             Line(text, "credit score, owed, unpaid bills, bankruptcies", Whole(world.Life.ScoreOf(person, world.Today).Value) + ", " + person.Credit.Owed().Said + ", " + Whole(person.Overdue.Count) + ", " + Whole(person.Credit.Bankruptcies.Count));
+            if (world.HasCasinos && world.GuestOf(world.Player) is CasinoGuest guest)
+                Line(text, "casinos, visits, bet, won or lost, best round, there now", Whole(guest.Visits) + ", " + guest.Bet.Said + ", " + guest.Ever.Said + ", " + guest.BestRound.Said + ", " + (guest.IsThere ? "yes" : "no"));
             if (world.HasFamilies)
             {
                 Family family = world.FamilyOf(world.Player);

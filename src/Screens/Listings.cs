@@ -19,7 +19,7 @@ namespace Tycoon.Screens
         public static string PhotoOf(LotQuote lot, int side = 0)
         {
             string name = CityMap.PictureOf(lot);
-            return HasPhoto(name) ? "photo/" + name + (side == 0 ? "-a" : "-b") : "city/" + name;
+            return HasPhoto(name) ? "photo/" + HomeColors.Change(name, picture => picture + (side == 0 ? "-a" : "-b")) : "city/" + name;
         }
 
         internal static bool HasPhoto(string name) => !name.StartsWith("site", System.StringComparison.Ordinal) && !name.Contains("_tall") && !name.Contains("_wide") && !name.Contains("_pool");
@@ -28,7 +28,12 @@ namespace Tycoon.Screens
         public static List<(string Name, string Where)> PhotosOf(LotQuote lot)
         {
             var all = new List<(string, string)> { (PhotoOf(lot), HasPhoto(CityMap.PictureOf(lot)) ? "From the street" : "From above") };
-            if (HasPhoto(CityMap.PictureOf(lot))) all.Add((PhotoOf(lot, 1), "From the corner"));
+            if (HasPhoto(CityMap.PictureOf(lot)))
+            {
+                // Homes in a style were photographed only from the front.
+                if (HomeColors.HasStyle(CityMap.PictureOf(lot))) all.Add(("city/" + CityMap.PictureOf(lot), "From above"));
+                else all.Add((PhotoOf(lot, 1), "From the corner"));
+            }
             string room = lot.Worn || lot.Works >= Fix.Zero ? "" : RoomOf(lot.Building);
             if (room.Length > 0) all.Add((room, "Inside"));
             return all;
@@ -59,7 +64,7 @@ namespace Tycoon.Screens
         {
             if (lot.Building.Length == 0) return "Empty land, " + Words.Acres(lot.Ground);
             string size = Words.Number(lot.Area) + " sq ft";
-            if (IsHouse(lot)) return Words.Count(BedroomsOf(lot), "bed") + ", " + size + ", " + Words.Acres(lot.Ground);
+            if (IsHouse(lot)) return (lot.StyleName.Length > 0 ? lot.StyleName + ", " : "") + Words.Count(BedroomsOf(lot), "bed") + ", " + size + ", " + Words.Acres(lot.Ground);
             return lot.Kind + (lot.Units > 1 ? ", " + Words.Count(lot.Units, UnitOf(lot.Space)) : "") + ", " + size;
         }
 

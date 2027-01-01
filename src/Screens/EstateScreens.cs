@@ -710,6 +710,7 @@ namespace Tycoon.Screens
             if (quote.Building.Length == 0) facts.Add("Worth an acre", Words.Short(Words.AnAcre(quote.Value, quote.Ground)));
             if (quote.Building.Length > 0)
             {
+                if (quote.StyleName.Length > 0) facts.Add("Style", quote.StyleName);
                 facts.Add("Floor space", Words.Number(lot.Area) + " sq ft").Add("Built", Lasts(lot)).Add("Condition", Words.Percent(quote.Condition, "0"), _kit.Term("condition")).Add("Finish", Finishes[lot.Finish], _kit.Term("finish")).Add("Floors", Words.Number(lot.Floors)).Add(lot.CanLive ? "Homes" : "Units", Words.Number(lot.Units));
                 if (lot.Extras.Count > 0) facts.Add("Added", string.Join(", ", lot.Extras));
                 if (lot.CanLive) facts.Add("Comfort to live in", Words.Whole(lot.Comfort), _kit.Term("comfort"));
@@ -1000,6 +1001,11 @@ namespace Tycoon.Screens
             if (quote.Building.Length > 0 && !leased && !lot.Jobs.Exists(job => job.Work == JobWork.New) && lot.Upgrades.Exists(item => !item.Blocked))
                 Row(page, "upgrade", number, lot.Works == null ? "Upgrade it" : "Upgrade more", lot.Works != null ? "Several things can be done at the same time" : "Make it nicer" + (lot.Upgrades.Exists(item => item.Work == JobWork.Floors) ? ", taller" : "") + (lot.Upgrades.Exists(item => item.Name.Length > 0) ? " or add on to it" : ""));
             AddSignRow(page, quote);
+            if (lot.Paint is PaintView paint && !lot.Jobs.Exists(job => job.Work == JobWork.New && job.State >= JobState.Permit))
+            {
+                if (paint.IsPainting) page.Row("paint", "New paint", "Done on " + paint.DoneOn.Words);
+                else Row(page, "paint", number, "Paint it", "Choose colors for the walls, the roof and the front door");
+            }
             Row(page, "mortgage", number, "Mortgage", lot.Loan == 0 ? "None. Borrow on it" : Words.Money(quote.Owed) + " at " + Words.Percent(lot.Rate) + ", change it");
             if (lot.Works == null) Row(page, "build", number, quote.Building.Length == 0 ? "Build something" : "Tear down and build new", Words.Count(lot.Plans.Count, "kind") + " of building may stand here");
             Row(page, "selllot", number, "Sell it", quote.ForSale ? "For sale at " + Words.Money(quote.Asking) : "About " + Words.Money(quote.Value));
@@ -1379,11 +1385,87 @@ namespace Tycoon.Screens
                 {
                     Title = plan.Name, Detail = Words.Number(plan.Area) + " sq ft, " + UnitsOf(lot, plan) + "\nAbout " + Words.Money(plan.Cost) + " and " + Words.Count((plan.Days + 29) / 30, "month") + "\nRent up to " + Words.Money(plan.Rent) + " a month",
                     Value = Words.Money(plan.Worth), Note = Words.Money(Words.Size(gain)) + (gain < Money.Zero ? " less than all costs" : " more than all costs"), NoteTone = Words.ToneOf(gain),
-                    Tap = _kit.Risky("order_building", "Ask builders", "Ask builders for prices: " + plan.Name, new OrderBuilding(lot.Quote.Number, plan.Building)),
+                    Tap = plan.Styles.Count > 0 ? _kit.Sheet("Choose a style", "Choose a style for the " + plan.Name, "style:" + Text(lot.Quote.Number) + "-" + Text(plan.Building))
+                        : _kit.Risky("order_building", "Ask builders", "Ask builders for prices: " + plan.Name, new OrderBuilding(lot.Quote.Number, plan.Building)),
                 });
             }
             if (lot.Plans.Count == 0) page.Text("none", "The city allows nothing new on this lot.");
             page.Text("means", "The figure on the right is what the finished lot would be worth at today's prices. All costs count the building, what the lot is worth now and any tearing down.");
+        }
+
+        /// <summary>The ways a villa, mansion or estate can look, before builders are asked.</summary>
+        /// <param name="about">The number of the lot and of the building, such as "812-17".</param>
+        public async Task AddStyleAsync(Page page, string about)
+        {
+            string[] parts = about.Split('-');
+            LotView? lot = await FindAsync(page, parts[0], true);
+            if (lot == null) return;
+            page.Title = "Choose a style";
+            page.Subtitle = lot.Quote.Address;
+            PlanView? plan = lot.Works != null || parts.Length < 2 ? null : lot.Plans.Find(item => item.Building == Number(parts[1]));
+            if (plan == null)
+            {
+                page.Text("none", "Nothing new can be built here now.");
+                return;
+            }
+            page.Text("how", "Every style has " + Words.Number(plan.Area) + " sq ft, the same comfort, and costs about " + Words.Money(plan.Cost) + ". Later you can paint the walls, the roof and the front door in other colors.", Tone.Normal);
+            void Add(int number, string id, string name, string means)
+            {
+                string kind = plan.Id + (id.Length > 0 ? "_" + id : "");
+                page.Add("style " + number, new ListingItem
+                {
+                    Photo = "city/" + CitySprites.Pick(kind, lot.Quote.Number / 3), Price = name, Facts = means, Place = "Finished in about " + Words.Count((plan.Days + 29) / 30, "month"),
+                    Tap = _kit.Risky("order_building", "Ask builders", "Ask builders for prices: " + name, new OrderBuilding(lot.Quote.Number, plan.Building, number)),
+                });
+            }
+            Add(0, "", "Classic " + plan.Name.ToLowerInvariant(), "The usual look around here");
+            for (int i = 0; i < plan.Styles.Count; i++) Add(i + 1, plan.Styles[i].Id, plan.Styles[i].Name, plan.Styles[i].About);
+        }
+
+        private HomePaint _paint;
+
+        public async Task AddPaintAsync(Page page, string about)
+        {
+            LotView? lot = await FindAsync(page, about, true);
+            if (lot == null) return;
+            page.Title = "Paint it";
+            page.Subtitle = lot.Quote.Address;
+            if (!(lot.Paint is PaintView paint))
+            {
+                page.Text("none", "Painters only work on houses.");
+                return;
+            }
+            string picture = PictureOf(lot.Quote);
+            if (paint.IsPainting)
+            {
+                page.Text("busy", "Painters are at work until " + paint.DoneOn.Words + ".", Tone.Normal);
+                return;
+            }
+            if (IsNew("paint:" + about)) _paint = paint.Now;
+            string ColorOf(List<PaintColor> colors, int number) => number == 0 ? "" : colors[number - 1].Color;
+            page.Add("picture", new PictureItem { Name = HomeColors.Paint(picture, ColorOf(paint.Walls, _paint.Walls), ColorOf(paint.Roofs, _paint.Roof), ColorOf(paint.Doors, _paint.Door)), Shows = "Your house in these colors" });
+            void Add(string key, string title, int part, List<PaintColor> colors, int chosen, Func<int, HomePaint> choose)
+            {
+                string original = HomeColors.Original(picture, part);
+                if (original.Length == 0) return;
+                var item = new SwatchesItem { Title = title };
+                void Choice(int number, string name, string color) => item.Choices.Add((new PageButton(name, title + ": " + name, () => { _paint = choose(number); return Task.FromResult(""); }) { Selected = number == chosen }, color));
+                Choice(0, "Original", original);
+                for (int i = 0; i < colors.Count; i++) Choice(i + 1, colors[i].Name, colors[i].Color);
+                page.Add(key, item);
+            }
+            Add("walls", "Walls", 0, paint.Walls, _paint.Walls, number => new HomePaint(number, _paint.Roof, _paint.Door));
+            Add("roof", "Roof", 1, paint.Roofs, _paint.Roof, number => new HomePaint(_paint.Walls, number, _paint.Door));
+            Add("door", "Front door", 2, paint.Doors, _paint.Door, number => new HomePaint(_paint.Walls, _paint.Roof, number));
+
+            Money cost = (_paint.Walls == paint.Now.Walls ? Money.Zero : paint.WallCost) + (_paint.Roof == paint.Now.Roof ? Money.Zero : paint.RoofCost) + (_paint.Door == paint.Now.Door ? Money.Zero : paint.DoorCost);
+            if (_paint.Equals(paint.Now))
+            {
+                page.Text("means", "Pick a color to see it on your house. Paint does not change what the house is worth.");
+                return;
+            }
+            page.Text("means", "Takes " + Words.Count(paint.Days, "day") + ". Paint does not change what the house is worth.");
+            page.Actions("order", _kit.Act("Paint it for " + Words.Money(cost), "Have the house painted for " + Words.Money(cost), new PaintLot(lot.Quote.Number, _paint), ButtonStyle.Main));
         }
 
         private static string UnitsOf(LotView lot, PlanView plan) => plan.Units == 1 ? "for one tenant" : Words.Number(plan.Units) + (plan.Id == "hotel" ? " rooms" : " units");
@@ -1489,7 +1571,12 @@ namespace Tycoon.Screens
             int firm = Number(about);
             page.Heading("Being built", _kit.Term("job_stage"));
             foreach (WorksView job in jobs.Under) AddProgress(page, "job " + job.Number, job, job.Name);
-            if (jobs.Under.Count == 0) page.Text("no-jobs", "No jobs right now. Without one it only earns from small repairs.");
+            if (jobs.Under.Count == 0)
+            {
+                page.Text("no-jobs", "No jobs right now. Without one it only earns from small repairs.");
+                if (jobs.Open.Count > 0 && jobs.Open.TrueForAll(job => !job.CanCarry))
+                    page.Text("short", "It has too little money in its account for the jobs below. Wages and materials come long before the first payment, so pay in some of your own.", Tone.Warning);
+            }
 
             page.Heading("Who names the prices");
             bool automatic = jobs.Margin >= Fix.Zero;

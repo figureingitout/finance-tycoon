@@ -52,11 +52,11 @@ namespace Tycoon.Content
                     kind.SmallestJob = item.WholeNumber("smallest_job", 1, 10_000_000);
                     kind.LargestJob = item.WholeNumber("largest_job", kind.SmallestJob, 10_000_000);
                 }
-                kind.SiteSales = item.Amount("site_sales", 1_000m, 1_000_000_000m);
-                kind.SiteCost = item.Amount("site_cost", 1_000m, 1_000_000_000m);
+                kind.SiteSales = item.Amount("site_sales", 1_000m, 1_000_000_000_000m);
+                kind.SiteCost = item.Amount("site_cost", 1_000m, 1_000_000_000_000m);
                 kind.DaysToOpen = item.WholeNumber("days_to_open", 1, 2_000);
                 kind.EquipmentYears = item.WholeNumber("equipment_years", 1, 100);
-                kind.Staff = item.WholeNumber("staff", 0, 10_000);
+                kind.Staff = item.WholeNumber("staff", 0, 400_000);
                 kind.YearlyPay = item.Amount("yearly_pay", 1_000m, 1_000_000m);
                 kind.Inputs.AddRange(GoodsPack.Shares(item, "inputs", goods, 0.90m));
                 kind.OtherMaterials = item.Rate("other_materials", 0m, 0.90m);
@@ -65,7 +65,8 @@ namespace Tycoon.Content
                 kind.Cyclicality = item.Rate("cyclicality", 0m, 4m);
                 kind.BossHours = item.WholeNumber("boss_hours", 5, 60);
                 kind.MostSites = item.WholeNumber("most_sites", 1, 200);
-                kind.Weight = item.WholeNumber("weight", 1, 1_000);
+                kind.Weight = item.WholeNumber("weight", 0, 1_000);
+                if (item.Has("gambling")) kind.Gambling = item.Rate("gambling", 0.05m, 0.95m);
                 kind.NameEndings.AddRange(item.Texts("name_endings"));
                 Fix margin = Margin(kind);
                 if (kind.SiteSales > Money.Zero && (margin < Fix.Ratio(1, 100) || margin > Fix.Ratio(40, 100)))

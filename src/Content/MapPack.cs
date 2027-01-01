@@ -22,6 +22,7 @@ namespace Tycoon.Content
                 BuyingFee = file.Rate("buying_fee", 0m, 0.10m), SellingFee = file.Rate("selling_fee", 0m, 0.10m),
             };
             ReadMortgages(file, map.Mortgages);
+            if (file.Has("paints")) ReadPaints(file, map.Paints);
             var ids = new HashSet<string>();
             var plain = new List<string>();
             foreach (FieldReader item in file.Items("uses", 1, 10))
@@ -52,6 +53,16 @@ namespace Tycoon.Content
                     if (kind.Size == 1) item.Problem("size", "must be 2 or 4 on the grand street");
                 }
                 if (kind.IsGrand && kind.IsCountry) item.Problem("country", "does not go with luxury");
+                kind.TakesPaint = item.Has("paint") && item.Flag("paint");
+                if (item.Has("styles"))
+                {
+                    var looks = new HashSet<string>();
+                    foreach (FieldReader style in item.Items("styles", 1, 30))
+                    {
+                        kind.Styles.Add(new HomeStyle { Id = style.NewId("id", looks), Name = style.Text("name"), About = style.Text("about"), HasPool = style.Has("pool") && style.Flag("pool") });
+                        style.RejectUnknownFields();
+                    }
+                }
                 plain.Add(kind.IsGrand && item.Has("plain") ? item.Text("plain") : "");
                 if (kind.Use < 0) item.Problem("use", "names \"" + use + "\", which is not one of the uses");
                 if (kind.Size == 3) item.Problem("size", "must be 1, 2 or 4 quarters of a block");
@@ -201,6 +212,27 @@ namespace Tycoon.Content
             terms.Years.AddRange(item.WholeNumbers("years", 1, 6, 5, 40));
             foreach (int share in item.WholeNumbers("home_share_percent", CreditBands, CreditBands, 0, 97)) terms.HomeShare.Add(Fix.Ratio(share, 100));
             foreach (int share in item.WholeNumbers("let_share_percent", CreditBands, CreditBands, 0, 90)) terms.LetShare.Add(Fix.Ratio(share, 100));
+            item.RejectUnknownFields();
+        }
+
+        private static void ReadPaints(FieldReader file, PaintShop shop)
+        {
+            FieldReader? item = file.Section("paints");
+            if (item == null) return;
+            shop.Days = item.WholeNumber("days", 1, 60);
+            shop.WallCost = item.Amount("wall_cost", 0m, 100m);
+            shop.RoofCost = item.Amount("roof_cost", 0m, 100m);
+            shop.DoorCost = item.Amount("door_cost", 0m, 100m);
+            foreach ((string list, List<PaintColor> colors) in new[] { ("walls", shop.Walls), ("roofs", shop.Roofs), ("doors", shop.Doors) })
+            {
+                foreach (FieldReader each in item.Items(list, 1, 99))
+                {
+                    var color = new PaintColor { Name = each.Text("name"), Color = each.Text("color") };
+                    if (color.Color.Length != 6 || !int.TryParse(color.Color, System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out _)) each.Problem("color", "must be six letters and digits, such as a94f33");
+                    each.RejectUnknownFields();
+                    colors.Add(color);
+                }
+            }
             item.RejectUnknownFields();
         }
 

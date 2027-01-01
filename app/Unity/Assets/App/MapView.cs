@@ -404,7 +404,7 @@ namespace Tycoon.App
             foreach (MapSprite sprite in _scene.Sprites)
             {
                 if (!Tint(sprite, out Color32 tint)) continue;
-                Texture2D picture = _pictures.Get(sprite.Name);
+                Texture picture = _pictures.Get(sprite.Name);
                 if (picture == null) continue;
                 MeshWriteData mesh = context.Allocate(4, 6, picture);
                 float right = sprite.X + sprite.Width, bottom = sprite.Y + sprite.Height;

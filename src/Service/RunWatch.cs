@@ -6,6 +6,7 @@ using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
 using Tycoon.Sim.Markets;
+using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -68,18 +69,44 @@ namespace Tycoon.Service
         private readonly List<RunFact> _facts = new List<RunFact>();
         private readonly List<OddThing> _odd = new List<OddThing>();
         private readonly List<OwnMove> _jumps = new List<OwnMove>();
+        private readonly List<Thing> _things = new List<Thing>();
+        private readonly Dictionary<int, HomeLook> _homes = new Dictionary<int, HomeLook>();
         private readonly Money[] _parts = new Money[PartNames.Length];
-        private GameDate _day, _late;
+        private GameDate _day, _late, _nextWeekOff, _nextParty;
         private TradeRecord? _trade;
         private Money _net;
         private long _index;
-        private int _messages, _actions;
+        private int _messages, _actions, _lastJob;
+        private bool _acted;
+
+        /// <summary>The last round at a casino that was counted, and every game since the watch began: rounds, bet, and how far off what is usual.</summary>
+        private (int Visit, int Round) _round;
+        private readonly GameLook[] _games = new GameLook[4];
+
+        private struct GameLook
+        {
+            public int Rounds;
+            public double Bet, Won, Share, Spread;
+        }
+
+        /// <summary>How a home of the player looked at the last look, and what had been paid for it.</summary>
+        private struct HomeLook
+        {
+            public int Building, Style;
+            public HomePaint Paint, Next;
+            public bool Painting;
+            public GameDate Since;
+            public Money Paid;
+        }
 
         internal RunWatch(GameWorld world)
         {
             _world = world;
             _day = _late = world.Today;
             _trade = NewestTrade();
+            RememberThings();
+            RememberHomes();
+            RememberRound();
             Remember();
         }
 
@@ -142,12 +169,20 @@ namespace Tycoon.Service
         }
 
         /// <summary>The player did something.</summary>
-        internal void Acted() => _actions++;
+        internal void Acted()
+        {
+            _actions++;
+            _acted = true;
+        }
 
         /// <summary>Call after time passed or the player did something. Most of the work is done once a game day.</summary>
         internal void Look()
         {
             LookAtTrades();
+            LookAtThings();
+            LookAtCasino();
+            if (_acted || _day != _world.Today) LookAtPaint();
+            _acted = false;
             if (_world.Hour == LastHour && _late != _world.Today) LookAtTheClose();
             if (_day == _world.Today) return;
             Count("world", "game days");
@@ -297,6 +332,172 @@ namespace Tycoon.Service
 
         private TradeRecord? NewestTrade() => _world.PlayerBroker is BrokerAccount account && account.History.Count > 0 ? account.History[account.History.Count - 1] : null;
 
+        /// <summary>What was bought and sold since the last look. A sale happens when the player does it, so today's prices are the ones it was sold for.</summary>
+        private void LookAtThings()
+        {
+            if (!_world.HasThings) return;
+            foreach (Thing thing in _things)
+            {
+                if (Has(_world.Things, thing)) continue;
+                Money gets = _world.SalePriceOf(thing);
+                Count("things", _world.KindOf(thing).Group + ", sold");
+                Dollars("things", "sold for", gets);
+                if (thing.Bought == _world.Today && gets > thing.Paid) Odd("a thing sold for more than it cost on the same day", (gets - thing.Paid).Cents / 100, thing.Kind + " cost " + thing.Paid.Said + " and brought " + gets.Said);
+            }
+            foreach (Thing thing in _world.Things)
+            {
+                if (Has(_things, thing)) continue;
+                ThingKind kind = _world.KindOf(thing);
+                Count("things", kind.Group + ", bought");
+                Dollars("things", "paid for them", thing.Paid);
+                if (thing.Paid < _world.PriceOf(kind)) Count("things", "bought for what dealers pay");
+            }
+            if (_world.NextWeekOff != _nextWeekOff) Count("things", "weeks off on them");
+            if (_world.NextParty != _nextParty) Count("things", "parties on them");
+            RememberThings();
+        }
+
+        private static bool Has(IReadOnlyList<Thing> list, Thing wanted)
+        {
+            foreach (Thing thing in list) if (ReferenceEquals(thing, wanted)) return true;
+            return false;
+        }
+
+        private void RememberThings()
+        {
+            if (!_world.HasThings) return;
+            _things.Clear();
+            _things.AddRange(_world.Things);
+            _nextWeekOff = _world.NextWeekOff;
+            _nextParty = _world.NextParty;
+        }
+
+        /// <summary>Homes that were ordered in a style, and painted houses. A look or a color that changes by itself is a fault.</summary>
+        private void LookAtPaint()
+        {
+            if (!_world.HasEstate) return;
+            MapSettings map = _world.Estate.Map;
+            if (_world.HasFirms)
+            {
+                foreach (Job job in _world.Firms.Jobs)
+                {
+                    if (job.Number <= _lastJob || job.Client != _world.Player || job.Work != JobWork.New || map.Buildings[job.Building].Styles.Count == 0) continue;
+                    Count("homes", "ordered " + StyleName(map.Buildings[job.Building], job.Style));
+                }
+            }
+            foreach (Holding lot in _world.Estate.Holdings)
+            {
+                if (lot.Owner != _world.Player) continue;
+                BuildingKind? kind = _world.Estate.KindOf(lot);
+                string example = kind == null ? "an empty lot" : kind.Id;
+                if (lot.Style < 0 || lot.Style > (kind?.Styles.Count ?? 0)) Odd("a home in a style that does not exist", lot.Style, example);
+                if ((lot.Painting || !lot.Paint.IsOriginal) && kind?.TakesPaint != true) Odd("paint on something that is not a house", 1, example);
+                if (lot.Painting && _world.Today > lot.PaintedOn) Odd("painters who do not finish", _world.Today.DayNumber - lot.PaintedOn.DayNumber, example + ", due " + lot.PaintedOn.Words);
+
+                // Only the same building of the same owner can be compared.
+                if (!_homes.TryGetValue(lot.Lot, out HomeLook before) || before.Since != lot.Since || before.Building != lot.Building) continue;
+                if (before.Style != lot.Style) Odd("a home that changed its style by itself", 1, example + ", " + Whole(before.Style) + " to " + Whole(lot.Style));
+                if (!before.Painting && lot.Painting)
+                {
+                    Money price = _world.Estate.PaintPrice(lot, lot.NextPaint), paid = lot.Paid - before.Paid;
+                    Count("homes", "painters called");
+                    Dollars("homes", "paid for paint", price);
+                    if (_world.Today == _day && paid > price) Odd("paint that cost more than its price", (paid - price).Cents / 100, example + " paid " + paid.Said + " and the price was " + price.Said);
+                }
+                HomePaint expected = before.Painting && !lot.Painting ? before.Next : before.Paint;
+                if (lot.Painting ? !lot.Paint.Equals(before.Paint) : !lot.Paint.Equals(expected)) Odd("a house in colors nobody ordered", 1, example + ", " + Whole(expected.Number) + " to " + Whole(lot.Paint.Number));
+                if (before.Painting && !lot.Painting) Count("homes", "painted");
+            }
+            RememberHomes();
+        }
+
+        private void RememberHomes()
+        {
+            _homes.Clear();
+            if (_world.HasFirms) foreach (Job job in _world.Firms.Jobs) _lastJob = Math.Max(_lastJob, job.Number);
+            if (!_world.HasEstate) return;
+            foreach (Holding lot in _world.Estate.Holdings)
+            {
+                if (lot.Owner == _world.Player) _homes[lot.Lot] = new HomeLook { Building = lot.Building, Style = lot.Style, Paint = lot.Paint, Next = lot.NextPaint, Painting = lot.Painting, Since = lot.Since, Paid = lot.Paid };
+            }
+        }
+
+        internal static string StyleName(BuildingKind kind, int style) => kind.StyleAt(style)?.Id ?? kind.Id + " in the first look";
+
+        private void RememberRound()
+        {
+            // A hand that is still being played is counted when it is over.
+            if (_world.HasCasinos && _world.GuestOf(_world.Player) is CasinoGuest guest) _round = (guest.Visits, guest.IsPlaying ? guest.Rounds - 1 : guest.Rounds);
+        }
+
+        /// <summary>Counts every round once it is over. A game that wins or loses far more than its rules say is a fault.</summary>
+        private void LookAtCasino()
+        {
+            if (!_world.HasCasinos || !(_world.GuestOf(_world.Player) is CasinoGuest guest) || _round == (guest.Visits, guest.Rounds)) return;
+            if (_round.Visit != guest.Visits)
+            {
+                Count("casino", guest.Firm > 0 ? "visits to the player's own" : "visits");
+                _round = (guest.Visits, 0);
+            }
+            if (guest.IsPlaying || guest.Rounds == 0 || _round.Round == guest.Rounds) return;
+            _round.Round = guest.Rounds;
+            string game = guest.Game.ToString();
+            Count("casino", game + ", rounds");
+            Dollars("casino", game + ", bet", guest.Staked);
+            Dollars("casino", game + ", paid out", guest.Paid);
+            if (guest.Firm > 0) Dollars("casino", "won or lost by the player's own casinos", guest.Staked - guest.Paid);
+
+            double bet = guest.Staked.Cents, share, spread;
+            switch (guest.Game)
+            {
+                case CasinoGame.Blackjack: (share, spread) = ((double)Blackjack.Edge.ToDecimal() * bet, 1.4 * bet * bet); break;
+                case CasinoGame.Roulette: (share, spread) = ((double)Roulette.Edge.ToDecimal() * bet, SpreadOf(guest.Bets, bet)); break;
+                case CasinoGame.Slots: (share, spread) = ((1 - (double)_world.Settings.Casinos!.SlotReturn.ToDecimal()) * bet, _slotSpread ??= SpreadOf(_world.Settings.Casinos)); spread *= bet * bet; break;
+                default: return;
+            }
+            ref GameLook look = ref _games[(int)guest.Game];
+            look.Rounds++;
+            look.Bet += bet;
+            look.Won += guest.Paid.Cents - bet;
+            look.Share += share;
+            look.Spread += spread;
+            if (look.Rounds < (guest.Game == CasinoGame.Slots ? 2_000 : 300)) return;
+
+            // Bad play at blackjack loses more than the rules say, so there only winning too much is odd.
+            double off = (look.Won + look.Share) / Math.Sqrt(look.Spread);
+            if (off > 5 || (off < -5 && guest.Game != CasinoGame.Blackjack)) Odd("a casino game far from its rules", (long)Math.Abs(off), game + ", " + Whole(look.Rounds) + " rounds, " + Whole((long)(look.Bet / 100)) + " dollars bet, " + Whole((long)(look.Won / 100)) + " won");
+        }
+
+        private double? _slotSpread;
+
+        /// <summary>How much a spin with these bets varies, over all places where the ball can land.</summary>
+        private static double SpreadOf(List<RouletteBet> bets, double bet)
+        {
+            double sum = 0, squares = 0;
+            for (int pocket = 0; pocket < Roulette.Pockets; pocket++)
+            {
+                double won = -bet;
+                foreach (RouletteBet item in bets) if (Roulette.Covers(item.Spot, item.Which, pocket)) won += item.Stake.Cents * (1.0 + Roulette.Pays(item.Spot));
+                sum += won;
+                squares += won * won;
+            }
+            return squares / Roulette.Pockets - sum * sum / Roulette.Pockets / Roulette.Pockets;
+        }
+
+        /// <summary>The same for a pull of one dollar.</summary>
+        private static double SpreadOf(CasinoSettings settings)
+        {
+            double squares = 0, stops = settings.Stops, back = (double)settings.SlotReturn.ToDecimal();
+            foreach (SlotSymbol symbol in settings.Symbols)
+            {
+                double part = symbol.Stops / stops;
+                squares += part * part * part * symbol.Pays * symbol.Pays + 3 * part * part * (1 - part) * symbol.Pair * symbol.Pair;
+            }
+            return squares - back * back;
+        }
+
+        private bool IsDealer(Firm firm) => _world.HasThings && _world.Settings.Things!.Dealers.Exists(dealer => dealer.Business == firm.Kind.Id);
+
         private void LookAtBusinesses()
         {
             if (!_world.HasFirms) return;
@@ -307,9 +508,15 @@ namespace Tycoon.Service
                 int number = quarter.Year * 4 + quarter.Quarter;
                 bool known = _quarters.TryGetValue(firm.Number, out int seen);
                 _quarters[firm.Number] = number;
-                if (!known || seen == number || quarter.Sales <= Money.Zero) continue;
+                if (!known || seen == number) continue;
+
+                // One that paid rent for the quarter before too was open all the time.
+                bool wasOpen = firm.Sites > 0 && quarter.Rent > Money.Zero && firm.Reports.Count > 1 && firm.Reports[firm.Reports.Count - 2].Rent > Money.Zero;
+                if (wasOpen && quarter.Sales <= Money.Zero && IsDealer(firm)) Odd("an open dealership that sold nothing for a quarter", 1, firm.Kind.Id + " with " + Whole(firm.Sites) + " places");
+                if (quarter.Sales <= Money.Zero) continue;
                 Money kept = quarter.OwnProfit;
                 Count("businesses", firm.Kind.Id + (kept > Money.Zero ? ", quarters with a profit" : ", quarters with a loss"));
+                Dollars("businesses", firm.Kind.Id + ", sales", quarter.Sales);
                 Dollars("businesses", firm.Kind.Id + ", profit", kept);
                 long margin = Percent(kept.Cents, quarter.Sales.Cents);
                 if (margin >= BusinessMargin) Odd("a business that keeps 60% or more of its sales", margin, firm.Kind.Id + " keeps " + Said(margin) + " of " + quarter.Sales.Said);

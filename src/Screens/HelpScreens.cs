@@ -154,10 +154,10 @@ namespace Tycoon.Screens
             page.Text("colors-about", "Blue and orange stay apart with every common kind of color blindness. An arrow always says the same thing as the color. Text size and bold text follow your iPhone's settings.");
 
             page.Heading("Feel");
-            Toggle(page, "movement", "Smooth movement", "Pages fade in and sheets slide up. It stays off while your iPhone is set to reduce motion.", settings.Movement, on => settings.Movement = on);
+            Toggle(page, "movement", "Smooth movement", "Pages fade in, sheets slide up, and cards and wheels move at the casino. It stays off while your iPhone is set to reduce motion.", settings.Movement, on => settings.Movement = on);
             Toggle(page, "taps", "Light knock when you tap", "The iPhone answers each button with a very small vibration.", settings.Taps, on => settings.Taps = on);
 
-            Toggle(page, "sounds", "Sounds", "The bell when the market opens and closes, your orders, price alerts, big moments and the city on the map. The silent switch of your iPhone turns them off too.", settings.Sounds, on => settings.Sounds = on);
+            Toggle(page, "sounds", "Sounds", "The bell when the market opens and closes, your orders, price alerts, big moments, the casino and the city on the map. The silent switch of your iPhone turns them off too.", settings.Sounds, on => settings.Sounds = on);
             Toggle(page, "sky", "Day, night and weather on the maps", "Cities follow the hour, the seasons and the weather. Off shows them in bright daylight all the time. It is only for the looks.", settings.LivingSky, on => settings.LivingSky = on);
 
             page.Heading("Time");

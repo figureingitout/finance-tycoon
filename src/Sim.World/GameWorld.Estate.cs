@@ -172,6 +172,9 @@ namespace Tycoon.Sim.World
                     case EstateEventKind.Repaired:
                         TellAbout(item.Lot, NoticeKind.Info, "The repairs at " + address + " are done.");
                         break;
+                    case EstateEventKind.Painted:
+                        TellAbout(item.Lot, NoticeKind.Info, "The painters are done. " + address + " has its new colors.");
+                        break;
                     case EstateEventKind.OfferCame:
                         TellAbout(item.Lot, NoticeKind.Info, OfferFrom(item.Lot, item.Amount) + item.Amount + " for " + address + ". You ask " + item.Lot.Asking + ". The offer stands until " + item.Lot.OfferUntil.Words + ".", item.Amount);
                         break;
@@ -475,7 +478,7 @@ namespace Tycoon.Sim.World
             switch (command)
             {
                 case UpgradeLot upgrade: return Upgrade(person, holding, upgrade, address, out message);
-                case OrderBuilding order: return Order(person, holding, order.Building, address, out message);
+                case OrderBuilding order: return Order(person, holding, order.Building, order.Style, address, out message);
                 case ChooseBuilder choose: return Choose(person, holding, choose, out message);
                 case RushJob rush: return Rush(person, holding, rush, out message);
                 case SellLot sell:
@@ -488,6 +491,7 @@ namespace Tycoon.Sim.World
                 case CloseSale close: return Close(person, holding, close.Way, auction, address, out message);
                 case UseLot use: return Use(person, holding, use.Use, address, out message);
                 case SetLetting let: return Let(person, holding, let, out message);
+                case PaintLot paint: return Paint(person, holding, paint, address, out message);
                 case RepairLot _: return Repair(person, holding, address, out message);
                 case MoveInto _:
                     if (!CanLiveIn(holding)) return No("Nobody can live there.", out message);

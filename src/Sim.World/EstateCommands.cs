@@ -178,16 +178,39 @@ namespace Tycoon.Sim.World
     /// <summary>Asks builders for prices to put up a building. What stands there now is torn down.</summary>
     public sealed class OrderBuilding : EstateCommand
     {
-        public OrderBuilding(int lot, int building) : base(lot) { Building = building; }
+        public OrderBuilding(int lot, int building, int style = 0) : base(lot)
+        {
+            Building = building;
+            Style = style;
+        }
 
         /// <summary>The number of the building in the map file.</summary>
         public int Building { get; private set; }
+
+        /// <summary>The look: 0 for the first one, or a place in the building's list of styles, counted from 1.</summary>
+        public int Style { get; private set; }
         public override string Kind => "order_building";
 
         public override void Sync(StateSync s)
         {
             base.Sync(s);
             Building = s.Value("building", Building);
+            Style = s.Value("style", Style);
+        }
+    }
+
+    /// <summary>Has a house painted. 0 brings back the color it was built with.</summary>
+    public sealed class PaintLot : EstateCommand
+    {
+        public PaintLot(int lot, HomePaint paint) : base(lot) { Paint = paint; }
+
+        public HomePaint Paint { get; private set; }
+        public override string Kind => "paint_lot";
+
+        public override void Sync(StateSync s)
+        {
+            base.Sync(s);
+            Paint = HomePaint.From(s.Value("paint", Paint.Number));
         }
     }
 

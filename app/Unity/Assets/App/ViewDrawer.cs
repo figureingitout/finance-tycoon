@@ -195,7 +195,7 @@ namespace Tycoon.App
         private Node Make(View view)
         {
             var node = new Node { View = view };
-            node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView()
+            node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView(_tapped)
                 : view.Kind == ViewKind.Map ? new MapView(view.Moves, _pictures, () => Moves, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
@@ -589,6 +589,7 @@ namespace Tycoon.App
             // Colors are always set, because the player can choose others. Unity skips values that did not change.
             Color fill = view.Fill is Ink ink ? (Color)Palette.Of(ink) : Color.clear;
             fill.a *= view.FillStrength;
+            if (view.FillColor.Length > 0) ColorUtility.TryParseHtmlString("#" + view.FillColor, out fill);
             style.backgroundColor = fill;
             if (view.FillTop is Ink top)
             {
@@ -630,17 +631,18 @@ namespace Tycoon.App
                     ((IconView)element).Show(view.Name, Palette.Of(view.Ink), view.Size, view.Solid);
                     break;
                 case ViewKind.Chart:
-                    ((ChartView)element).Show(view.Draw!, view.Slide);
+                    ((ChartView)element).Show(view.Draw!, view.Slide, view.Lives, view.Skips);
                     break;
                 case ViewKind.Map:
                     ((MapView)element).Show(view.Map!, view.Zoom);
                     break;
                 case ViewKind.Picture:
-                    if (old != null && old.Name == view.Name) break;
+                    if (old != null && old.Name == view.Name && _pictures.Holds(view.Name)) break;
                     if (element is RisingPicture rising) rising.Show(_pictures.Get(view.Name));
                     else
                     {
-                        style.backgroundImage = new StyleBackground(_pictures.Get(view.Name));
+                        Texture picture = _pictures.Get(view.Name);
+                        style.backgroundImage = new StyleBackground(picture is RenderTexture painted ? Background.FromRenderTexture(painted) : Background.FromTexture2D((Texture2D)picture));
                         style.backgroundSize = new BackgroundSize(view.Crops ? BackgroundSizeType.Cover : BackgroundSizeType.Contain);
                         style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
                         style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
