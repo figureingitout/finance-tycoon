@@ -826,14 +826,17 @@ public sealed class PageTests : IDisposable
             if (step % 200 == 190 && _session.Game!.World.Banks.Failures is { Count: > 0 } failures) _app.ShowSheet("bankfailure:" + failures[^1].Bank + ":" + failures[^1].Date.DayNumber);
             if (step % 200 == 170 && _session.Game!.World.Firms.Firms.FirstOrDefault(f => f.Owner == _session.Game.World.Player && f.Reports.Count > 0) is { } reporting)
                 _app.ShowSheet("firmbooks:" + reporting.Number + ":" + reporting.Reports[^1].Year + "-" + reporting.Reports[^1].Quarter);
-            if (step == 30)
+            if (step == 30 || (step % 400 == 230 && !seen.Contains("boss")))
             {
-                // Enough to take over a company, so that running one is tried too.
+                // Enough to take over a company, so that running one is tried too. A rival may bid more, then another company is tried.
                 GameWorld world = _session.Game!.World;
                 Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(20_000_000_000)));
                 await _session.Game.SubmitAsync(new MoveBrokerageCash(Money.FromUnits(20_000_000_000), true));
                 target = world.Companies.Companies.First(c => world.Companies.IsSmall(c) && c.State == CompanyState.Listed);
                 await _session.Game.SubmitAsync(new MakeOffer(target.Settings.Id, world.BoardPrice(target) * 2 / 100 * 100, Fix.Ratio(80, 100)));
+            }
+            if (step == 30)
+            {
                 _app.Show("launches");
                 Assert.StartsWith("Saved as", await Tap("Save an example file"));
                 File.WriteAllText(Path.Combine(_folder, "shared", "good.csv"), LaunchPack.Example);
