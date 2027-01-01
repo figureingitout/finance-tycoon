@@ -27,6 +27,7 @@ jobs:
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
           cp ranch-try/RanchTry.cs ranch-try/SameNumbers.cs app/Unity/Assets/App/
+          sed -i 's/"Tycoon.Sim.World",/"Tycoon.Sim.World", "Tycoon.Sim.Property",/' app/Unity/Assets/App/Tycoon.App.asmdef
           rm -rf app/Unity/Assets/Resources/Art/{city,lights,leaves,snow,mark}[123]
           sed -i '0,/PlayerSettings.statusBarHidden = false;/s//PlayerSettings.iOS.sdkVersion = iOSSdkVersion.SimulatorSDK; PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64; &/' app/Unity/Assets/Editor/PhoneBuild.cs
           grep -c SimulatorSDK app/Unity/Assets/Editor/PhoneBuild.cs
