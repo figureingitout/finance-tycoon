@@ -12,9 +12,9 @@ quality=85-98
 case $what in
   sand) export SMALL=$([ "$TURNS" = 0 ] && echo 1.2 || echo 0.8); real shore $sand;;
   city) export SMALL=$([ "$TURNS" = 0 ] && echo 1.6 || echo 0.8); real shore $houses $([ "$TURNS" = 0 ] && echo palm-0 palm-1); real tall $houses; real worn $houses;;
-  lights|snow|leaves)
+  lights|snow) # no palm and no beach house loses its leaves
     quality=60-92; export LAYER=$what SMALL=0.5 SAMPLES=32
-    real shore $([ "$what" = leaves ] || echo $sand) $houses $([ "$TURNS" = 0 ] && echo palm-0 palm-1); real tall $houses; real worn $houses;;
+    real shore $sand $houses $([ "$TURNS" = 0 ] && echo palm-0 palm-1); real tall $houses; real worn $houses;;
   mark) quality=60-92; export SMALL=0.5; real marks $cottages;;
   photo) real photos $houses; real photos worn $houses; $P photos_to_jpg.py "$folder" "$folder"; rm "$folder"/*.png;;
   markphoto)
