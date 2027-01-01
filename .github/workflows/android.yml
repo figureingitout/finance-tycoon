@@ -63,10 +63,13 @@ jobs:
           fi
       - name: Free disk space for Unity
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/powershell && df -h /
+      # With Unity's notes about each picture (.meta), which are not in the repository. Without them it reads all pictures again.
       - uses: actions/cache/restore@v4
         id: cache
         with:
-          path: app/Unity/Library
+          path: |
+            app/Unity/Library
+            app/Unity/Assets/**/*.meta
           key: unity-android-${{ hashFiles('app/Unity/Assets/**', 'app/Unity/Packages/**', 'src/**') }}
           restore-keys: unity-android-
       - uses: game-ci/unity-builder@4423ee75828dff56037d1d1cfdac6b68e3a6ba00 # v4.8.2
@@ -90,7 +93,9 @@ jobs:
       - uses: actions/cache/save@v4
         if: always() && steps.cache.outputs.cache-hit != 'true'
         with:
-          path: app/Unity/Library
+          path: |
+            app/Unity/Library
+            app/Unity/Assets/**/*.meta
           key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Find the app
         run: |
