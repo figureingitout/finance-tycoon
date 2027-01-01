@@ -155,7 +155,10 @@ namespace Tycoon.Screens
         internal bool Shows(Coat coat) => Of(coat, 0).A > 0 || (coat == Coat.Lamps && _wasDark);
 
         /// <summary>Which coats a map has now. When it changes, the map is put together again.</summary>
-        internal string Shown => (Shows(Coat.Lamps) ? "l" : "") + (Shows(Coat.Snow) ? "s" : "") + (Shows(Coat.Leaves) ? "t" : "") + ":";
+        internal string Shown => (Shows(Coat.Lamps) ? "l" : "") + (Shows(Coat.Snow) ? "s" : "") + (Shows(Coat.Leaves) ? "t" : "") + (IsCold ? "c" : "") + ":";
+
+        /// <summary>True in the months in which nobody swims in the sea.</summary>
+        internal bool IsCold => Autumn + Winter > 0.4f;
 
         private static float Seen(float strength) => strength < 0.02f ? 0 : strength;
 

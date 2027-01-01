@@ -45,6 +45,7 @@ namespace Tycoon.Screens
         private string _lotSort = "";
         private string _ownSort = "";
         private string _grand = "homes";
+        private string _shore = "";
         private string _kind = "";
 
         // Which photo of which lot is shown, and how much of which list.
@@ -64,6 +65,7 @@ namespace Tycoon.Screens
             _about = "";
             _filter = "sale";
             _grand = "homes";
+            _shore = "";
             _lotSort = _ownSort = _kind = _listed = "";
             _photoOf = -1;
             _picked = -1;
@@ -128,6 +130,10 @@ namespace Tycoon.Screens
             page.Add("ranches", new RowItem
             {
                 Icon = "property", Title = "Ranches", Detail = "Forty acres or more, with a barn and animals", Tap = _kit.Go("Open", "Open ranches", "ranches"),
+            });
+            page.Add("shore", new RowItem
+            {
+                Icon = "property", Title = "Oceanfront property", Detail = "Cottages, hotels and land along the beach", Tap = _kit.Go("Open", "Open oceanfront property", "shore"),
             });
             page.Add("auctions", new RowItem
             {
@@ -262,7 +268,7 @@ namespace Tycoon.Screens
             {
                 page.Add("town " + town.Index, new RowItem
                 {
-                    Title = town.Name, Detail = town.About + (town.Mine > 0 ? "\n" + Words.Count(town.Mine, "lot") + " of yours" : ""), Value = Words.Short(town.HomePrice), Note = "a square foot", NoteTone = Tone.Quiet,
+                    Title = town.Name, Detail = town.About + (town.HasBeach ? "\nHas a beach" : "") + (town.Mine > 0 ? "\n" + Words.Count(town.Mine, "lot") + " of yours" : ""), Value = Words.Short(town.HomePrice), Note = "a square foot", NoteTone = Tone.Quiet,
                     Tap = _kit.Go("Open", "Open " + town.Name, "town:" + town.Index),
                 });
             }
@@ -317,22 +323,23 @@ namespace Tycoon.Screens
             page.Add("grip", new GripItem { Tap = ToMap(town.Quote, "The whole neighborhood") });
             var chips = page.Add("show", new ChipsItem());
             bool hasGrand = town.Lots.Exists(lot => lot.IsGrand);
-            foreach ((string id, string label) in new[] { ("sale", "For sale"), ("land", "Empty land"), ("grand", town.Quote.IsCountry ? "Country road" : "Grand street"), ("all", "All") })
+            string filter = (_filter == "grand" && !hasGrand) || (_filter == "shore" && !town.Quote.HasBeach) ? "sale" : _filter;
+            foreach ((string id, string label) in new[] { ("sale", "For sale"), ("land", "Empty land"), ("shore", "By the beach"), ("grand", town.Quote.IsCountry ? "Country road" : "Grand street"), ("all", "All") })
             {
-                if (id == "grand" && !hasGrand) continue;
+                if ((id == "grand" && !hasGrand) || (id == "shore" && !town.Quote.HasBeach)) continue;
                 string target = id;
                 PageButton chip = PageButton.Do(label, "Show " + label, () => { _filter = target; return ""; });
-                chip.Selected = _filter == id || (id == "sale" && _filter == "grand" && !hasGrand);
+                chip.Selected = filter == id;
                 chips.Choices.Add(chip);
             }
-            string shown = _filter == "grand" && !hasGrand ? "sale" : _filter;
-            var lots = town.Lots.FindAll(lot => shown == "all" || (shown == "grand" ? lot.IsGrand : shown == "land" ? lot.Building.Length == 0 && lot.Works < Fix.Zero : IsOffered(lot)));
+            string shown = filter;
+            var lots = town.Lots.FindAll(lot => shown == "all" || (shown == "grand" ? lot.IsGrand : shown == "shore" ? lot.IsShore : shown == "land" ? lot.Building.Length == 0 && lot.Works < Fix.Zero : IsOffered(lot)));
             string many = Words.Count(lots.Count, "place");
             LotSort sort = AddSorting(page, shown == "sale" ? many + " for sale" : shown == "land" ? Words.Count(lots.Count, "empty lot") : many, lots.Count, "town");
             AddCards(page, sort.Of(lots), false, sort, await SavedAsync());
             if (lots.Count == 0) page.Text("none", shown == "land" ? "There is no empty land here." : "Nothing has a sign outside right now. You can still make an offer for any lot on the map.");
             page.Actions("city", _kit.Go("Everything for sale in " + town.Quote.CityName, "See everything for sale in " + town.Quote.CityName, "citylots:" + town.Quote.City, ButtonStyle.Quiet));
-            page.Text("about", town.Quote.About + ".");
+            page.Text("about", town.Quote.About + "." + (town.Quote.HasBeach ? " " + town.Quote.Beach + "." : ""));
         }
 
         private const float StripHeight = 214;
@@ -661,6 +668,31 @@ namespace Tycoon.Screens
             page.Text("more", shown == 0 ? "None of them has a sign outside right now. You can still make an offer for any lot on the map." : "Owners of the others may sell too, for more. Tap a ranch on the map and make an offer.");
         }
 
+        /// <summary>Everything along the beaches of all cities.</summary>
+        public async Task AddShoreAsync(Page page)
+        {
+            page.Title = "Oceanfront property";
+            page.Text("about", "These lots lie between the city and the sea. They cost far more than the same building inland and bring more rent. Storms make their insurance dearer. Homes there are more comfortable to live in.", Tone.Normal);
+            var chips = page.Add("show", new ChipsItem());
+            foreach ((string id, string label, _) in ShoreKinds)
+            {
+                string target = id;
+                PageButton chip = PageButton.Do(label, "Show " + label, () => { _shore = target; return ""; });
+                chip.Selected = _shore == id;
+                chips.Choices.Add(chip);
+            }
+            int shown = await AddSortedAsync(page, new List<LotQuote>(await _kit.Game.GetShoreAsync()).FindAll(Array.Find(ShoreKinds, kind => kind.Id == _shore).Shows), "country");
+            page.Text("more", shown == 0 ? "Nothing like that has a sign outside right now. You can still make an offer for any lot on the map." : "Owners of the others may sell too, for more. Tap a building on the map and make an offer.");
+        }
+
+        private static readonly (string Id, string Label, Predicate<LotQuote> Shows)[] ShoreKinds =
+        {
+            ("", "All", lot => true),
+            ("homes", "Homes", Listings.IsHouse),
+            ("buildings", "Buildings", lot => lot.Building.Length > 0 && !Listings.IsHouse(lot)),
+            ("land", "Empty land", lot => lot.Building.Length == 0),
+        };
+
         public async Task AddAuctionsAsync(Page page)
         {
             page.Title = "Auctions";
@@ -691,6 +723,16 @@ namespace Tycoon.Screens
             return null;
         }
 
+        /// <summary>What the sea does to a lot, in plain words.</summary>
+        private static string SeaOf(LotView lot)
+        {
+            string text = (lot.Quote.IsOceanfront ? "It lies right on the beach. " : "It lies one lot from the beach. ") + "The sea adds " + Words.Percent(lot.SeaPrice, "0") + " to the price";
+            if (lot.Quote.Building.Length == 0) return text + ", and " + Words.Percent(lot.SeaRent, "0") + " to the rent of what you build there.";
+            text += " and " + Words.Percent(lot.SeaRent, "0") + " to the rent";
+            if (lot.CanLive) text += ", and " + Words.Number(lot.SeaComfort) + " to the comfort of living there";
+            return text + ". Because of storms, insurance costs " + Words.Money(lot.Insurance) + " a month. Inland it would be " + Words.Money(lot.InlandInsurance) + ".";
+        }
+
         private static string Lasts(LotView lot) => lot.YearBuilt > 0 ? Text(lot.YearBuilt) : "New";
 
         public async Task AddLotAsync(Page page, string about)
@@ -715,6 +757,7 @@ namespace Tycoon.Screens
                 if (lot.Extras.Count > 0) facts.Add("Added", string.Join(", ", lot.Extras));
                 if (lot.CanLive) facts.Add("Comfort to live in", Words.Whole(lot.Comfort), _kit.Term("comfort"));
             }
+            if (quote.IsShore) page.Text("sea", SeaOf(lot), Tone.Normal);
             page.Text("town", lot.TownAbout + ".");
             page.Actions("map", FromAbove(lot, "Show it on the map"));
         }

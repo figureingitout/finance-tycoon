@@ -49,6 +49,9 @@ namespace Tycoon.Screens
             ["ranch_house-2"] = new[] { "cbb083", "79402e", "22405e" },
             ["ranch-0"] = new[] { "d6d2c6", "41454c", "22405e" },
             ["ranch-1"] = new[] { "9b8f7e", "", "22405e" },
+            ["beach_cottage-0"] = new[] { "e9e4d6", "475f6d", "2f7f7a" },
+            ["beach_cottage-1"] = new[] { "e7b9a0", "7c402d", "2f5f8f" },
+            ["beach_cottage-2"] = new[] { "a8cfc9", "8d9499", "c9573f" },
             ["villa_tuscan-0"] = new[] { "d8ab6b", "904c34", "4a5b3c" },
             ["villa_spanish-0"] = new[] { "ece4d3", "944029", "6d4327" },
             ["villa_island-0"] = new[] { "f0eee8", "2d6aa8", "23609f" },
@@ -89,7 +92,7 @@ namespace Tycoon.Screens
         internal static bool HasStyle(string picture)
         {
             string home = HomeOf(picture);
-            return home.IndexOf('_') > 0 && !home.StartsWith("ranch", StringComparison.Ordinal) && Drawn.ContainsKey(home);
+            return home.IndexOf('_') > 0 && !home.StartsWith("ranch", StringComparison.Ordinal) && !home.StartsWith("beach", StringComparison.Ordinal) && Drawn.ContainsKey(home);
         }
 
         /// <summary>The name of the picture under the paint.</summary>
