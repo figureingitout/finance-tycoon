@@ -136,6 +136,10 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [swangle_indirect, lavapipe, host]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -144,11 +148,13 @@ jobs:
           run-id: ${{ needs.plan.outputs.app_from || github.run_id }}
           github-token: ${{ github.token }}
       - name: Install it and play
+        env:
+          GPU: ${{ matrix.gpu }}
         run: bash tools/android_trial.sh "$FILE" "$APP_ID" pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-pictures
+          name: android-pictures-${{ matrix.gpu }}
           path: pictures
           retention-days: 7
 

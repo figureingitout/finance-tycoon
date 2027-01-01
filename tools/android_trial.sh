@@ -20,7 +20,14 @@ mkdir -p "$ANDROID_AVD_HOME"
 df -h "$HOME" | tail -1
 echo no | avdmanager create avd -n phone -k "$system" -d pixel_6 --force
 emulator -accel-check || true
-emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -memory 6144 -cores 4 -gpu swiftshader_indirect > emulator.log 2>&1 &
+window=-no-window
+if [ "${GPU:-}" = host ]; then
+  sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri libegl1 libpulse0 libxcb-cursor0 libxkbcommon-x11-0 libxcb-xinerama0 > /dev/null
+  Xvfb :9 -screen 0 1280x1024x24 +extension GLX > /dev/null 2>&1 &
+  export DISPLAY=:9 window=-no-skin
+  sleep 2
+fi
+emulator -avd phone $window -no-audio -no-boot-anim -no-snapshot -memory 6144 -cores 4 -gpu "${GPU:-swiftshader_indirect}" > emulator.log 2>&1 &
 phone=$!
 trap 'adb emu kill > /dev/null 2>&1 || true' EXIT
 for i in $(seq 1 200); do

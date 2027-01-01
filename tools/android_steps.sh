@@ -1,16 +1,16 @@
 # What the trial does in the app. See android_trial.sh.
 set +eo pipefail
-adb logcat -d -v brief | grep -E "^[A-Z]/Unity" | head -60
-for api in gles30 vulkan; do
+grep -iE "gpu|vulkan|render|gles" emulator.log | head -30
+adb logcat -d -v brief | grep "($(printf '%5s' "$(adb shell pidof "$id")"))" | grep -iE "vulkan|EGL|GLES|gralloc|gfxstream|renderer|driver" | sort | uniq -c | sort -rn | head -40
+adb shell dumpsys SurfaceFlinger | grep -iE "GLES:" | head -3
+for api in gles vulkan; do
   adb shell am force-stop "$id"
   adb logcat -c
   adb shell am start -W -n "$id/com.unity3d.player.UnityPlayerActivity" -e unity "-force-$api" > /dev/null
-  sleep 30
+  sleep 35
   echo "== $api"
-  adb logcat -d -v brief | grep -E "^[A-Z]/Unity" | head -40
+  adb logcat -d -v brief | grep "($(printf '%5s' "$(adb shell pidof "$id")"))" | grep -iE "vulkan|EGL|GLES|gralloc|gfxstream|renderer|driver" | sort | uniq -c | sort -rn | head -20
   lives "with $api"
   shot "$api"
 done
-adb shell dumpsys window | grep -iE "mCurrentFocus|InsetsSource.*(status|navigation)" | head
-adb shell dumpsys SurfaceFlinger | grep -iE "GLES:" | head -3
 set -eo pipefail
