@@ -43,7 +43,7 @@ namespace Tycoon.Content
                 var kind = new BuildingKind
                 {
                     Id = item.NewId("id", ids), Name = item.Text("name"), Use = map.Uses.FindIndex(each => each.Id == use), Size = item.WholeNumber("size", 1, 4), Area = item.WholeNumber("area", 100, 5_000_000),
-                    Units = item.WholeNumber("units", 1, 2_000), Floors = item.WholeNumber("floors", 1, 120), BuildCost = item.Amount("build_cost", 1m, 10_000m), BuildDays = item.WholeNumber("build_days", 30, 3_000), IsGrand = item.Has("luxury"), IsCountry = item.Has("country") && item.Flag("country"),
+                    Units = item.WholeNumber("units", 1, 2_000), Floors = item.WholeNumber("floors", 1, 120), BuildCost = item.Amount("build_cost", 1m, 10_000m), BuildDays = item.WholeNumber("build_days", 30, 3_000), IsGrand = item.Has("luxury"), IsCountry = item.Has("country") && item.Flag("country"), IsBeach = item.Has("beach") && item.Flag("beach"),
                 };
                 if (kind.IsGrand)
                 {
@@ -53,6 +53,7 @@ namespace Tycoon.Content
                     if (kind.Size == 1) item.Problem("size", "must be 2 or 4 on the grand street");
                 }
                 if (kind.IsGrand && kind.IsCountry) item.Problem("country", "does not go with luxury");
+                if (kind.IsBeach && (kind.IsGrand || kind.IsCountry)) item.Problem("beach", "does not go with luxury or country");
                 kind.TakesPaint = item.Has("paint") && item.Flag("paint");
                 if (item.Has("styles"))
                 {
@@ -110,7 +111,7 @@ namespace Tycoon.Content
                 if (mix != null)
                 {
                     int total = 0;
-                    foreach (BuildingKind kind in map.Buildings) total += Add(mix, kind, !kind.IsGrand && !kind.IsCountry, character.Mix);
+                    foreach (BuildingKind kind in map.Buildings) total += Add(mix, kind, !kind.IsGrand && !kind.IsCountry && !kind.IsBeach, character.Mix);
                     character.Mix.Add(Weight(mix, Land));
                     if (total == 0) item.Problem("mix", "has no buildings");
                     mix.RejectUnknownFields();
@@ -136,6 +137,7 @@ namespace Tycoon.Content
                 item.RejectUnknownFields();
                 map.Characters.Add(character);
             }
+            if (file.Has("shores")) ReadShores(file, map);
             ids.Clear();
             ReadStates(files, states, map, problems);
             foreach (FieldReader item in file.Items("cities", 1, 200))
@@ -157,6 +159,12 @@ namespace Tycoon.Content
                     string character = part.Text("character");
                     var place = new Neighborhood { Index = map.Neighborhoods.Count, Name = part.Text("name"), City = map.Cities.Count, Character = map.Characters.FindIndex(each => each.Id == character) };
                     if (place.Character < 0) part.Problem("character", "names \"" + character + "\", which is not one of the characters");
+                    if (part.Has("shore"))
+                    {
+                        string shore = part.Text("shore");
+                        place.Shore = map.Shores.FindIndex(each => each.Id == shore);
+                        if (place.Shore < 0) part.Problem("shore", "names \"" + shore + "\", which is not one of the shores");
+                    }
                     part.RejectUnknownFields();
                     map.Neighborhoods.Add(place);
                 }
@@ -215,6 +223,36 @@ namespace Tycoon.Content
             item.RejectUnknownFields();
         }
 
+        private static void ReadShores(FieldReader file, MapSettings map)
+        {
+            var ids = new HashSet<string>();
+            foreach (FieldReader item in file.Items("shores", 1, 20))
+            {
+                var shore = new Shore { Id = item.NewId("id", ids), Name = item.Text("name"), About = item.Text("about"), Street = item.Text("street") };
+                FieldReader? mix = item.Section("mix");
+                if (mix != null)
+                {
+                    int total = 0;
+                    foreach (BuildingKind kind in map.Buildings) total += Add(mix, kind, !kind.IsCountry, shore.Mix) * (kind.LeastCity == Fix.Zero ? 1 : 0);
+                    shore.Mix.Add(Weight(mix, Land));
+                    if (total == 0) item.Problem("mix", "has no buildings that every city can have");
+                    mix.RejectUnknownFields();
+                }
+                item.RejectUnknownFields();
+                map.Shores.Add(shore);
+            }
+            foreach ((string name, SeaView view) in new[] { ("oceanfront", map.Oceanfront), ("near_ocean", map.NearOcean) })
+            {
+                FieldReader? item = file.Section(name);
+                if (item == null) continue;
+                view.Price = item.Rate("price", 1m, 3m);
+                view.Rent = item.Rate("rent", 1m, 3m);
+                view.Insurance = item.Rate("insurance", 1m, 5m);
+                view.Comfort = item.WholeNumber("comfort", 0, 10);
+                item.RejectUnknownFields();
+            }
+        }
+
         private static void ReadPaints(FieldReader file, PaintShop shop)
         {
             FieldReader? item = file.Section("paints");
@@ -238,7 +276,7 @@ namespace Tycoon.Content
 
         private static int Weight(FieldReader mix, string id) => mix.Has(id) ? mix.WholeNumber(id, 0, 1_000) : 0;
 
-        /// <summary>Reads how common a building is. Luxury buildings belong on grand streets, ranches on country roads and all others on neither, so anything else is left over as an unknown field.</summary>
+        /// <summary>Reads how common a building is. Luxury buildings belong on grand streets, ranches on country roads, beach buildings on the beach and all others on none of them, so anything else is left over as an unknown field.</summary>
         private static int Add(FieldReader mix, BuildingKind kind, bool belongs, List<int> weights)
         {
             int weight = belongs ? Weight(mix, kind.Id) : 0;

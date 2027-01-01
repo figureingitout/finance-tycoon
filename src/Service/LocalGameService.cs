@@ -471,6 +471,7 @@ namespace Tycoon.Service
         }
 
         public ValueTask<IReadOnlyList<LotQuote>> GetGrandAsync() => new ValueTask<IReadOnlyList<LotQuote>>(EstateReader.Grand(World));
+        public ValueTask<IReadOnlyList<LotQuote>> GetShoreAsync() => new ValueTask<IReadOnlyList<LotQuote>>(EstateReader.Shore(World));
         public ValueTask<IReadOnlyList<LotQuote>> GetForSaleAsync(int city) => new ValueTask<IReadOnlyList<LotQuote>>(EstateReader.ForSale(World, city));
         public ValueTask<LotView?> GetLotAsync(int lot) => new ValueTask<LotView?>(WithSign(EstateReader.One(World, lot)));
 
@@ -548,6 +549,7 @@ namespace Tycoon.Service
         public ValueTask<OwnFundView> GetOwnFundAsync() => new ValueTask<OwnFundView>(InvestorReader.Own(World));
 
         public ValueTask<ThingsView> GetThingsAsync() => new ValueTask<ThingsView>(ThingReader.All(World));
+        public ValueTask<CasinosView> GetCasinosAsync() => new ValueTask<CasinosView>(CasinoReader.All(World));
 
         public ValueTask<RivalsView> GetRivalsAsync()
         {

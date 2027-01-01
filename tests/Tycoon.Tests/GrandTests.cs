@@ -48,7 +48,7 @@ public class GrandTests
         var lots = new LotMaker(Map, seed, 2027);
         for (int n = 0; n < NeighborhoodsBefore23; n++)
         {
-            foreach (Lot lot in lots.In(n).Where(lot => !lot.IsGrand))
+            foreach (Lot lot in lots.In(n).Where(lot => !lot.IsGrand && !lot.IsShore))
             {
                 foreach (long value in new[] { lot.Number, lot.Size, lot.Building, lot.Area, lot.Grows, lot.GrowsAt.Raw, lot.Quality.Raw, lot.Condition.Raw, lot.YearBuilt }) Add(value);
                 Text(lot.Address);
@@ -94,6 +94,7 @@ public class GrandTests
                 foreach (Lot lot in lots.In(n))
                 {
                     Assert.True(lot.Number / LotMaker.NumbersPerPlace == n);
+                    if (lot.IsShore) continue; // ShoreTests looks at those.
                     if (!lot.IsGrand)
                     {
                         Assert.True(lot.Building < 0 || !Map.Buildings[lot.Building].IsGrand && !Map.Buildings[lot.Building].IsCountry);
@@ -116,7 +117,7 @@ public class GrandTests
         Estate estate = world.Estate;
         for (int n = 0; n < Map.Neighborhoods.Count; n++)
         {
-            foreach (Lot lot in estate.Lots.In(n))
+            foreach (Lot lot in estate.Lots.In(n).Where(lot => !lot.IsShore))
             {
                 for (int kind = 0; kind < Map.Buildings.Count; kind++)
                 {
@@ -153,7 +154,7 @@ public class GrandTests
         Holding lot = Buy(world, First(world, "estate"), true);
         lot.Condition = Fix.One;
         Assert.Equal(Fix.FromInt(60), world.ComfortOf(lot));
-        Fix best = Enumerable.Range(0, Map.Neighborhoods.Count).SelectMany(n => world.Estate.Lots.In(n)).Where(item => !item.IsGrand && item.Building >= 0 && Map.Buildings[item.Building].Use == 0).Max(item => world.ComfortOf(world.Estate.Of(item)));
+        Fix best = Enumerable.Range(0, Map.Neighborhoods.Count).SelectMany(n => world.Estate.Lots.In(n)).Where(item => !item.IsGrand && !item.IsShore && item.Building >= 0 && Map.Buildings[item.Building].Use == 0).Max(item => world.ComfortOf(world.Estate.Of(item)));
         Assert.InRange(best.Raw, Fix.FromInt(30).Raw, Fix.FromInt(40).Raw);
         Assert.True(world.PlayerPerson.HomeComfort > best);
         lot.Condition = Fix.Ratio(1, 2);

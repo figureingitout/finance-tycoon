@@ -66,6 +66,16 @@ namespace Tycoon.Service
                         + (quarter == null ? ", none yet" : ", " + quarter.Sales.Said + ", " + quarter.OwnProfit.Said));
                 }
             }
+            if (world.HasFirms)
+            {
+                foreach (Firm firm in world.Firms.Firms)
+                {
+                    if (firm.Owner != world.Player || !firm.Kind.IsCasino) continue;
+                    Money luck = firm.Tables.Luck;
+                    foreach (Money past in firm.Tables.Past) luck += past;
+                    Line(text, "casino " + firm.Kind.Id + ", limits, tables win in a usual year, lucky or unlucky by, last year's sales and profit", firm.Tables.Limits + ", " + world.Firms.TablesWin(firm).Said + ", " + luck.Said + ", " + firm.LastYear(q => q.Sales).Said + ", " + firm.LastYear(q => q.OwnProfit).Said);
+                }
+            }
             if (world.HasBanks)
             {
                 foreach (Bank bank in world.Banks.Banks)
@@ -100,7 +110,7 @@ namespace Tycoon.Service
         {
             var kinds = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var styles = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            int let = 0, empty = 0, works = 0, painted = 0, painting = 0;
+            int let = 0, empty = 0, works = 0, painted = 0, painting = 0, beach = 0;
             Money rent = Money.Zero, costs = Money.Zero, owed = Money.Zero;
             foreach (Holding lot in world.Estate.Holdings)
             {
@@ -114,6 +124,7 @@ namespace Tycoon.Service
                     styles.TryGetValue(style, out int same);
                     styles[style] = same + 1;
                 }
+                if (world.Estate.SeaOf(lot.Lot) != null) beach++;
                 if (!lot.Paint.IsOriginal) painted++;
                 if (lot.Painting) painting++;
                 if (lot.Let > 0) let++;
@@ -133,6 +144,7 @@ namespace Tycoon.Service
                 foreach (KeyValuePair<string, int> style in styles) list.Add(Whole(style.Value) + " " + style.Key);
                 Line(text, "styles of villas, mansions and estates", string.Join(", ", list));
             }
+            if (beach > 0) Line(text, "of them along a beach", Whole(beach));
             if (painted + painting > 0) Line(text, "houses painted, painters at work", Whole(painted) + ", " + Whole(painting));
             Line(text, "let, looking for a tenant, being worked on, last month's rent and costs, owed on them", Whole(let) + ", " + Whole(empty) + ", " + Whole(works) + ", " + rent.Said + ", " + costs.Said + ", " + owed.Said);
         }
@@ -144,6 +156,8 @@ namespace Tycoon.Service
             Sim.Life.Person person = world.PlayerPerson;
             Line(text, "age, job, pay a year, studying", Whole(person.AgeOn(world.Today)) + ", " + (person.Job.Length == 0 ? "none" : person.Job) + ", " + person.YearlyPay.Said + ", " + (person.Course.Length == 0 ? "nothing" : person.Course));
             Line(text, "credit score, owed, unpaid bills, bankruptcies", Whole(world.Life.ScoreOf(person, world.Today).Value) + ", " + person.Credit.Owed().Said + ", " + Whole(person.Overdue.Count) + ", " + Whole(person.Credit.Bankruptcies.Count));
+            if (world.HasCasinos && world.GuestOf(world.Player) is CasinoGuest guest)
+                Line(text, "casinos, visits, bet, won or lost, best round, there now", Whole(guest.Visits) + ", " + guest.Bet.Said + ", " + guest.Ever.Said + ", " + guest.BestRound.Said + ", " + (guest.IsThere ? "yes" : "no"));
             if (world.HasFamilies)
             {
                 Family family = world.FamilyOf(world.Player);
@@ -194,6 +208,7 @@ namespace Tycoon.Service
                 if (size >= BigMove) big++;
                 most = Fix.Max(most, size);
             }
+            if (world.Exchange.Unpaid > 0) Line(text, "BROKEN: trades nobody paid for since the game was opened", Whole(world.Exchange.Unpaid));
             Line(text, "index (10,000,000 at the start)", Whole(world.Index.Value));
             Line(text, "shares listed, gone, halted", Whole(listed) + ", " + Whole(gone) + ", " + Whole(halted));
             if (world.HasInvestors)

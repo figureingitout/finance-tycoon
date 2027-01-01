@@ -55,6 +55,7 @@ namespace Tycoon.Screens
             for (int i = study.Signs.Count - 1; i >= 0 && (cross.Length == 0 || touch.Length == 0); i--)
             {
                 ChartSign sign = study.Signs[i];
+                if (sign.Index < study.First) break;
                 if (sign.Kind <= SignKind.CrossDown && cross.Length == 0) cross = Cross(study, sign);
                 if (sign.Kind >= SignKind.LowerBand && touch.Length == 0)
                     touch = "The price last reached the " + (sign.Kind == SignKind.LowerBand ? "lower" : "upper") + " band on " + study.Candles[sign.Index].From + ".";

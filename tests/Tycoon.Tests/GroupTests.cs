@@ -59,8 +59,15 @@ public class GroupTests
         }
     }
 
+    /// <summary>Only a few businesses are for sale at a time. Another one comes up within a few weeks.</summary>
+    private void WaitForOffer(long most = 4_000_000)
+    {
+        for (int days = 0; days < 200 && !Firms.Firms.Any(f => f.IsForSale && f.Asking < Money.FromUnits(most) && f.Asking > Money.FromUnits(50_000) && f.LastYear(q => q.Profit) > Money.Zero && f.TalksFrom <= _world.Today); days++) TestPack.Run(_world, 1);
+    }
+
     private Firm Buy(int parent = 0, long most = 4_000_000)
     {
+        WaitForOffer(most);
         Firm firm = Firms.Firms.Where(f => f.IsForSale && f.Asking < Money.FromUnits(most) && f.Asking > Money.FromUnits(50_000) && f.LastYear(q => q.Profit) > Money.Zero && f.TalksFrom <= _world.Today).OrderByDescending(f => (double)f.LastYear(q => q.Profit).Cents / f.Asking.Cents).FirstOrDefault()
             ?? throw new InvalidOperationException(string.Join(", ", Firms.Firms.Where(f => f.IsForSale).Select(f => f.Asking + " " + f.LastYear(q => q.Profit) + " " + f.TalksFrom)));
         Ok(new BuyFirm(firm.Number, firm.Asking, parent));
@@ -165,6 +172,7 @@ public class GroupTests
     public void A_business_buys_another_one_and_gets_its_payouts()
     {
         Firm parent = BuyWithCash(4_000_000);
+        WaitForOffer();
         Money mine = Cash, before = Firms.CashOf(parent), worth = Worth;
         Firm child = Buy(parent.Number);
         Assert.Equal(mine, Cash);

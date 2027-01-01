@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 30;
+        public const int Format = 31;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -158,6 +158,8 @@ namespace Tycoon.Service
         }
 
         public SaveHeader Header { get; }
+
+        private static readonly Version FirstWithRightLender = new Version(0, 28, 0), FirstWithFairRatings = new Version(0, 33, 0);
 
         internal bool CatchUp => (bool)CommandLog.Need(Body, "catch_up");
 
@@ -205,6 +207,11 @@ namespace Tycoon.Service
                     && (string)CommandLog.Need(Body, "content_version")! == settings.ContentVersion;
                 if (sameVersion && world.StateHash() != CommandLog.FromHex(CommandLog.Need(Body, "state_hash")))
                     throw new InvalidDataException("the loaded game does not match its fingerprint.");
+                if (Version.TryParse((string)CommandLog.Need(Body, "content_version")!, out Version made))
+                {
+                    if (made < FirstWithRightLender) world.MakeGoodForWrongLender();
+                    if (made < FirstWithFairRatings && world.HasMarket) world.Companies.RateAnew(world.Today);
+                }
                 if (world.LedgerSum() != Money.Zero) throw new InvalidDataException("the money in it does not add up.");
                 return world;
             });
@@ -709,6 +716,14 @@ namespace Tycoon.Service
             {
                 AddPaint((JObject)CommandLog.Need(body, "state"));
                 foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "order_building") CommandLog.Need((JObject)entry, "data")["style"] = 0;
+            },
+
+            // Format 30 had no casinos, and no tax on what is won there. They open when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["casino"] = new JObject { ["houses"] = new JObject { ["tables"] = new JArray() }, ["open"] = 0 };
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["year"]!["winnings"] = 0;
             },
         };
 

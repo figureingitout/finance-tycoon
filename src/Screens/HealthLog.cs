@@ -205,12 +205,25 @@ namespace Tycoon.Screens
         /// <summary>What is worth knowing, the worst first.</summary>
         public void AddTo(StringBuilder text)
         {
-            text.Append("\nFAULTS\n");
-            if (_faults.Count == 0) text.Append("  none\n");
-            foreach (Fault fault in _faults) text.Append("  ").Append(fault.Count).Append("x on ").Append(fault.Where).Append(": ").Append(fault.Text.Replace("\n", "\n    ")).Append('\n');
-
+            // A very long report is cut off at the end, and faults are long.
             text.Append("\nTHE PHONE\n");
             foreach (KeyValuePair<string, long> mark in _marks) text.Append("  ").Append(mark.Key).Append(": ").Append(mark.Value.ToString("N0", CultureInfo.InvariantCulture)).Append('\n');
+
+            text.Append("\nFAULTS\n");
+            if (_faults.Count == 0) text.Append("  none\n");
+            for (int i = 0; i < _faults.Count; i++)
+            {
+                // The same fault on several pages is told once.
+                if (_faults.FindIndex(fault => fault.Text == _faults[i].Text) < i) continue;
+                string between = "  ";
+                foreach (Fault fault in _faults)
+                {
+                    if (fault.Text != _faults[i].Text) continue;
+                    text.Append(between).Append(fault.Count).Append("x on ").Append(fault.Where);
+                    between = ", ";
+                }
+                text.Append(": ").Append(_faults[i].Text.Replace("\n", "\n    ")).Append('\n');
+            }
 
             AddTimes(text, "FRAMES, slow from " + SlowFrame.ToString("0", CultureInfo.InvariantCulture) + " ms", "frame ");
             AddTimes(text, "MAKING A PAGE", "page ");

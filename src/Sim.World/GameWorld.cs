@@ -160,6 +160,7 @@ namespace Tycoon.Sim.World
             if (settings.Choices != null) OpenChoices();
             if (settings.Things != null) OpenThings();
             if (!isLoading) OpenBuyers();
+            if (settings.Casinos != null) OpenCasinos();
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -205,6 +206,7 @@ namespace Tycoon.Sim.World
             s.Group("things", SyncThings);
             s.Group("own_funds", SyncOwnFunds);
             s.Group("buyers", SyncBuyers);
+            s.Group("casino", SyncCasinos);
         }
 
         public ulong Seed { get; }
@@ -250,6 +252,7 @@ namespace Tycoon.Sim.World
             StepTrips();
             StepEstate();
             StepThings();
+            StepCasinos();
             StepOffices();
             StepWorks();
             StepLeases();
@@ -368,6 +371,7 @@ namespace Tycoon.Sim.World
                 HashOf("choices", h => SyncChoices(new HashSync(h))),
                 HashOf("things", h => SyncThings(new HashSync(h))),
                 HashOf("own_funds", h => SyncOwnFunds(new HashSync(h))),
+                HashOf("casino", h => SyncCasinos(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -477,6 +481,7 @@ namespace Tycoon.Sim.World
                 case RivalCommand c: return ApplyToRivals(actor, c, out message);
                 case ThingCommand c: return ApplyToThings(person, c, out message);
                 case FundCommand c: return ApplyToFund(person, c, out message);
+                case CasinoCommand c: return ApplyToCasino(person, c, out message);
                 case Decide c: return ApplyDecide(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";

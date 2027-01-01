@@ -9,6 +9,7 @@ using Tycoon.Screens;
 using Tycoon.Service;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.Property;
 using Listing = Tycoon.Sim.Markets.Listing;
@@ -259,6 +260,62 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task Casinos_are_in_the_report_and_a_game_that_pays_too_much_looks_wrong()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        _book.SoFar(game);
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000))).Accepted);
+        async Task Do(Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            Assert.True(result.Accepted, result.Message);
+        }
+        FirmKind room = world.Firms.Settings.Kinds.First(kind => kind.IsCasino);
+        await Do(new FoundFirm(room.Id, world.Goods.Settings.Regions[0].Id, "Zebra", room.SiteCost * Fix.FromInt(4), 0));
+        CasinoPlace place = world.Settings.Casinos!.Places[0];
+        Money bet = world.LowestBet(place);
+        await Do(new VisitCasino(place.Id));
+        for (int i = 0; i < 400; i++) await Do(new SpinRoulette(new RouletteBet(RouletteSpot.Red, 0, bet)));
+        for (int i = 0; i < 2_100; i++)
+        {
+            await Do(new PullSlots(bet));
+            if (i % 100 == 0) _book.SoFar(game); // The app looks far more often.
+        }
+        _book.SoFar(game);
+        for (int i = 0; i < 400; i++)
+        {
+            await Do(new DealBlackjack(bet));
+            while (world.GuestOf(world.Player)!.IsPlaying) await Do(new PlayBlackjack(BlackjackMove.Stand));
+        }
+        await Do(new LeaveCasino());
+        _book.SoFar(game);
+        for (int i = 0; i < 4; i++) game.Pass(24 * 30);
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        foreach (string fact in new[] { "Roulette, rounds 400", "Slots, rounds 2,100", "Blackjack, rounds 400", "Roulette, bet $", "Slots, paid out $", "visits 1", "casino " + room.Id + ", limits", "casinos, visits, bet, won or lost" }) Assert.Contains(fact, text);
+        Assert.DoesNotContain("far from its rules", text);
+        Assert.DoesNotContain("Zebra", text);
+
+        // A table that always pays is told.
+        await Do(new VisitCasino(place.Id));
+        await Do(new SpinRoulette(new RouletteBet(RouletteSpot.Red, 0, bet)));
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        for (int i = 0; i < 300; i++)
+        {
+            guest.Rounds++;
+            guest.Paid = guest.Staked * Fix.FromInt(2);
+            game.Deliver();
+        }
+        text = _book.SoFar(game);
+        Assert.Contains("a casino game far from its rules", text);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
     public async Task The_players_own_orders_that_move_a_price_a_lot_are_listed_the_furthest_first()
     {
         await Front();
@@ -325,6 +382,85 @@ public sealed class ReportTests : IDisposable
         // Whatever is in the file, the app starts.
         foreach (string broken in new[] { "", "\n\n", "since\t", "since\tx\nuse\ta\nfault\t\t\t\ntime\ta\t1\t1\tNaN\t", "since\t99999999999999999999\n", string.Join("\n", Enumerable.Repeat("since\t5", 9)) })
             Assert.StartsWith("WEEKLY REPORT", ReportBook.Read(broken, () => _today, "1.0").SoFar(null));
+    }
+
+    [Fact]
+    public void A_new_fault_is_told_at_once_but_the_same_one_only_once_a_day()
+    {
+        _book.Opened();
+        Assert.False(_book.Update(_box, true, null, 100));
+        _book.Broke("order", "A trade could not be paid: 1,234.\nat Settle");
+        _book.Broke("order", "Cannot draw.\nat Begin");
+        Assert.False(_book.Update(_box, true, null, 101));
+        Assert.False(_book.Update(_box, true, null, 120));
+        for (int i = 0; i < 50; i++) _book.Broke("desk", "A trade could not be paid: " + i + ".\nat Settle");
+        Assert.True(_book.Update(_box, true, null, 121.5));
+        string told = Assert.Single(Waiting());
+        Assert.StartsWith("REPORT ABOUT A FAULT, Jan 13, 2027\nVersion 0.27.1\n", told);
+        Assert.Contains("1x on order: A trade could not be paid: 1,234.", told);
+        Assert.Contains("1x on order: Cannot draw.", told);
+
+        // The same again, also after the app was closed, says nothing new.
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.27.1");
+        _book.Broke("desk", "A trade could not be paid: 99.\nat Settle");
+        for (int i = 0; i < 100; i++) _book.Update(_box, true, null, i);
+        Assert.Single(Waiting());
+
+        // At most three a day, whatever breaks.
+        for (int i = 0; i < 9; i++)
+        {
+            _book.Broke("market", "Another fault " + (char)('a' + i));
+            _book.Update(_box, true, null, 200 + i * 50);
+            _book.Update(_box, true, null, 230 + i * 50);
+        }
+        Assert.Equal(ReportBook.MostAboutFaults, Waiting().Length);
+
+        // One that came just before the app closed is told the next time.
+        _today = _today.AddDays(1);
+        _book.Update(_box, true, null, 1_000);
+        int before = Waiting().Length;
+        _book.Broke("desk", "A trade could not be paid: 99.\nat Settle");
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.27.1");
+        _book.Update(_box, true, null, 3);
+        Assert.True(_book.Update(_box, true, null, 24));
+        Assert.Equal(before + 1, Waiting().Length);
+    }
+
+    [Fact]
+    public async Task A_report_goes_out_once_for_each_request()
+    {
+        await Front();
+        await StartRun();
+        await Front();
+        _book.Asked(0);
+        Assert.False(_book.Update(_box, true, _session.Game, 1));
+        _book.Asked(7);
+        Assert.True(_book.Update(_box, true, _session.Game, 2));
+        string sent = Assert.Single(Waiting());
+        Assert.StartsWith("REPORT ON REQUEST 7, this week, Jan 13, 2027\n", sent);
+        Assert.Contains("seed: 5", sent);
+
+        _book = ReportBook.Read(_book.Write(), () => _today, "0.27.1");
+        _book.Asked(7);
+        Assert.False(_book.Update(_box, true, _session.Game, 3));
+        Assert.Single(Waiting());
+        _book.Asked(8);
+        _book.Update(_box, false, _session.Game, 4);
+        _book.Update(_box, true, _session.Game, 5);
+        Assert.Single(Waiting()); // Reports were off when it came.
+
+        // On the start page it waits for a run, because it only knows old numbers there. In the end it says so.
+        Assert.DoesNotContain("No run is open", sent);
+        _book.Asked(9);
+        Assert.False(_book.Update(_box, true, null, 6));
+        Assert.True(_book.Update(_box, true, _session.Game, 7));
+        Assert.Equal(2, Waiting().Length);
+        _book.Left(_session.Game);
+        _book.Asked(10);
+        Assert.False(_book.Update(_box, true, null, 8));
+        Assert.False(_book.Update(_box, true, null, 7 + ReportBook.SecondsForRun));
+        Assert.True(_book.Update(_box, true, null, 8 + ReportBook.SecondsForRun));
+        Assert.Contains(Waiting(), text => text.StartsWith("REPORT ON REQUEST 10,") && text.Contains("No run is open. Its numbers are from when one was last open.\n") && text.Contains("seed: 5"));
     }
 
     [Fact]
