@@ -59,6 +59,9 @@ namespace Tycoon.Sim.Property
         public static readonly Fix QuickPart = Fix.Ratio(85, 100);
         private static readonly Fix OnMarket = Fix.Ratio(9, 100);
 
+        /// <summary>A city has only ten ranches outside, so more of them have a sign: about two at any time.</summary>
+        private static readonly Fix RanchOnMarket = Fix.Ratio(45, 100);
+
         /// <summary>What an owner who has to sell asks, against others, and how much further down they go.</summary>
         private static readonly Fix HurryAsks = Fix.Ratio(94, 100), HurryGives = Fix.Ratio(4, 100);
 
@@ -108,7 +111,7 @@ namespace Tycoon.Sim.Property
             rng = Rng.ForStream(_seed, "sale:" + holding.Lot + ":" + at / SaleDays);
             GameDate since = known?.Since ?? holding.Since;
             bool newOwner = since != default && _today.DayNumber - since.DayNumber < 365;
-            return rng.Chance(OnMarket) && days < DaysOnMarket && !newOwner && known?.Decides != true;
+            return rng.Chance(_map.IsRange(LotMaker.PlaceOf(holding.Lot)) ? RanchOnMarket : OnMarket) && days < DaysOnMarket && !newOwner && known?.Decides != true;
         }
 
         /// <summary>

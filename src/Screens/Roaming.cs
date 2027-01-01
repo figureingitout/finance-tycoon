@@ -92,13 +92,13 @@ namespace Tycoon.Screens
             (float toX, float toY) = Spot(herd, like, round + 1);
             float far = Length(toX - fromX, toY - fromY), walk = Math.Min((float)Round * 0.75f, far / Speed), part = walk <= 0 ? 1 : Math.Min(1, into / walk);
             part = part * part * (3 - 2 * part) * 0.5f + part * 0.5f; // They start and stop slowly.
-            (float x, float y) = Clear(herd, fromX + (toX - fromX) * part, fromY + (toY - fromY) * part);
+            (float x, float y) = Way(herd, fromX, fromY, toX, toY, part);
             bool walks = into < walk && far > 0.5f;
             int heading, column;
             if (walks)
             {
                 float next = Math.Min(1, part + 0.03f);
-                (float aheadX, float aheadY) = Clear(herd, fromX + (toX - fromX) * next, fromY + (toY - fromY) * next);
+                (float aheadX, float aheadY) = Way(herd, fromX, fromY, toX, toY, next);
                 heading = Heading(aheadX - x, aheadY - y, Heading(toX - fromX, toY - fromY, 0));
                 column = (int)((into * StepsEach + like) % Steps);
             }
@@ -141,7 +141,25 @@ namespace Tycoon.Screens
             return Clear(herd, x, y);
         }
 
-        /// <summary>Goes around ponds and yards, and stays inside the fence.</summary>
+        /// <summary>Where an animal is on its walk. If a pond or a yard lies in the way, it bends its path early to the nearer side.</summary>
+        private static (float X, float Y) Way(Herd herd, float fromX, float fromY, float toX, float toY, float part)
+        {
+            float x = fromX + (toX - fromX) * part, y = fromY + (toY - fromY) * part, all = Length(toX - fromX, toY - fromY);
+            if (all < 0.5f) return Clear(herd, x, y);
+            float aheadX = (toX - fromX) / all, aheadY = (toY - fromY) / all, gone = all * part, bendX = 0, bendY = 0;
+            foreach ((float placeX, float placeY, float far) in herd.Around)
+            {
+                float middle = (placeX - fromX) * aheadX + (placeY - fromY) * aheadY, side = (fromX - placeX) * -aheadY + (fromY - placeY) * aheadX, along = Math.Abs(gone - middle) / (2.2f * far);
+                if (along >= 1 || Math.Abs(side) >= far || middle < -far || middle > all + far) continue;
+                float bend = (float)Math.Cos(along * Math.PI / 2), ends = Math.Min(1, Math.Min(gone, all - gone) / far);
+                float off = ((side < 0 ? -far : far) - side) * bend * bend * ends * ends * (3 - 2 * ends);
+                bendX += -aheadY * off;
+                bendY += aheadX * off;
+            }
+            return Clear(herd, x + bendX, y + bendY);
+        }
+
+        /// <summary>Keeps out of ponds and yards, and inside the fence.</summary>
         private static (float X, float Y) Clear(Herd herd, float x, float y)
         {
             foreach ((float placeX, float placeY, float far) in herd.Around)

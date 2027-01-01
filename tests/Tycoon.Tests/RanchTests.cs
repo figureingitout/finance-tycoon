@@ -71,6 +71,25 @@ public class RanchTests
         Assert.InRange(middle, 0.85, 1.5);
     }
 
+    /// <summary>A ranch is for sale outside most cities, so that nobody has to wait for one.</summary>
+    [Fact]
+    public void About_two_ranches_of_a_city_are_for_sale()
+    {
+        GameWorld world = World();
+        int signs = 0, cities = 0;
+        for (int month = 0; month < 6; month++, Days(world, 30))
+        {
+            for (int city = 0; city < Map.Cities.Count; city++)
+            {
+                int here = world.Estate.Lots.In(Map.RangeOf(city)).Count(lot => world.Estate.ListingOf(world.Estate.Of(lot)).ForSale);
+                signs += here;
+                if (here > 0) cities++;
+            }
+        }
+        Assert.InRange(signs / 360.0, 1.7, 2.8);
+        Assert.InRange(cities / 360.0, 0.75, 1);
+    }
+
     [Fact]
     public void Animals_need_land_money_and_an_owner()
     {

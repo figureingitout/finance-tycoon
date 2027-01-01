@@ -23,6 +23,9 @@ namespace Tycoon.Cli
             {
                 app.Show("property");
                 if (place != "property") app.Show(place);
+
+                // A goal that was reached in between opens by itself.
+                if ((await app.BuildAsync()).Sheet?.Help is PageButton close) await close.Run();
                 await shoot(name, size);
             }
             async Task Sheet(string sheet, string name)
@@ -38,6 +41,7 @@ namespace Tycoon.Cli
             }
 
             world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(400_000_000)));
+            game.Pass(16);
             CountryView country = await game.GetCountryAsync();
             await Show("property", "ranch-property", tall);
             await Show("ranches", "ranch-list");
