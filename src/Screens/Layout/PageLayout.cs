@@ -798,6 +798,7 @@ namespace Tycoon.Screens.Layout
                 bool quiet = button.Style == ButtonStyle.Quiet;
                 View text = Text(button.Label, Sized(16), quiet ? Ink.Accent : button.Style == ButtonStyle.Main ? Ink.MainButtonText : Ink.Text, 600);
                 text.Align = Place.Center;
+                text.OneLine = button.Label.Length * Sized(16) * 0.56f <= each; // Or rounding to whole pixels can break it in two, as it did on an Android phone.
                 View view = new View
                 {
                     MinHeight = quiet ? Touch : 50, Corner = Corner, Padding = Edges.Of(quiet ? 8 : 12, 12), Along = Place.Center, Across = Place.Center,

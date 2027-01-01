@@ -573,9 +573,21 @@ namespace Tycoon.App
                 box.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             }
             inside.style.color = (Color)Palette.Of(Ink.Text);
-            box.RegisterCallback<FocusInEvent>(_ => KeepInSight(box));
+            string before = item.Value;
+            box.RegisterCallback<FocusInEvent>(_ =>
+            {
+                before = box.value;
+                KeepInSight(box);
+            });
             box.RegisterValueChangedCallback(change =>
             {
+                // Many close Android's keyboard with the back button. Unity takes that as giving up and puts back what was there before.
+                TouchScreenKeyboard? keyboard = box.textEdition.touchScreenKeyboard;
+                if (PhoneFeel.IsAndroid && change.newValue == before && (keyboard == null || keyboard.status == TouchScreenKeyboard.Status.Canceled))
+                {
+                    box.SetValueWithoutNotify(change.previousValue);
+                    return;
+                }
                 node.Typed = change.newValue;
                 node.View.Field!.Typed(change.newValue);
                 if (node.View.Field.Refreshes) _typed();
