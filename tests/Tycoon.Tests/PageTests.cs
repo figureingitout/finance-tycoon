@@ -794,9 +794,16 @@ public sealed class PageTests : IDisposable
                 await _session.Game.SubmitAsync(new BuyFirm(offers[0].Number, offers[0].Asking));
             }
             if (step % 40 == 25 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } mine)
-                _app.Show(new[] { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet", "firmshares", "firmowner" }[(step / 40 + step / 440) % 11] + ":" + mine[step / 40 % mine.Count].Number);
-            if (step % 200 == 130 && (await _session.Game!.GetFirmsAsync()).Mine is { Count: > 0 } buyers && (await _session.Game.GetFirmAsync(buyers[0].Number))!.Materials.Find(m => m.CanOrder) is { } wanted)
-                _app.Show("firmorder:" + buyers[0].Number + ":" + wanted.Good);
+            {
+                string[] places = { "firm", "firmplan", "firmboss", "firmmoney", "firmgoods", "firmsites", "firmsell", "gopublic", "firmsheet", "firmshares", "firmowner" };
+                _app.Show((places.FirstOrDefault(place => !seen.Contains(place)) ?? places[(step / 40 + step / 440) % 11]) + ":" + mine[step / 40 % mine.Count].Number);
+            }
+            if (step % 200 == 130)
+            {
+                // Not every business needs something that comes in loads.
+                foreach (var buyer in (await _session.Game!.GetFirmsAsync()).Mine)
+                    if ((await _session.Game.GetFirmAsync(buyer.Number))!.Materials.Find(m => m.CanOrder) is { } wanted) _app.Show("firmorder:" + buyer.Number + ":" + wanted.Good);
+            }
             if (step % 400 == 210 && (await _session.Game!.GetFirmsAsync()) is { Mine: { Count: > 0 and < 4 } holders, ForSale: { Count: > 0 } targets })
             {
                 // Money for a business, so that it can buy shares and another business.
@@ -809,7 +816,12 @@ public sealed class PageTests : IDisposable
             if (step % 150 == 95 && (await _session.Game!.GetLaunchesAsync()).Coming is { Count: > 0 } coming) _app.Show("soon:" + coming[0].Name);
             if (step % 300 == 140) _app.Show("feedback");
             if (step % 400 == 250) _app.Show("years");
-            if (step % 200 == 130) _app.Show("rivals");
+            if (step % 200 == 134)
+            {
+                // A button picked at random may have turned them off. Step 130 already opens an order for a business.
+                if (!seen.Contains("rival")) await _session.Game!.SubmitAsync(new RaceRivals(true));
+                _app.Show("rivals");
+            }
             if (step % 200 == 135 && (await _session.Game!.GetRivalsAsync()).All is { Count: > 0 } rivals) _app.ShowSheet("rival:" + rivals[0].Number);
             if (step % 200 == 40) _app.Show("weekly");
             if (step % 200 == 70) _app.Show("things");
@@ -849,8 +861,9 @@ public sealed class PageTests : IDisposable
                 target = world.Companies.Companies.First(c => world.Companies.IsSmall(c) && c.State == CompanyState.Listed);
                 await _session.Game.SubmitAsync(new MakeOffer(target.Settings.Id, world.BoardPrice(target) * 2 / 100 * 100, Fix.Ratio(80, 100)));
             }
-            if (step % 60 == 45 && target != null) _app.Show((target.Boss == _session.Game!.World.Player.Value && choices.NextBelow(4) > 0 ? "boss:" : "company:") + target.Settings.Id);
-            if (step % 150 == 75) _app.Show("offer:" + _session.Game!.World.Companies.Companies[(int)choices.NextBelow(_session.Game.World.Companies.Companies.Count)].Settings.Id);
+            // Every fifteenth step opens another page further down, which would cover this one.
+            if (step % 60 == 50 && target != null) _app.Show((target.Boss == _session.Game!.World.Player.Value && choices.NextBelow(4) > 0 ? "boss:" : "company:") + target.Settings.Id);
+            if (step % 150 == 77) _app.Show("offer:" + _session.Game!.World.Companies.Companies[(int)choices.NextBelow(_session.Game.World.Companies.Companies.Count)].Settings.Id);
             if (step % 30 == 16 && _session.Game!.World.Launches is { Count: > 0 } launches) _app.Show("launch:" + launches[0].Number);
             if (step % 40 == 35) _app.Show(new[] { "freight", "keep:chips", "keep:paper", "keep:electricity", "kept:chips:north", "route:sea-east-west" }[choices.NextBelow(6)]);
             if (step % 120 == 36 && (await _session.Game!.GetFreightAsync()).Kept is { Count: > 0 } kept) _app.Show("kept:" + kept[0].Good + ":" + kept[0].RegionId);
