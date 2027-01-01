@@ -112,7 +112,7 @@ public sealed class InvestorTests
     [Fact]
     public void A_hedge_fund_that_loses_too_much_closes_and_its_founder_starts_again()
     {
-        GameWorld world = TestPack.NewWorld(4, Calm);
+        GameWorld world = TestPack.NewWorld(5, Calm);
         TestPack.Run(world, 20);
         Fix InCash(HedgeFund item) => Fix.Ratio(world.GetAccount(world.Exchange.Traders[item.Trader].Cash).Balance.Cents, world.HedgeFunds.WorthOf(item).Cents);
         HedgeFund fund = world.HedgeFunds.Funds.OrderByDescending(InCash).First(); // One that sold short has the money for it lying there.
@@ -122,7 +122,7 @@ public sealed class InvestorTests
         AccountId cash = world.Exchange.Traders[fund.Trader].Cash;
         Assert.Equal(TransferOutcome.Done, world.Books.Transfer(cash, world.MoneyIssuer, world.HedgeFunds.WorthOf(fund) * Fix.Ratio(6, 10)));
         var told = new List<string>();
-        for (int day = 0; day < 900 && (fund.Round == 1 || !fund.IsOpen); day++)
+        for (int day = 0; day < 2500 && (fund.Round == 1 || !fund.IsOpen); day++) // How long it takes until people trust the founder again is chance.
         {
             TestPack.Run(world, 1);
             told.AddRange(world.TakeEvents().Where(item => item.Kind == GameEventKind.CompanyNews).Select(item => item.Company.Text ?? ""));

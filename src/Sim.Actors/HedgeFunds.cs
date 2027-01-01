@@ -85,7 +85,7 @@ namespace Tycoon.Sim.Actors
 
     /// <summary>
     /// The hedge funds. Each one has its own money, its own idea of what shares are worth and its own way of working. They
-    /// build up large bets over many hours, on rises and on falls, and get out in a hurry when a bet goes wrong.
+    /// build up large bets over many days, on rises and on falls, and get out at a fair price when a bet goes wrong.
     /// </summary>
     public sealed class HedgeFunds
     {
@@ -295,6 +295,10 @@ namespace Tycoon.Sim.Actors
             {
                 long most = Math.Max(1, WideMath.MulDiv(book.NormalVolume, pace.Raw, Fix.Scale * HoursOfTrade * PartOfHour)), shares = Math.Min(Math.Abs(gap), most);
                 bool buy = gap > 0;
+
+                // Funds are patient: they only buy below what analysts think a share is worth, and only sell above it. If they
+                // pushed a price away that then comes back, that would be easy money for everyone else. One that closes can't wait.
+                if (!fund.IsClosing && _companies.At(bet.Listing) is Company company && (buy ? book.Last > company.Value : book.Last < company.Value)) return;
                 long price = Math.Max(Exchange.Tick, book.Last + WideMath.MulDiv(book.Last, buy ? Reach.Raw : -Reach.Raw, Fix.Scale));
                 Money cash = _exchange.CashOf(fund.Trader);
                 _exchange.Place(bet.Listing, fund.Trader, buy, Math.Min(Exchange.HighestPrice, _exchange.Fit(bet.Listing, buy, price)), shares, false, false);
