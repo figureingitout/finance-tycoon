@@ -136,6 +136,7 @@ namespace Tycoon.Screens
         private readonly RivalScreens _rivals;
         private readonly ChoiceScreens _choices;
         private readonly ThingScreens _things;
+        private readonly GivingScreens _giving;
         private readonly CasinoScreens _casinos;
         private readonly ManagerScreens _managers;
         private readonly WeeklyScreens _weekly;
@@ -192,6 +193,7 @@ namespace Tycoon.Screens
             _rivals = new RivalScreens(_kit);
             _choices = new ChoiceScreens(_kit);
             _things = new ThingScreens(_kit);
+            _giving = new GivingScreens(_kit, (number, name) => _estate.ToCasino(number, name, "Show it on the map"));
             _casinos = new CasinoScreens(_kit) { ToMap = _estate.ToCasino };
             _managers = new ManagerScreens(_kit);
             _weekly = new WeeklyScreens(_kit);
@@ -653,6 +655,13 @@ namespace Tycoon.Screens
                 case "things": await _things.AddThingsAsync(page); break;
                 case "dealer": await _things.AddDealerAsync(page, about); break;
                 case "thing": await _things.AddThingAsync(page, about); break;
+                case "giving": await _giving.AddGivingAsync(page); break;
+                case "cause": await _giving.AddCauseAsync(page, about); break;
+                case "gift": await _giving.AddGiftAsync(page, about); break;
+                case "give": await _giving.AddGiveAsync(page, about); break;
+                case "givecity": await _giving.AddCitiesAsync(page); break;
+                case "named": await _giving.AddNamedAsync(page, about); break;
+                case "reputation": await _giving.AddReputationAsync(page); break;
                 case "casinos": await _casinos.AddCasinosAsync(page); break;
                 case "casino": await _casinos.AddCasinoAsync(page, about); break;
                 case "casinolot": await _estate.AddCasinoLotAsync(page, about); break;

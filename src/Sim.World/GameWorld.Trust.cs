@@ -57,7 +57,9 @@ namespace Tycoon.Sim.World
         };
 
         private static readonly Fix WellKept = Fix.Ratio(75, 100), RunDown = Fix.Ratio(50, 100), TooDear = Fix.Ratio(130, 100);
-        private static readonly Fix GoodPay = Fix.Ratio(105, 100), BadPay = Fix.Ratio(85, 100), FairOffer = Fix.Ratio(85, 100), TheAsk = Fix.Ratio(995, 1_000);
+        /// <summary>Owners are insulted by an offer below this part of what they ask.</summary>
+        public static readonly Fix FairOffer = Fix.Ratio(80, 100);
+        private static readonly Fix GoodPay = Fix.Ratio(105, 100), BadPay = Fix.Ratio(85, 100), TheAsk = Fix.Ratio(995, 1_000);
 
         /// <summary>What others think of a person, and what that person gave. Made when it is first needed.</summary>
         public GoodName NameOf(Person person)
@@ -67,6 +69,9 @@ namespace Tycoon.Sim.World
             _goodNames.Add(made);
             return made;
         }
+
+        /// <summary>The same, or null if nobody knows the person yet. It only reads.</summary>
+        public GoodName? FindName(ActorId actor) => _goodNames.Find(name => name.Actor == actor);
 
         /// <summary>From -100 to 100. It only reads, so asking changes nothing.</summary>
         public Fix TrustOf(ActorId actor, TrustGroup group)

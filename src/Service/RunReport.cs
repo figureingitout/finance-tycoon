@@ -196,6 +196,15 @@ namespace Tycoon.Service
             Line(text, "credit score, owed, unpaid bills, bankruptcies", Whole(world.Life.ScoreOf(person, world.Today).Value) + ", " + person.Credit.Owed().Said + ", " + Whole(person.Overdue.Count) + ", " + Whole(person.Credit.Bankruptcies.Count));
             if (world.HasCasinos && world.GuestOf(world.Player) is CasinoGuest guest)
                 Line(text, "casinos, visits, bet, won or lost, best round, there now", Whole(guest.Visits) + ", " + guest.Bet.Said + ", " + guest.Ever.Said + ", " + guest.BestRound.Said + ", " + (guest.IsThere ? "yes" : "no"));
+            if (world.HasGiving && world.FindName(world.Player) is GoodName name)
+            {
+                var gifts = new List<string>();
+                foreach (NamedGift gift in world.GiftsOf(person)) gifts.Add(gift.Cause + " " + gift.Gift + (gift.IsOpen ? "" : " not open") + (gift.Owed > Money.Zero ? " owes " + gift.Owed.Said : ""));
+                Line(text, "given away, how often, names on walls", name.Given.Said + ", " + Whole(name.Times) + ", " + (gifts.Count == 0 ? "none" : string.Join("; ", gifts.GetRange(Math.Max(0, gifts.Count - MostShown), Math.Min(MostShown, gifts.Count))) + (gifts.Count > MostShown ? " and " + Whole(gifts.Count - MostShown) + " more" : "")));
+                var trust = new List<string>();
+                foreach (TrustGroup group in Enum.GetValues(typeof(TrustGroup))) trust.Add(group.ToString().ToLowerInvariant() + " " + Whole((long)world.TrustOf(world.Player, group).ToDecimal()));
+                Line(text, "what people think, from -100 to 100", string.Join(", ", trust));
+            }
             if (world.HasFamilies)
             {
                 Family family = world.FamilyOf(world.Player);

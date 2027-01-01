@@ -170,7 +170,11 @@ namespace Tycoon.Service
         /// <summary>What to open for the casino that stands here, such as "brass_magpie" or "own-12", or empty. Nobody can buy such a lot.</summary>
         public string Casino = "";
 
-        /// <summary>For a casino of the player that is being built: the day it opens.</summary>
+        /// <summary>True for a building that the player gave, such as a hospital. Then <see cref="Casino"/> says which, such as "gift-3".</summary>
+        public bool IsGift => Casino.StartsWith(GivingReader.Gift, System.StringComparison.Ordinal);
+        public string GiftNumber => IsGift ? Casino.Substring(GivingReader.Gift.Length) : "";
+
+        /// <summary>For a casino or a gift of the player that is being built: the day it opens.</summary>
         public GameDate Ready;
 
         /// <summary>The ID of the building, or empty for land.</summary>
@@ -474,6 +478,10 @@ namespace Tycoon.Service
         /// <summary>What the owner said yes to last, or the price asked.</summary>
         public Money PriceNow;
         public bool IsTalking;
+
+        /// <summary>True if the owner called the player before anybody else heard that it is for sale, and until when that is so.</summary>
+        public bool Called;
+        public GameDate CalledUntil;
 
         /// <summary>What the player's visit or a deal maker gets off the price, or zero.</summary>
         public Fix VisitGets;

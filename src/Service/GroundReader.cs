@@ -8,23 +8,25 @@ using Tycoon.Sim.World;
 
 namespace Tycoon.Service
 {
-    /// <summary>The casinos as buildings on the map. They look like lots, but nobody can buy one there.</summary>
+    /// <summary>The casinos, and the buildings that the player gave, on the map. They look like lots, but nobody can buy one there.</summary>
     internal static class GroundReader
     {
         /// <summary>The start of the ID of a building whose owner is somebody else now.</summary>
         public const string Old = "old-";
 
-        private static readonly Fix AlmostDone = Fix.Ratio(99, 100);
+        internal static readonly Fix AlmostDone = Fix.Ratio(99, 100);
 
         private static string Text(int number) => number.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>A park has no lots, so the numbers of its block are free.</summary>
-        private static int NumberOf(int town, int block) => town * LotMaker.NumbersPerPlace + block * 4;
+        internal static int NumberOf(int town, int block) => town * LotMaker.NumbersPerPlace + block * 4;
 
         /// <summary>What stands in one neighborhood: first the houses of others, then those that players built.</summary>
         public static void AddTo(GameWorld world, int town, List<LotQuote> casinos)
         {
-            if (!world.HasCasinos || !world.HasEstate) return;
+            if (!world.HasEstate) return;
+            if (world.HasGiving) AddGifts(world, town, casinos);
+            if (!world.HasCasinos) return;
             foreach (CasinoPlace place in world.Settings.Casinos!.Places)
             {
                 if (!(world.GroundOf(place) is (int Neighborhood, int Block) at) || at.Neighborhood != town) continue;
@@ -46,7 +48,23 @@ namespace Tycoon.Service
             }
         }
 
-        private static LotQuote Put(GameWorld world, int town, int block, string picture, string name, string kind)
+        /// <summary>A hospital, school or library that carries a name the player chose.</summary>
+        private static void AddGifts(GameWorld world, int town, List<LotQuote> found)
+        {
+            foreach (NamedGift gift in world.NamedGifts)
+            {
+                if (gift.Neighborhood != town || !gift.IsOnMap) continue;
+                LotQuote lot = Put(world, town, gift.Block, gift.Cause, world.SignOf(gift), world.CauseOf(gift).Name, "giving_");
+                lot.Sign = RunRecord.Letters(gift.Name);
+                lot.Mine = gift.Giver == world.Player;
+                lot.Casino = GivingReader.Gift + Text(gift.Number);
+                lot.Ready = gift.Opens;
+                if (!gift.IsOpen) lot.Works = GivingReader.DoneOf(world, gift);
+                found.Add(lot);
+            }
+        }
+
+        private static LotQuote Put(GameWorld world, int town, int block, string picture, string name, string kind, string sort = "casino_")
         {
             MapSettings map = world.Estate.Map;
             int city = map.Neighborhoods[town].City;
@@ -54,7 +72,7 @@ namespace Tycoon.Service
             return new LotQuote
             {
                 Number = NumberOf(town, block), Address = name, Kind = kind, Sign = RunRecord.Letters(sign), Town = map.Neighborhoods[town].Name, City = map.PlaceName(city), CityIndex = city, State = map.Cities[city].State,
-                Block = block, Size = 4, Building = "casino_" + picture,
+                Block = block, Size = 4, Building = sort + picture,
             };
         }
 

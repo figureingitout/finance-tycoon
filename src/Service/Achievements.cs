@@ -46,7 +46,7 @@ namespace Tycoon.Service
     /// <summary>All achievements and titles. IDs are saved, so they never change.</summary>
     public static class Honors
     {
-        private const string Life = "Everyday life", Home = "Family", Investing = "Investing", Business = "Business", Property = "Property and banking", Wealth = "Wealth";
+        private const string Life = "Everyday life", Home = "Family", Good = "Giving and your name", Investing = "Investing", Business = "Business", Property = "Property and banking", Wealth = "Wealth";
         private const int YearDays = 365;
 
         /// <summary>Lowest first. Anyone below the first is in debt.</summary>
@@ -74,6 +74,14 @@ namespace Tycoon.Service
             new Achievement("trust", Home, "For later", "Give $100,000 to a family trust.", (world, marks) => InFamily(world, family => family.Trusts.Exists(item => item.Given >= Money.FromUnits(100_000)))),
             new Achievement("passed_on", Home, "Passed on", "Carry on as your child.", (world, marks) => InFamily(world, family => family.Generation >= 2)),
             new Achievement("dynasty", Home, "A family name", "Reach the fourth generation.", (world, marks) => InFamily(world, family => family.Generation >= 4)),
+
+            new Achievement("first_gift", Good, "A hand up", "Give something to a good cause.", (world, marks) => Given(world) > Money.Zero),
+            new Achievement("first_name", Good, "Written in brass", "See your name on a wall.", (world, marks) => Named(world, gift => true)),
+            new Achievement("name_building", Good, "Brick by brick", "Open a whole building that carries your name.", (world, marks) => Named(world, gift => world.KindOf(gift).IsBuilding)),
+            new Achievement("name_country", Good, "From sea to sea", "Pay for something in every state.", (world, marks) => Named(world, gift => world.KindOf(gift).IsCountry)),
+            new Achievement("gave_million", Good, "More than enough", "Give away $1 million.", (world, marks) => Given(world) >= Money.FromUnits(1_000_000)),
+            new Achievement("gave_billion", Good, "You cannot take it with you", "Give away $1 billion.", (world, marks) => Given(world) >= Money.FromUnits(1_000_000_000)),
+            new Achievement("trusted_all", Good, "A good name", "Be liked by owners, builders, staff, tenants and the town at the same time.", (world, marks) => LikedByAll(world)),
 
             new Achievement("first_share", Investing, "Part owner", "Own a share of a company.", (world, marks) => Different(world) >= 1),
             new Achievement("five_shares", Investing, "Not all in one basket", "Own shares of five companies at once.", (world, marks) => Different(world) >= 5),
@@ -136,6 +144,24 @@ namespace Tycoon.Service
         private static bool Place(GameWorld world, RunMarks marks, int place) => world.HasRichList && marks.Worth > world.Rules.StartingCash && world.PlaceOf(marks.Worth) <= place;
 
         internal static Money Owed(GameWorld world) => world.PlayerPerson.Credit.Owed() + (world.PlayerBroker?.Loan ?? Money.Zero);
+
+        private static Money Given(GameWorld world) => world.HasGiving && world.FindName(world.Player) is GoodName name ? name.Given : Money.Zero;
+
+        private static bool Named(GameWorld world, Predicate<NamedGift> counts)
+        {
+            if (world.HasGiving) foreach (NamedGift gift in world.NamedGifts) if (gift.Giver == world.Player && gift.IsOpen && counts(gift)) return true;
+            return false;
+        }
+
+        /// <summary>From this many points on a group likes the player.</summary>
+        private const int Liked = 15;
+
+        private static bool LikedByAll(GameWorld world)
+        {
+            if (!world.HasGiving) return false;
+            foreach (TrustGroup group in Enum.GetValues(typeof(TrustGroup))) if (world.TrustOf(world.Player, group) < Fix.FromInt(Liked)) return false;
+            return true;
+        }
 
         private static bool InFamily(GameWorld world, Func<Family, bool> fits) => world.HasFamilies && fits(world.FamilyOf(world.Player));
 

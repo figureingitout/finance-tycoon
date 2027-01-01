@@ -94,6 +94,9 @@ namespace Tycoon.Service
                         if (!world.HasCasinos) break;
                         for (int i = 0; i < 12; i++) world.Submit(world.Player, ++playerNumber, CasinoAction(world, choices));
                         break;
+                    case 26:
+                        if (world.HasGiving) world.Submit(world.Player, ++playerNumber, GivingAction(world, choices));
+                        break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
                         break;
@@ -147,6 +150,18 @@ namespace Tycoon.Service
                 default:
                     int listing = (int)choices.NextBelow(8);
                     return new PlaceOrder(world.IdOf(listing), (TradeSide)(1 + choices.NextBelow(4)), TradeType.Market, 1 + choices.NextBelow(400), 0, false, GameWorld.FundNumber);
+            }
+        }
+
+        private static Command GivingAction(GameWorld world, Rng choices)
+        {
+            CauseKind cause = Pick(world.Giving.Causes, choices);
+            string city = Pick(world.Settings.Map!.Cities, choices).Id;
+            switch (choices.NextBelow(5))
+            {
+                case 0: return new GiveToCause(cause.Id, city, Money.FromUnits(choices.NextBelow(5_000)));
+                case 1: return new PayPledge((int)choices.NextBelow(6));
+                default: return new GiveNamed(cause.Id, Pick(cause.Gifts, choices).Id, city, Pick(world.NamesFor(world.PlayerPerson), choices), choices.NextBelow(2) == 0);
             }
         }
 
