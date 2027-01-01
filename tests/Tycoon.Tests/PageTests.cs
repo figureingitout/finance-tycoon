@@ -1029,9 +1029,9 @@ public sealed class PageTests : IDisposable
             if (step % 200 == 16 && _session.Game!.HasInvestors) _app.Show(new[] { "investor:7", "hedgefund:3", "traders:peach" }[choices.NextBelow(3)]);
             if (step % 100 == 85) _app.Show("myfund");
             if (step % 200 == 89) _app.ShowSheet("fundmoney");
-            if (step % 100 == 87)
+            if (step % 100 == 39)
             {
-                // Most buttons need an ETF, and a player who taps at random rarely has the money for one.
+                // Most buttons need an ETF, and a player who taps at random rarely has the money for one. No other page opens on this step.
                 GameWorld world = _session.Game!.World;
                 Send(world.CentralBank, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(2_000_000)));
                 await _session.Game.SubmitAsync(new StartManager("Quillfeather Funds"));
@@ -1043,9 +1043,9 @@ public sealed class PageTests : IDisposable
                     _app.Show(new[] { "assetmanager", "etfbuild", "etfpick", "etf:" + etf, "etfbuild:" + etf, "company:" + etf }[step / 100 % 6]);
                 }
             }
-            if (step % 200 == 97)
+            if (step % 200 == 43)
             {
-                if (step % 400 == 97) _app.ShowSheet("managermoney");
+                if (step % 400 == 43) _app.ShowSheet("managermoney");
                 else if ((await _session.Game!.GetManagerAsync()).Etfs is { Count: > 0 } run) _app.ShowSheet("etffee:" + run[^1].Quote.Id);
             }
             if (step % 100 == 72) _app.Show("thing:" + new[] { "dayboat", "goldwatch", "landscape", "superyacht", "lightjet" }[choices.NextBelow(5)]);
