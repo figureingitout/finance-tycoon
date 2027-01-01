@@ -350,7 +350,7 @@ public sealed class PageTests : IDisposable
             await Sort("Best rent yield");
             await Ordered(lot => lot.Yield.ToDecimal());
             await Sort("Largest");
-            await Ordered(lot => lot.Area * 1_000_000m + lot.Ground);
+            await Ordered(lot => (lot.IsRange ? lot.Ground : lot.Area) * 1_000_000_000_000m + lot.Ground);
             await Sort("Best condition");
             await Ordered(lot => lot.Building.Length == 0 ? -1 : lot.Condition.ToDecimal());
             Assert.Equal(all, (await Shown()).Count);
@@ -392,7 +392,7 @@ public sealed class PageTests : IDisposable
         Assert.Contains("Condition ", (await Item<RowItem>("lot " + (await Shown())[0].Number)).Detail);
         Assert.Equal(land.Number, (await Shown())[^1].Number);
         await Tap("Largest", "sort");
-        await Ordered(lot => lot.Area * 1_000_000m + lot.Ground);
+        await Ordered(lot => (lot.IsRange ? lot.Ground : lot.Area) * 1_000_000_000_000m + lot.Ground);
         await Tap("Most valuable", "sort");
         await Ordered(lot => lot.Value.Cents);
     }

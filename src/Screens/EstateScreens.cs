@@ -548,7 +548,9 @@ namespace Tycoon.Screens
         private static readonly LotSort LowPrice = new LotSort("price", "Cheapest", (a, b) => PriceOf(a).CompareTo(PriceOf(b)));
         private static readonly LotSort Dearest = new LotSort("dearest", "Most expensive", (a, b) => PriceOf(b).CompareTo(PriceOf(a)));
         private static readonly LotSort HighYield = new LotSort("yield", "Best rent yield", (a, b) => b.Yield.CompareTo(a.Yield));
-        private static readonly LotSort Largest = new LotSort("size", "Largest", (a, b) => a.Area != b.Area ? b.Area.CompareTo(a.Area) : b.Ground.CompareTo(a.Ground));
+        private static readonly LotSort Largest = new LotSort("size", "Largest", (a, b) => LargeOf(a) != LargeOf(b) ? LargeOf(b).CompareTo(LargeOf(a)) : b.Ground.CompareTo(a.Ground));
+        /// <summary>The floor space, or the land where it is what one buys a ranch for.</summary>
+        private static long LargeOf(LotQuote lot) => lot.IsRange ? lot.Ground : lot.Area;
         private static readonly LotSort BestKept = new LotSort("condition", "Best condition", (a, b) => KeptOf(b).CompareTo(KeptOf(a)), ConditionOf);
         private static readonly LotSort ByCity = new LotSort("city", "City", (a, b) => string.CompareOrdinal(a.City, b.City));
 
@@ -561,7 +563,7 @@ namespace Tycoon.Screens
             new LotSort("", "Most valuable", null),
             new LotSort("earned", "Earns most", (a, b) => (b.LastRent - b.LastCosts).CompareTo(a.LastRent - a.LastCosts)),
             new LotSort("yield", "Rent yield", (a, b) => b.Yield.CompareTo(a.Yield), lot => lot.Yield > Fix.Zero ? "Rent yield " + Words.Percent(lot.Yield) : ""),
-            new LotSort("size", "Largest", (a, b) => a.Area != b.Area ? b.Area.CompareTo(a.Area) : b.Ground.CompareTo(a.Ground), SizeOf),
+            new LotSort("size", "Largest", (a, b) => LargeOf(a) != LargeOf(b) ? LargeOf(b).CompareTo(LargeOf(a)) : b.Ground.CompareTo(a.Ground), SizeOf),
             new LotSort("worn", "Needs repair", (a, b) => a.Condition.CompareTo(b.Condition), ConditionOf),
             ByCity,
         };

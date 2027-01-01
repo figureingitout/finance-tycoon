@@ -177,7 +177,7 @@ public class GrandTests
     {
         GameWorld world = World();
         IReadOnlyList<LotQuote> all = EstateReader.Grand(world);
-        Assert.InRange(all.Count, 30, 300);
+        Assert.InRange(all.Count, 100, 500);
         Assert.All(all, lot => Assert.True((lot.IsGrand || lot.IsRange) && !lot.Mine && (lot.ForSale || lot.HasAuction || lot.Leaseback.Length > 0)));
         List<Money> prices = all.Select(lot => lot.HasAuction ? lot.AuctionStart : lot.Asking).ToList();
         Assert.Equal(prices.OrderBy(price => price), prices);
