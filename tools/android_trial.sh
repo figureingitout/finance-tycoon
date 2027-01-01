@@ -40,7 +40,9 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell input keyevent 82
 # The simulated phone is slow right after it started. Complaints about its own apps would stand in the way.
 adb shell settings put global hide_error_dialogs 1
-sleep 30
+sleep 20
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+sleep 5
 
 # Each picture also goes into the log, small, for whoever can read logs but not downloads.
 shot() {
@@ -56,7 +58,16 @@ fail() {
   grep -E 'Unity|Bricks|AndroidRuntime|DEBUG|libc' "$pictures/log.txt" | tail -150 || true
   exit 1
 }
-lives() { adb shell pidof "$id" > /dev/null || fail "The app closed by itself $1."; }
+lives() {
+  adb shell pidof "$id" > /dev/null || fail "The app closed by itself $1."
+  local front; front=$(adb shell dumpsys window | grep mCurrentFocus | head -1)
+  if [[ "$front" == *"Not Responding"* ]]; then
+    echo "In front of the app: $front"
+    if [[ "$front" == *"$id"* ]]; then fail "The app stopped answering $1."; fi
+    tap 500 567 # "Wait"
+    sleep 3
+  fi
+}
 # In parts of the screen from 0 to 1000, so that it does not matter how large the phone is.
 tap() {
   IFS=x read -r width height <<< "$(size)"
