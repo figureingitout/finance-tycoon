@@ -441,7 +441,7 @@ namespace Tycoon.Screens.Layout
             if (page.Back != null) row.Add(Tappable(new View { Width = Touch, Height = Touch, Along = Place.Center, Across = Place.Center }.Add(Icon("back", 24, Ink.Text, 2)), page.Back));
             View name = Text(page.Title, choices == null ? Sized(page.Back == null ? 24 : 19) : BesideChoices(page.Title), Ink.Text, 600);
             var words = new View { Grow = 1, Shrink = 1 }.Add(
-                name, page.Subtitle.Length == 0 || choices != null ? null : Text(page.Subtitle, Sized(13), Ink.QuietText));
+                name, page.Subtitle.Length == 0 || choices != null ? null : UnderName(page));
             Speak(words, Sentence(page.Title, choices != null ? "" : page.Subtitle), Role.Heading);
             var beside = new View { Grow = 1, Shrink = 1 };
             row.Add(choices == null ? words : beside.Add(words));
@@ -472,6 +472,23 @@ namespace Tycoon.Screens.Layout
                 row.Add(page == _taught && _lesson!.Points == "@help" ? Outline(help, Touch / 2) : help);
             }
             return row;
+        }
+
+        private const string MainFigure = "main figure";
+
+        /// <summary>What the page is about in a few words. Once its main figure has scrolled away, that stands here instead, so nothing moves and no room is lost.</summary>
+        private View UnderName(Page page)
+        {
+            View subtitle = Text(page.Subtitle, Sized(13), Ink.QuietText);
+            if (!(page.Items.Find(item => item is HeroItem) is HeroItem main) || !main.Stays) return subtitle;
+            subtitle.UntilGone = MainFigure;
+            string change = Arrow(main.ChangeTone) + main.Change;
+            float room = _options.Width - 2 * Touch - 2 * Side, size = Math.Min(Sized(17), room / (main.Value.Length * 0.62f + change.Length * 0.48f + 1));
+            View value = Text(main.Value, size, Ink.Text, 600), moved = Text(change, size * 0.8f, InkOf(main.ChangeTone), 500);
+            value.OneLine = moved.OneLine = true;
+            moved.Margin = new Edges(0, 0, 0, size * 0.5f);
+            var figures = new View { Key = "stays", Row = true, Covers = true, Across = Place.Center, OnceGone = MainFigure }.Add(value, moved);
+            return new View { Key = "under name", MinHeight = (float)Math.Ceiling(size * 1.3f), Along = Place.Center }.Add(subtitle, figures);
         }
 
         /// <summary>The name of a chart that is held sideways fits on one line in what its choices leave free.</summary>
@@ -539,6 +556,7 @@ namespace Tycoon.Screens.Layout
             if (item.Label.Length > 0) words.Add(Text(item.Label, Sized(14), Ink.QuietText));
             View figure = Text(item.Value, FitFigure(item.Value, item.Picture.Length > 0), Ink.Text, 600);
             figure.OneLine = true;
+            if (item.Stays) figure.Key = MainFigure;
             if (item.Amount is Money amount) Runs(figure, amount, cents => Words.Money(Money.FromCents(cents)));
             words.Add(figure);
             if (item.Change.Length > 0) words.Add(Space(3), Text(Arrow(item.ChangeTone) + item.Change, Sized(15), InkOf(item.ChangeTone), 500));
@@ -779,7 +797,7 @@ namespace Tycoon.Screens.Layout
         private View Chart(ChartItem item)
         {
             float text = ChartText;
-            var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Role = Role.Image };
+            var chart = new View { Kind = ViewKind.Chart, Draw = (width, height) => item.Draw(width, height, text), Slide = item.Slide, Role = Role.Image };
             if (item.Fills) chart.Grow = 1;
             else chart.Height = item.Height * Math.Min(1.35f, 0.7f + 0.3f * _scale);
             chart.Spoken = "chart"; // The drawer asks the drawing for its words, because they change with the data.

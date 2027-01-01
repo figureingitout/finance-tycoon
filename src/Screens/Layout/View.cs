@@ -130,6 +130,9 @@ namespace Tycoon.Screens.Layout
         /// <summary>Whatever scrolls moves once so that this can be seen, each time these words change. Empty for never.</summary>
         public string Reveal = "";
 
+        /// <summary>The key of something that scrolls. This is seen only while that is out of sight above, or only while it is not. Empty for always.</summary>
+        public string OnceGone = "", UntilGone = "";
+
         /// <summary>How it comes in when it was not there before.</summary>
         public Entrance Enters;
 
@@ -161,8 +164,8 @@ namespace Tycoon.Screens.Layout
         // ---- Special kinds ----
         public Func<float, float, Drawing>? Draw;
 
-        /// <summary>For a chart: true if touches fall through it, so that a tap anywhere on it reaches what it lies on.</summary>
-        public bool IsStill;
+        /// <summary>For a chart: how far a finger has slid it to a side, which the drawer changes. Null if it stays put.</summary>
+        public ChartSlide? Slide;
 
         /// <summary>For a chart whose size its surroundings decide: about how large that is, for a drawer that cannot measure. Below zero for a whole page.</summary>
         public float LikelyWidth = -1, LikelyHeight = -1;

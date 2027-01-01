@@ -324,10 +324,10 @@ namespace Tycoon.Screens.Layout
             if (beside) part.Add(new View { Row = true, Across = Place.Center, Padding = new Edges(0, 2, 0, 10) }.Add(title, ranges));
             else part.Add(new View { Padding = new Edges(9, 10, 0, 10) }.Add(title), new View { Padding = Edges.Of(0, 7) }.Add(ranges));
 
-            // The chart has its own say in words, which the drawer reads from the drawing. A finger opens it instead of reading it.
+            // A tap opens the chart, and a finger that moves sideways slides it. It does not read it.
             float letters = Math.Min(BodySize, 18) * (beside ? 0.62f : 0.74f);
-            var chart = new View { Kind = ViewKind.Chart, Draw = (w, h) => item.Draw(w, h, letters), IsStill = true, Grow = 1, Shrink = 1, MinHeight = 0, LikelyWidth = width, LikelyHeight = height };
-            return part.Add(Tappable(new View { Grow = 1, Shrink = 1, MinHeight = Touch, Padding = new Edges(0, 2, 2, 2), Clips = true }.Add(chart), item.OpenChart));
+            var chart = new View { Kind = ViewKind.Chart, Draw = (w, h) => item.Draw(w, h, letters), Slide = item.Slide, Grow = 1, Shrink = 1, MinHeight = Touch, LikelyWidth = width, LikelyHeight = height };
+            return part.Add(new View { Grow = 1, Shrink = 1, MinHeight = Touch, Padding = new Edges(0, 2, 2, 2), Clips = true }.Add(Tappable(chart, item.OpenChart)));
         }
 
         /// <summary>Who sells and who buys, with the two best prices next to each other in the middle.</summary>
