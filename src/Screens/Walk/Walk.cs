@@ -85,6 +85,9 @@ namespace Tycoon.Screens
         private float _stuck, _far = Back, _lookGoal, _tiltGoal, _look, _tilt, _faces = float.NaN, _facesUp = 0.22f;
         private int _tries;
 
+        /// <summary>True if what the player walks to has been brought nearer already.</summary>
+        private bool _isFetched;
+
         /// <summary>After getting in or out the view glides over from where it was. In meters.</summary>
         private float _shiftX, _shiftY, _shiftUp;
         private bool _getsOut;
@@ -213,16 +216,23 @@ namespace Tycoon.Screens
             if (all == _brought) return;
             _brought = all;
             if (Riding != null) Leave();
+            Traffic.Rides.Clear();
             WalkRide.Park(rides, Player.X, Player.Y, Town, Traffic);
         }
 
         /// <summary>What the player walks to in order to get in, or null.</summary>
         public WalkRide? GoingTo { get; private set; }
 
+        /// <summary>Nobody wants to walk further than this, in meters, to get something they left somewhere. It is brought to them instead.</summary>
+        private const float TooFar = 100;
+
         /// <summary>Walks to its door first if it is not right here.</summary>
         public void GetIn(WalkRide ride)
         {
             if (Riding != null) return;
+            float far = MathF.Abs(ride.X - Player.X) + MathF.Abs(ride.Y - Player.Y);
+            _isFetched = far > TooFar;
+            if (_isFetched) WalkRide.Park(new[] { ride }, Player.X, Player.Y, Town, Traffic);
             if (!ride.Covers(Player.X, Player.Y, 1.6f))
             {
                 float side = ride.WideHalf + 0.6f;
@@ -261,10 +271,11 @@ namespace Tycoon.Screens
 
                 // On the driver's side if there is room, and otherwise at the nearest place with room.
                 (float cos, float sin, float side) = (MathF.Cos(ride.Angle), MathF.Sin(ride.Angle), ride.WideHalf + 0.6f);
-                foreach (float way in new[] { side, -side, side + 1, -side - 1 })
+                float end = ride.LongHalf + 0.8f;
+                foreach ((float along, float way) in new[] { (0f, side), (0f, -side), (0f, side + 1), (0f, -side - 1), (-end, 0f), (end, 0f), (0f, side) })
                 {
-                    (Player.X, Player.Y) = (ride.X - sin * way, ride.Y + cos * way);
-                    if (_paths.IsFree(Player.X, Player.Y)) break;
+                    (Player.X, Player.Y) = (ride.X + cos * along - sin * way, ride.Y + sin * along + cos * way);
+                    if (_paths.IsOpen(Player.X, Player.Y)) break;
                 }
                 _paths.StepOff(ref Player.X, ref Player.Y, true);
                 (Player.Angle, Player.Pace) = (ride.Angle, 0);
@@ -537,7 +548,15 @@ namespace Tycoon.Screens
             WalkCrowd.Step(Player, seconds);
             if (GoingTo == null || _way.Count > 0) return;
             if (GoingTo.Covers(Player.X, Player.Y, 5)) Enter(GoingTo);
-            else GoingTo = null; // There is no way to it.
+            else if (_isFetched) GoingTo = null;
+            else
+            {
+                // There is no way to it, so somebody brings it.
+                WalkRide ride = GoingTo;
+                WalkRide.Park(new[] { ride }, Player.X, Player.Y, Town, Traffic);
+                GetIn(ride);
+                _isFetched = true; // Only once.
+            }
         }
 
         /// <summary>Slides along what is in the way.</summary>

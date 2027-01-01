@@ -290,7 +290,6 @@ namespace Tycoon.Screens
                 }
             }
             spots.Sort((a, b) => a.Far.CompareTo(b.Far));
-            traffic.Rides.Clear();
             foreach (WalkRide ride in rides)
             {
                 ride.Stop();
@@ -302,12 +301,12 @@ namespace Tycoon.Screens
                     {
                         if (!ride.Fits(spot.X + MathF.Cos(spot.Angle) * ahead, spot.Y + MathF.Sin(spot.Angle) * ahead, spot.Angle, town, traffic)) return false;
                     }
-                    foreach (WalkRide other in traffic.Rides) if (MathF.Sqrt((other.X - spot.X) * (other.X - spot.X) + (other.Y - spot.Y) * (other.Y - spot.Y)) < ride.LongHalf + other.LongHalf + PullsOut) return false;
+                    foreach (WalkRide other in traffic.Rides) if (other != ride && MathF.Sqrt((other.X - spot.X) * (other.X - spot.X) + (other.Y - spot.Y) * (other.Y - spot.Y)) < ride.LongHalf + other.LongHalf + PullsOut) return false;
                     return true;
                 });
                 if (found < 0) continue;
                 (_, ride.X, ride.Y, ride.Angle) = spots[found];
-                traffic.Rides.Add(ride);
+                if (!traffic.Rides.Contains(ride)) traffic.Rides.Add(ride);
             }
         }
     }

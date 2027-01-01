@@ -334,6 +334,7 @@ namespace Tycoon.App
             float from = Time.realtimeSinceStartup;
             yield return Press("Walk in");
             _view = _root.Query<WalkView>().ToList().First();
+            while (!(bool)Get(_view, "_isReady")! && Time.realtimeSinceStartup - from < 60) yield return null;
             while (Now.Inside == null && Time.realtimeSinceStartup - from < 60) yield return null;
             Log("from the page inside after " + (Time.realtimeSinceStartup - from).ToString("0.00") + " s");
             yield return Press("Go out");
@@ -382,7 +383,7 @@ namespace Tycoon.App
             _root = (VisualElement)Get(_app, "_root")!;
             var world = (Tycoon.Sim.World.GameWorld)session.Game!.GetType().GetProperty("World", All)!.GetValue(session.Game)!;
             object? Of(string name) => world.GetType().GetProperty(name, All)?.GetValue(world) ?? world.GetType().GetField(name, All)?.GetValue(world); // The app does not know these types.
-            object money = Activator.CreateInstance(typeof(Tycoon.Sim.World.TransferMoney), All, null, new[] { Of("MoneyIssuer"), Of("PlayerCash"), Tycoon.Sim.Core.Money.FromUnits(40_000_000) }, null)!;
+            object money = Activator.CreateInstance(typeof(Tycoon.Sim.World.TransferMoney), All, null, new[] { Of("MoneyIssuer"), Of("PlayerCash"), Tycoon.Sim.Core.Money.FromUnits(3_000_000_000) }, null)!;
             world.GetType().GetMethods(All).First(one => one.Name == "Submit" && one.GetParameters().Length == 3).Invoke(world, new[] { Of("CentralBank"), 1L, money });
             foreach (string thing in new[] { "classic", "convertible", "sedan", "cruisebike", "supercar" }) Log(thing + ": " + session.Game.SubmitAsync(new Tycoon.Sim.World.BuyThing(thing)).AsTask().Result.Message); // The last one comes first.
             _screens.Show("townmap:0");
@@ -450,7 +451,8 @@ namespace Tycoon.App
                 yield return Sight("Above");
                 yield return Shoot("drives-above-" + which);
                 yield return Sight("Behind");
-                ((Action<PageButton>)Get(_view, "_tapped")!)(((WalkScene)Get(_view, "_scene")!).GetOut!);
+                if (Now.Riding == null) Log("NEVER GOT IN " + which);
+                yield return Press("Get out");
                 yield return Frames(3);
                 for (int i = 0; i < 200; i++) Now.Step(1 / 30f);
                 yield return Shoot("out-" + which);

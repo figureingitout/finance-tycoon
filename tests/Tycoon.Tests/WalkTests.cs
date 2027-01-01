@@ -324,6 +324,38 @@ public class WalkTests
         }
     }
 
+    /// <summary>Drives one thing after another and leaves each where it is, often in the middle of the road. The next one can still be reached.</summary>
+    [Fact]
+    public void Whoever_gets_out_anywhere_still_gets_to_the_next_one()
+    {
+        var missed = new List<string>();
+        for (uint seed = 1; seed <= 24; seed++)
+        {
+            var walk = new Walk(new WalkTown(Some.ElementAt((int)seed % 4), Models));
+            walk.Bring(Owned());
+            var luck = new WalkLuck(seed);
+            for (int turn = 0; turn < 10; turn++)
+            {
+                WalkRide ride = walk.Rides[turn % 5];
+                float far = MathF.Abs(ride.X - walk.Player.X) + MathF.Abs(ride.Y - walk.Player.Y);
+                walk.GetIn(ride);
+                int steps = 0;
+                while (walk.Riding == null && walk.GoingTo != null && steps++ < 30 * 240) walk.Step(1 / 30f);
+                if (walk.Riding != ride) missed.Add($"seed {seed} turn {turn}: {ride.Kind} {far} m away, gave up after {steps / 30} s, now {MathF.Abs(ride.X - walk.Player.X) + MathF.Abs(ride.Y - walk.Player.Y)} m; me {walk.Player.X} {walk.Player.Y} it {ride.X} {ride.Y} {ride.Angle}");
+                if (walk.Riding != ride) continue;
+                for (int i = 0; i < 30 * 10; i++)
+                {
+                    if (i % 45 == 0) (walk.PushRight, walk.PushAhead) = ((luck.Next() - 0.5f) * 1.2f, 0.9f);
+                    walk.Step(1 / 30f);
+                }
+                (walk.PushRight, walk.PushAhead) = (0, 0);
+                walk.GetOut();
+                for (int i = 0; i < 120 && walk.Riding != null; i++) walk.Step(1 / 30f);
+            }
+        }
+        Assert.True(missed.Count == 0, missed.Count + " of 240\n" + string.Join("\n", missed));
+    }
+
     /// <summary>Nothing stands where cars drive, and what the player owns is not parked in their way.</summary>
     [Fact]
     public void Lanes_are_free()

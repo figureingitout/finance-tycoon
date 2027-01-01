@@ -40,6 +40,16 @@ namespace Tycoon.Screens
         /// <summary>True if somebody can stand here now.</summary>
         public bool IsFree(float x, float y) => HasRoom(x, y, Body) && !_traffic.Blocks(x, y);
 
+        /// <summary>True if somebody can stand here and also walk away from here to several sides.</summary>
+        public bool IsOpen(float x, float y)
+        {
+            _avoidsCars = true;
+            if (!IsClear(x, y, x, y)) return false;
+            int ways = 0;
+            for (int i = 0; i < 16; i++) if (IsClear(x, y, x + MathF.Cos(i * MathF.PI / 8), y + MathF.Sin(i * MathF.PI / 8))) ways++;
+            return ways >= 4;
+        }
+
         /// <summary>True if there is room all along a straight line. It looks close enough together to notice a thin fence.</summary>
         private bool IsClear(float fromX, float fromY, float toX, float toY)
         {
@@ -53,17 +63,19 @@ namespace Tycoon.Screens
             return true;
         }
 
-        /// <summary>Somebody too close to a wall or a fence to set off gets the nearest spot with room, without passing through anything.</summary>
+        private bool IsGood(float x, float y) => _avoidsCars ? IsOpen(x, y) : IsClear(x, y, x, y);
+
+        /// <summary>Somebody too close to a wall or a fence to set off, or wedged between a car and a post, gets the nearest spot with room, without passing through anything.</summary>
         public void StepOff(ref float x, ref float y, bool avoidsCars)
         {
             _avoidsCars = avoidsCars;
-            if (IsClear(x, y, x, y)) return;
+            if (IsGood(x, y)) return;
             for (int ring = 1; ring < 16; ring++)
             {
                 for (int i = 0; i < 16; i++)
                 {
                     float toX = x + MathF.Cos(i * MathF.PI / 8) * ring / 10, toY = y + MathF.Sin(i * MathF.PI / 8) * ring / 10;
-                    if (!IsClear(toX, toY, toX, toY)) continue;
+                    if (!IsGood(toX, toY)) continue;
                     bool isOpen = true;
                     for (int part = 1; part < 10; part++) isOpen &= !_town.IsSolid(x + (toX - x) * part / 10, y + (toY - y) * part / 10);
                     if (!isOpen) continue;
