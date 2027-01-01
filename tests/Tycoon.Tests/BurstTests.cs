@@ -70,18 +70,22 @@ public class BurstTests
         }
         while (atOnce.Hour != 11 || atOnce.Today.IsWeekend || atOnce.Today.Day < 10) PassHour();
 
-        // Shares pause by themselves only now and then, so somebody buys enough of a small one.
-        Company small = atOnce.Companies.Companies.Where(c => c.State == CompanyState.Listed && !atOnce.Exchange.Listings[c.Listing].IsHalted).OrderBy(c => Exchange.Cost(atOnce.Exchange.Listings[c.Listing].Last, atOnce.Exchange.Listings[c.Listing].Shares).Cents).First();
-        foreach (GameWorld world in both)
+        // Shares pause by themselves only now and then, so somebody buys enough of a small one. Some have so many sellers waiting that the next one is tried.
+        foreach (GameWorld world in both) world.PassMinutes(20);
+        Company? small = null;
+        foreach (Company next in atOnce.Companies.Companies.Where(c => c.State == CompanyState.Listed && !atOnce.Exchange.Listings[c.Listing].IsHalted).OrderBy(c => Exchange.Cost(atOnce.Exchange.Listings[c.Listing].Last, atOnce.Exchange.Listings[c.Listing].Shares).Cents).Take(5).ToList())
         {
-            world.PassMinutes(20);
-            Do(world, new PlaceOrder(small.Settings.Id, TradeSide.Buy, TradeType.Market, world.Exchange.Listings[small.Listing].Shares / 10, 0, false));
-            Assert.Equal(HaltKind.Pause, world.Exchange.Listings[small.Listing].Halted);
+            foreach (GameWorld world in both) Do(world, new PlaceOrder(next.Settings.Id, TradeSide.Buy, TradeType.Market, world.Exchange.Listings[next.Listing].Shares / 10, 0, false));
+            Assert.Equal(atOnce.Exchange.Listings[next.Listing].Halted, slowly.Exchange.Listings[next.Listing].Halted);
+            if (atOnce.Exchange.Listings[next.Listing].Halted != HaltKind.Pause) continue;
+            small = next;
+            break;
         }
+        Assert.NotNull(small);
         atOnce.Tick();
         slowly.PassMinutes(40);
         for (int hour = 0; hour < 2 * GameClock.TicksPerDay; hour++) PassHour();
-        Assert.False(atOnce.Exchange.Listings[small.Listing].IsHalted);
+        Assert.False(atOnce.Exchange.Listings[small!.Listing].IsHalted);
         Assert.Equal(atOnce.StateHash(), slowly.StateHash());
 
         static void Do(GameWorld world, Command command) => Assert.True(world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, command).Accepted);
