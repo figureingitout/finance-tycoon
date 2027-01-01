@@ -1,6 +1,6 @@
 # Ranch country with animals that roam
 
-Asked for on December 31, 2026: more rural property for ranches, with livestock that can roam around. Names and pictures need approval before this goes into a version.
+Asked for on December 31, 2026: more rural property for ranches, with livestock that can roam around. Names and pictures were approved the same day, for the last update before the App Store.
 
 ## What it does
 
@@ -18,11 +18,15 @@ Asked for on December 31, 2026: more rural property for ranches, with livestock 
 - Engine: `Country.cs`, `EstateRanches.cs`, `GameWorld.Ranches.cs`, `RanchCommands.cs`. Save format 33 on this branch: 31 is the casino, and 32 is kept free for Texas hold 'em.
 - Map: `RangeMap.cs` draws the fields. `Roaming.cs` says where each animal is at any moment, from nothing but the time, so nothing about it is saved. `MapScene.Movers` is for anything else that should move over a map.
 - iPhone: `RoamingView.cs` draws the animals thirty times a second, only while the map is on screen, and stands still with reduced motion.
-- Pictures: `art/country.py`. `.github/workflows/ranch-pictures.yml` draws them on GitHub.
+- Pictures: `art/country.py`. It drew them on GitHub once, with 32 samples for animals and 160 for photos. Together they are about 10 MB.
 
 ## When this is joined with other work
 
 - Join after Texas hold 'em and put its step for format 32 in the empty place in `SaveFile.cs`. Then make the sample save for format 33 with `sample-save` (it already buys a ranch with cows).
 - Record the golden run again.
-- Remove `.github/workflows/ranch-pictures.yml`.
-- Try the map with animals in the iPhone simulator and look at the frame speed.
+- Two tests in `SaveTests` miss a sample until then: `Saves_from_every_released_version_still_open` and `The_broker_in_an_old_save_lends_its_own_money`. Both pass once the files for 32 and 33 are there.
+- Look at the city map again with the beaches in it: both change `CityMap.Town`.
+
+## Speed
+
+A map shows 115 to 154 animals at once, each as one small picture, drawn 30 times a second. In the iPhone simulator that ran at 60 frames a second, the same as pages where nothing moves. It was not tried on an older iPhone.
