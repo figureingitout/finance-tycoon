@@ -223,6 +223,7 @@ public sealed class GiantScreenTests : IDisposable
     public async Task An_island_lies_in_the_sea_off_every_coast()
     {
         PageButton Go(string name) => PageButton.Do("Open", "Open " + name, () => "");
+        Assert.DoesNotContain((await Game.GetGiantStartAsync("team", "", ""))!.Cities, city => city.Place.Contains("Germany", StringComparison.Ordinal) || city.Id == "munich");
         foreach (GiantCityView coast in (await Game.GetGiantStartAsync("island", "", ""))!.Cities)
         {
             await Ok(new BeginGiant("island", "Quill Key", coast.Id, 0));

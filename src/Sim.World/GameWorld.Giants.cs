@@ -419,6 +419,7 @@ namespace Tycoon.Sim.World
             if (!GoodName(command.Name, out string name, out message)) return CommandCode.OutOfRange;
             int city = Map.FindCity(command.City);
             if (city < 0) return Deny("Choose a city.", out message, CommandCode.OutOfRange);
+            if (Map.IsAbroad(city)) return Deny("Giant projects stand in the United States. Choose a city there.", out message, CommandCode.OutOfRange);
             if (kind.NeedsSea && !IsAtSea(city)) return Deny(Map.Cities[city].Name + " is not at the sea. Choose a city with a coast.", out message, CommandCode.OutOfRange);
             var giant = new Giant { Kind = kind.Id, Owner = person.Actor, Name = name, City = command.City, Started = Today };
             if (kind.IsTeam)
