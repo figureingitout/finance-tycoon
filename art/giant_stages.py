@@ -283,10 +283,14 @@ def space_moon(_):
 
 # ---- The team --------------------------------------------------------------------------------------------
 
+def farther():
+    """The ground goes on to the horizon, under the houses of the city too."""
+    mesh('farther', [(-6000, -6000, -.1), (6000, -6000, -.1), (6000, 6000, -.1), (-6000, 6000, -.1)], [(0, 1, 2, 3)], mat('farther', '#2a2f39', .3, noise=.25, nscale=.5), False)
+
 @stages('team', 1)
 def team_site(_):
     """The stadium while it goes up."""
-    dusk('#ffab78', '#7d7fbc', '#162651', 1.0, True, False); R = random.Random(4); moments.skyline(None, random.Random(6), 330, 900, 700, 130, 0, True, (40, 190)); concrete = mat('concrete', '#a3a8b0', .85, noise=.15, nscale=.1); earthm = mat('dig', '#8a6d4c', .95, noise=.3, nscale=.05); steel = mat('steel', '#c9d0d8', .3, metal=.7); orange = mat('craneorange', '#e8842a', .45); redl = mat('beacon', '#ff4a30', .4, emit=40); work = mat('work', '#ffcf8c', .4, emit=12); yellow = mat('digger', '#e0a22c', .5); M = boat_mats()
+    dusk('#ffab78', '#7d7fbc', '#162651', 1.0, True, False); farther(); R = random.Random(4); moments.skyline(None, random.Random(6), 330, 900, 700, 130, 0, True, (40, 190)); concrete = mat('concrete', '#a3a8b0', .85, noise=.15, nscale=.1); earthm = mat('dig', '#8a6d4c', .95, noise=.3, nscale=.05); steel = mat('steel', '#c9d0d8', .3, metal=.7); orange = mat('craneorange', '#e8842a', .45); redl = mat('beacon', '#ff4a30', .4, emit=40); work = mat('work', '#ffcf8c', .4, emit=12); yellow = mat('digger', '#e0a22c', .5); M = boat_mats()
     band([(250, 225, .05), (1, 1, .05)], earthm); block((0, 0, .2), (112, 76, .3), mat('sandbed', '#a98c63', .95, noise=.2, nscale=.1), edge=0)
     part = lambda a, b: (lambda k: a <= k < b); N = 160
     for k in range(24): a = k; z = 3 + k * .72; band([(73 + a, 48 + a, z), (74 + a, 49 + a, z), (74 + a, 49 + a, z + .72)], concrete, smooth=False, keep=part(0, 160) if k < 15 else part(15, 138))
@@ -304,7 +308,7 @@ def team_site(_):
     lamp(*SUN); camera_at((165, -292, 262), (2, 2, 12), 50); bloom(.35)
 
 @stages('team', 2)
-def team_done(_): giants.stadium()
+def team_done(_): giants.stadium(); farther()
 
 # ---- The district ----------------------------------------------------------------------------------------
 
