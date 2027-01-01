@@ -50,7 +50,8 @@ namespace Tycoon.App
             SunDepths = Shader.PropertyToID("_SunDepths"), SunSide = Shader.PropertyToID("_SunSide"), Spots = Shader.PropertyToID("_Spots"), Leaves = Shader.PropertyToID("_Leaves"), Coats = Shader.PropertyToID("_Coats"), Flat = Shader.PropertyToID("_Flat"),
             Where = Shader.PropertyToID("_Where"), Sizes = Shader.PropertyToID("_Sizes"), Paints = Shader.PropertyToID("_Paints"), Joints = Shader.PropertyToID("_Joints"), Clothes = Shader.PropertyToID("_Clothes"), Air = Shader.PropertyToID("_Air"), AirSize = Shader.PropertyToID("_AirSize"),
             RoundNow = Shader.PropertyToID("_RoundNow"), RoundBefore = Shader.PropertyToID("_RoundBefore"), RoundMix = Shader.PropertyToID("_RoundMix"),
-            Light = Shader.PropertyToID("_Light"), From = Shader.PropertyToID("_From"), ShadeAt = Shader.PropertyToID("_Shade"), Spill = Shader.PropertyToID("_Spill"), Dot = Shader.PropertyToID("_Dot"), Lens = Shader.PropertyToID("_Lens"), Glow = Shader.PropertyToID("_Glow"), GlowWay = Shader.PropertyToID("_GlowWay"), GlowSize = Shader.PropertyToID("_GlowSize");
+            Light = Shader.PropertyToID("_Light"), From = Shader.PropertyToID("_From"), ShadeAt = Shader.PropertyToID("_Shade"), Spill = Shader.PropertyToID("_Spill"), Dot = Shader.PropertyToID("_Dot"), Lens = Shader.PropertyToID("_Lens"), Glow = Shader.PropertyToID("_Glow"), GlowWay = Shader.PropertyToID("_GlowWay"), GlowSize = Shader.PropertyToID("_GlowSize"),
+            MirrorLow = Shader.PropertyToID("_MirrorLow"), MirrorHigh = Shader.PropertyToID("_MirrorHigh"), MirrorColor = Shader.PropertyToID("_MirrorColor");
 
         private readonly struct Seen
         {
@@ -646,6 +647,10 @@ namespace Tycoon.App
             _room.SetTexture(Glow, _glow);
             _room.SetTexture(GlowWay, _glowWay);
             _room.SetVector(GlowSize, new Vector4(glow.Wide, glow.Deep, glow.Layers, WalkGlow.PerMeter));
+            static Vector4[] Ours(System.Numerics.Vector4[] all) => Array.ConvertAll(all, one => new Vector4(one.X, one.Y, one.Z, one.W));
+            _room.SetVectorArray(MirrorLow, Ours(inside.Home.MirrorLow));
+            _room.SetVectorArray(MirrorHigh, Ours(inside.Home.MirrorHigh));
+            _room.SetVectorArray(MirrorColor, Ours(inside.Home.MirrorColor));
         }
 
         private static Matrix4x4 PlaceOf(WalkInside inside)

@@ -118,6 +118,12 @@ namespace Tycoon.Screens
         internal readonly List<Block> Blocks = new List<Block>();
         internal readonly List<(Vector3 At, Vector3 Light)> Lamps = new List<(Vector3, Vector3)>();
 
+        /// <summary>At most this many things are seen in a mirror.</summary>
+        public const int MostMirrored = 24;
+
+        /// <summary>What one sees in the mirror of the bathroom: boxes with a low and a high corner and a color. The fourth number of the color is 1 for tiles.</summary>
+        public readonly Vector4[] MirrorLow = new Vector4[MostMirrored], MirrorHigh = new Vector4[MostMirrored], MirrorColor = new Vector4[MostMirrored];
+
         private readonly WalkLuck _luck;
         private WalkShape _to;
 
@@ -216,7 +222,29 @@ namespace Tycoon.Screens
                 else if (room.Name == "office") Office(room);
                 else Closet(room);
             }
+            foreach (Room room in Rooms) if (room.Name == "bath") Mirror(room);
             (StartX, StartZ, StartAngle) = plan.IsHouse ? (1.05f, .75f, MathF.PI / 2 - .35f) : (.75f, (hallNear + hallFar) / 2, -.7f); // In an apartment one comes in from the stairs and looks into the living room.
+        }
+
+        /// <summary>Finds what stands around the mirror. Everything larger comes first, and boxes that stay empty are never met.</summary>
+        private void Mirror(in Room room)
+        {
+            Vector3 low = new Vector3(room.Left + .02f, 0, room.Near + .02f), high = new Vector3(room.Right - .02f, High, room.Far - .02f);
+            var seen = Blocks.FindAll(one => one.High.X > low.X && one.Low.X < high.X && one.High.Z > low.Z && one.Low.Z < high.Z && one.High.Y > 0 && one.Low.Y < high.Y);
+            seen.Sort((a, b) => (b.High - b.Low).LengthSquared().CompareTo((a.High - a.Low).LengthSquared()));
+            for (int i = 0; i < MostMirrored; i++)
+            {
+                if (i >= seen.Count)
+                {
+                    (MirrorLow[i], MirrorHigh[i]) = (new Vector4(-1000), new Vector4(-1000));
+                    continue;
+                }
+                Block one = seen[i];
+                bool isWall = one.High.Y - one.Low.Y > .25f && one.High.Y > High - .1f, isFloor = one.High.Y < .05f, isTiled = isFloor || isWall && one.High.X - one.Low.X < one.High.Z - one.Low.Z;
+                Look look = isFloor ? _tileFloor : _tile;
+                (MirrorLow[i], MirrorHigh[i]) = (new Vector4(one.Low, 0), new Vector4(one.High, 0));
+                MirrorColor[i] = isTiled ? new Vector4(look.Color.X, look.Color.Y, look.Color.Z, Plan.Class == 2 ? 0 : 1) : new Vector4(one.Color, 0); // Marble has no joints.
+            }
         }
 
         private static float BathOf(int rich) => rich == 2 ? 2.9f : 2.2f;

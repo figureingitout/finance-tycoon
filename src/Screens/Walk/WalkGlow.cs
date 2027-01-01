@@ -26,6 +26,9 @@ namespace Tycoon.Screens
 
         private readonly WalkHome _home;
         private readonly WalkHome.Block[] _blocks;
+        private readonly int[] _order;
+        private readonly List<Box> _boxes = new List<Box>();
+        private readonly Box[] _all;
         private readonly Vector3[] _light;
         private readonly bool[] _solid;
 
@@ -33,6 +36,11 @@ namespace Tycoon.Screens
         {
             _home = home;
             _blocks = home.Blocks.ToArray();
+            _order = new int[_blocks.Length];
+            for (int i = 0; i < _order.Length; i++) _order[i] = i;
+            _boxes.Add(default);
+            if (_order.Length > 0) Sort(0, 0, _order.Length);
+            _all = _order.Length > 0 ? _boxes.ToArray() : Array.Empty<Box>();
             (Wide, Deep, Layers) = ((int)MathF.Ceiling(home.Wide / Cell) + 1, (int)MathF.Ceiling(home.Deep / Cell) + 1, (int)MathF.Ceiling(home.High / Cell) + 1);
             int count = Wide * Deep * Layers;
             (_light, _solid) = (new Vector3[count], new bool[count]);
@@ -126,7 +134,7 @@ namespace Tycoon.Screens
                 float far2 = to.LengthSquared();
                 if (far2 > 90) continue;
                 float share = 0;
-                foreach (Vector3 off in Edges) share += Meets(at, to + off, out _) < 1 ? 0 : 1f / Edges.Length;
+                foreach (Vector3 off in Edges) share += Meets(at, to + off, 1, out _) < 1 ? 0 : 1f / Edges.Length;
                 if (share == 0) continue;
                 Vector3 light = strength * (share * .62f / (far2 + .22f));
                 sum += light;
@@ -139,20 +147,79 @@ namespace Tycoon.Screens
         /// <summary>A lamp is not a point, so shadows are soft.</summary>
         private static readonly Vector3[] Edges = { new Vector3(.1f, 0, .04f), new Vector3(-.08f, .03f, .09f), new Vector3(-.03f, -.03f, -.11f) };
 
-        /// <summary>How far one gets along a way before something is there, or more than 1 for all of it.</summary>
-        private float Meets(Vector3 from, Vector3 way, out int what)
+        /// <summary>
+        /// A box around some of the blocks, so that a ray only looks at blocks near its way. It holds either a few blocks (from First, Count of
+        /// them) or two smaller boxes (First and the one after it, Count is 0).
+        /// </summary>
+        private struct Box
         {
-            (float nearest, float ix, float iy, float iz) = (float.MaxValue, 1 / Some(way.X), 1 / Some(way.Y), 1 / Some(way.Z));
-            what = -1;
-            for (int i = 0; i < _blocks.Length; i++)
+            public Vector3 Low, High;
+            public int First, Count;
+        }
+
+        private void Sort(int box, int first, int count)
+        {
+            (Vector3 low, Vector3 high) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+            for (int i = first; i < first + count; i++) (low, high) = (Vector3.Min(low, _blocks[_order[i]].Low), Vector3.Max(high, _blocks[_order[i]].High));
+            var made = new Box { Low = low - new Vector3(.001f), High = high + new Vector3(.001f), First = first, Count = count };
+            if (count > 3)
             {
-                ref readonly WalkHome.Block one = ref _blocks[i];
-                (float x0, float x1) = ((one.Low.X - from.X) * ix, (one.High.X - from.X) * ix);
-                (float y0, float y1) = ((one.Low.Y - from.Y) * iy, (one.High.Y - from.Y) * iy);
-                (float z0, float z1) = ((one.Low.Z - from.Z) * iz, (one.High.Z - from.Z) * iz);
-                float into = MathF.Max(MathF.Max(MathF.Min(x0, x1), MathF.Min(y0, y1)), MathF.Min(z0, z1)), out_ = MathF.Min(MathF.Min(MathF.Max(x0, x1), MathF.Max(y0, y1)), MathF.Max(z0, z1));
-                if (into > out_ || into < .0001f || into >= nearest) continue;
-                (nearest, what) = (into, i);
+                Vector3 size = high - low;
+                Func<WalkHome.Block, float> middle = size.X >= size.Y && size.X >= size.Z ? (Func<WalkHome.Block, float>)(one => one.Low.X + one.High.X) : size.Z >= size.Y ? (Func<WalkHome.Block, float>)(one => one.Low.Z + one.High.Z) : one => one.Low.Y + one.High.Y;
+                Array.Sort(_order, first, count, Comparer<int>.Create((a, b) => middle(_blocks[a]) != middle(_blocks[b]) ? middle(_blocks[a]).CompareTo(middle(_blocks[b])) : a.CompareTo(b)));
+                (made.First, made.Count) = (_boxes.Count, 0);
+                _boxes.Add(default);
+                _boxes.Add(default);
+                Sort(made.First, first, count / 2);
+                Sort(made.First + 1, first + count / 2, count - count / 2);
+            }
+            _boxes[box] = made;
+        }
+
+        /// <summary>Where a ray comes into a box, or the largest number if it goes past.</summary>
+        private static float Into(in Vector3 low, in Vector3 high, in Vector3 from, in Vector3 per, out float leaves)
+        {
+            Vector3 a = (low - from) * per, b = (high - from) * per, near = Vector3.Min(a, b), far = Vector3.Max(a, b);
+            float into = MathF.Max(MathF.Max(near.X, near.Y), near.Z);
+            leaves = MathF.Min(MathF.Min(far.X, far.Y), far.Z);
+            return into > leaves ? float.MaxValue : into;
+        }
+
+        /// <summary>How far one gets along a way before something is there. What lies beyond the most does not count.</summary>
+        private float Meets(in Vector3 from, in Vector3 way, float most, out int what)
+        {
+            float nearest = most;
+            what = -1;
+            if (_all.Length == 0) return nearest;
+            var per = new Vector3(1 / Some(way.X), 1 / Some(way.Y), 1 / Some(way.Z));
+            Span<int> open = stackalloc int[48];
+            Span<float> begins = stackalloc float[48];
+            int count = 0;
+            begins[count++] = Into(_all[0].Low, _all[0].High, from, per, out float leaves);
+            while (count > 0)
+            {
+                if (begins[--count] > nearest) continue;
+                ref readonly Box box = ref _all[open[count]];
+                if (box.Count == 0)
+                {
+                    // The nearer one is looked at first. Often the other one is then too far away.
+                    float one = Into(_all[box.First].Low, _all[box.First].High, from, per, out leaves);
+                    if (leaves < 0) one = float.MaxValue;
+                    float two = Into(_all[box.First + 1].Low, _all[box.First + 1].High, from, per, out leaves);
+                    if (leaves < 0) two = float.MaxValue;
+                    int far = one > two ? 0 : 1;
+                    if (MathF.Max(one, two) < float.MaxValue) (open[count], begins[count++]) = (box.First + far, MathF.Max(one, two));
+                    if (MathF.Min(one, two) < float.MaxValue) (open[count], begins[count++]) = (box.First + 1 - far, MathF.Min(one, two));
+                    continue;
+                }
+                for (int i = box.First; i < box.First + box.Count; i++)
+                {
+                    int at = _order[i];
+                    ref readonly WalkHome.Block one = ref _blocks[at];
+                    float into = Into(one.Low, one.High, from, per, out _);
+                    if (into < .0001f || into > nearest || into == nearest && (what < 0 || at > what)) continue; // Of two in the same place the first one counts.
+                    (nearest, what) = (into, at);
+                }
             }
             return nearest;
         }
@@ -162,7 +229,7 @@ namespace Tycoon.Screens
         /// <summary>What comes back along a ray: the sky or the street through a window, or whatever it meets, lit by the round before.</summary>
         private Vector3 Seen(Vector3 from, Vector3 way)
         {
-            float far = Meets(from, way, out int what);
+            float far = Meets(from, way, float.MaxValue, out int what);
             if (what < 0) return way.Y > -.05f ? SkyLight * (way.Y > .1f ? 1.5f : 1) : StreetLight;
             Vector3 at = from + way * MathF.Max(0, far - .14f);
             int x = Math.Clamp((int)(at.X / Cell + .5f), 0, Wide - 1), y = Math.Clamp((int)(at.Y / Cell + .5f), 0, Layers - 1), z = Math.Clamp((int)(at.Z / Cell + .5f), 0, Deep - 1);

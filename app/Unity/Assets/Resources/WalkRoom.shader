@@ -8,6 +8,7 @@ Shader "Tycoon/WalkRoom"
         #include "Assets/App/WalkLight.cginc"
 
         sampler2D _Glow, _GlowWay;
+        float4 _MirrorLow[24], _MirrorHigh[24], _MirrorColor[24]; // The boxes around the mirror of the bathroom: corners, color, tiles.
         float4 _GlowSize; // Cells across, away and up, and how many there are in a meter.
 
         struct Corner
@@ -49,6 +50,35 @@ Shader "Tycoon/WalkRoom"
             float3 root = lerp(tex2Dlod(_Glow, float4(one, 0, 0)).rgb, tex2Dlod(_Glow, float4(two, 0, 0)).rgb, up);
             way = lerp(tex2Dlod(_GlowWay, float4(one, 0, 0)).rgb, tex2Dlod(_GlowWay, float4(two, 0, 0)).rgb, up) * 2 - 1;
             return root * root * 4;
+        }
+
+        // What a mirror shows: the nearest of the boxes around it, in the light that is there.
+        float3 Mirrored(float3 from, float3 way)
+        {
+            float3 per = 1 / (abs(way) < 1e-5 ? 1e-5 : way), side = 0;
+            float nearest = 30;
+            int what = -1;
+            for (int i = 0; i < 24; i++)
+            {
+                float3 a = (_MirrorLow[i].xyz - from) * per, b = (_MirrorHigh[i].xyz - from) * per, first = min(a, b), last = max(a, b);
+                float into = max(max(first.x, first.y), first.z);
+                if (into > 0.001 && into < nearest && into <= min(min(last.x, last.y), last.z))
+                {
+                    nearest = into;
+                    what = i;
+                    side = into == first.x ? float3(-sign(way.x), 0, 0) : into == first.y ? float3(0, -sign(way.y), 0) : float3(0, 0, -sign(way.z));
+                }
+            }
+            float3 at = from + way * nearest, light, where_;
+            if (what < 0) return way.z > 0 ? float3(0.34, 0.42, 0.58) : 0.5 * Glow(from + way * 2.5, where_); // Out of the window, or through the door.
+            light = Glow(at + side * 0.17, where_);
+            float4 paint = _MirrorColor[what];
+            if (paint.w > 0.5)
+            {
+                float2 tile = abs(frac((abs(side.y) > 0.5 ? at.xz : float2(at.x + at.z, at.y)) / 0.3) - 0.5) * 0.3;
+                paint.rgb = lerp(paint.rgb, float3(0.42, 0.42, 0.40), smoothstep(0.145, 0.149, max(tile.x, tile.y)) * 0.7);
+            }
+            return paint.rgb * light * max(0.25, 0.62 + 0.75 * dot(side, where_));
         }
 
         float Line(float value, float at, float half_)
@@ -174,7 +204,12 @@ Shader "Tycoon/WalkRoom"
                 paint *= lerp(0.6, 1.15, leaf.y) * lerp(1.3, 1, smoothstep(0, 0.1, leaf.x));
             }
             else if (stuff == 0) paint *= lerp(0.95, 1.05, tex2D(_Spots, at * 0.6).r);
-            else if (stuff == 15) { metal = 1; paint = 0.75; }
+
+            if (stuff == 15)
+            {
+                float3 from = mul(toEye, (float3x3)unity_ObjectToWorld);
+                return Seen(Mirrored(pixel.inside + normal * 0.01, reflect(-from, normal)) * float3(0.90, 0.93, 0.92), pixel.world);
+            }
 
             float3 way, otherWay;
             float3 light = Glow(pixel.inside + normal * 0.17, way);
@@ -187,7 +222,7 @@ Shader "Tycoon/WalkRoom"
             float3 back = reflect(-mul(toEye, (float3x3)unity_ObjectToWorld), normal), mirror = lerp(float3(0.04, 0.04, 0.04), paint, metal);
             float grazing = 1 - saturate(dot(facing, toEye)), grazing2 = grazing * grazing, smooth_ = 1 - saturate(rough);
             float3 shine = mirror + (max(smooth_.xxx, mirror) - mirror) * grazing2 * grazing2 * grazing;
-            float3 there = Glow(pixel.inside + normal * 0.1 + back * (stuff == 15 ? 2.2 : 0.9), otherWay), here = normalize(way + 0.0001);
+            float3 there = Glow(pixel.inside + normal * 0.1 + back * 0.9, otherWay), here = normalize(way + 0.0001);
             there = there * 0.55 * (0.75 + 0.5 * dot(back, -otherWay)) + light * pow(saturate(dot(back, here)), 2 + 60 * smooth_ * smooth_) * (1 + 8 * smooth_ * smooth_) * saturate(length(way) * 1.6);
             color += shine * there * smooth_ * (metal > 0.5 ? 1.6 : 1.1);
             return Seen(color, pixel.world);
