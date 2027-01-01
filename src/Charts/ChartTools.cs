@@ -231,6 +231,7 @@ namespace Tycoon.Charts
         public PriceChannel? Channel { get; }
         public double? Support { get; }
         public double? Resistance { get; }
+        /// <summary>From the oldest to the newest, also on candles that are seen only after sliding back.</summary>
         public List<ChartSign> Signs { get; } = new List<ChartSign>();
 
         public double?[] Average(ChartTool tool) => _averages[(int)tool];
@@ -248,7 +249,7 @@ namespace Tycoon.Charts
         private void FindSigns()
         {
             (ChartTool Short, ChartTool Long)? pair = Pair();
-            for (int i = Math.Max(1, First); i < Closes.Length; i++)
+            for (int i = 1; i < Closes.Length; i++)
             {
                 if (pair != null && Average(pair.Value.Short)[i] is double fast && Average(pair.Value.Long)[i] is double slow
                     && Average(pair.Value.Short)[i - 1] is double fastBefore && Average(pair.Value.Long)[i - 1] is double slowBefore)

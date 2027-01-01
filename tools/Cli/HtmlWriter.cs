@@ -15,6 +15,9 @@ namespace Tycoon.Cli
         /// <summary>Where a finger is on every chart, from 0 at the left to 1 at the right. Below 0 for no finger.</summary>
         public static float Finger = -1;
 
+        /// <summary>How far everything that scrolls is scrolled, in points.</summary>
+        public static float Scrolled;
+
         /// <param name="art">Address of the folder with pictures.</param>
         /// <param name="fonts">Address of the folder with fonts.</param>
         public static string Write(View screen, LayoutOptions options, ColorChoice choice, string art, string fonts)
@@ -64,6 +67,8 @@ namespace Tycoon.Cli
                 Set("border-width", (view.LineTop || view.LineAround ? wide + " " : "0 ") + (view.LineAround ? wide + " " : "0 ") + (view.LineBottom || view.LineAround ? wide + " " : "0 ") + (view.LineAround ? wide : "0"));
             }
 
+            if (view.OnceGone.Length > 0 && Scrolled <= 0 || view.UntilGone.Length > 0 && Scrolled > 0) Set("opacity", "0");
+
             string words = "";
             if (view.Kind == ViewKind.Text || view.Kind == ViewKind.Field)
             {
@@ -96,6 +101,7 @@ namespace Tycoon.Cli
                 if (Finger >= 0 && ChartReader.Read(drawing, drawing.Width * Finger, 400) is Drawing over)
                     html.Append(SvgWriter.Write(over, choice).Replace("<svg ", "<svg style=\"display:block;position:absolute;left:0;top:0;overflow:visible;z-index:1\" "));
             }
+            if (view.Scrolls && Scrolled > 0) html.Append(CultureInfo.InvariantCulture, $"<div style=\"margin-top:-{N(Scrolled)}px\"></div>");
             foreach (View child in view.Children) Add(html, child, options, choice, art);
             html.Append("</div>");
         }

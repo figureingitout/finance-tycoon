@@ -420,7 +420,8 @@ public class ContractTests
         Assert.True(sold.Accepted && Held(id) == 0, up / day + " " + sold.Message + " " + Held(id));
         decimal back = _world.Exchange.Listings[listing].Last / (decimal)before - 1;
         Assert.InRange(back / day, -7.5m, 2m);
-        Assert.True(Broker.Equity(Mine) < Money.FromUnits(9_000_000_000_000), "Buying and selling at once must cost something: " + Broker.Equity(Mine) + ", up " + up / day + " and back " + back / day + ", units " + most + ", day " + day + ", price " + before + ", bought at " + string.Join(", ", Mine.History.Select(t => t.Side + " " + t.Price + " x " + t.Shares + " gain " + t.Gain)));
+        decimal traded = Exchange.Cost(before, most).Cents * (decimal)(_world.Exchange.Listings[listing].Terms?.Size ?? 1), lost = (Money.FromUnits(9_000_000_000_000) - Broker.Equity(Mine)).Cents / traded;
+        Assert.True(lost > 0.002m, "Buying and selling at once must cost something, not " + lost.ToString("P3"));
     }
 
     [Fact]

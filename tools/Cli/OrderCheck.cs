@@ -15,6 +15,9 @@ namespace Tycoon.Cli
     /// </summary>
     internal static class OrderCheck
     {
+        /// <summary>Without a limit more and more games run at once, until the computer has no memory left.</summary>
+        private static readonly ParallelOptions AtOnce = new() { MaxDegreeOfParallelism = Environment.ProcessorCount };
+
         private static readonly double[] Sizes = { 0.0001, 0.001, 0.01, 0.1, 1, 5, 19 };
         private static readonly (string Name, int Day, int Hour)[] Times = { ("day", 2, 11), ("night", 2, 2), ("weekend", 6, 14) };
 
@@ -36,7 +39,7 @@ namespace Tycoon.Cli
                 var games = new List<(int Time, double Size, int Seed)>();
                 for (int t = 0; t < Times.Length; t++) foreach (double size in Sizes) for (int s = 1; s <= seeds; s++) games.Add((t, size, s));
                 var all = new Found[games.Count];
-                Parallel.For(0, games.Count, i => all[i] = Play(pack, id, games[i].Time, games[i].Size, games[i].Seed));
+                Parallel.For(0, games.Count, AtOnce, i => all[i] = Play(pack, id, games[i].Time, games[i].Size, games[i].Seed));
                 Found some = all.First(f => f.Id == id);
                 Console.WriteLine();
                 Console.WriteLine($"{some.Name} ({id}): {all.First(f => f.Id == id && f.Size == 1).Dollars / 1e9:N2}B a normal day, moves {some.Swing:P2} a day");
@@ -73,7 +76,7 @@ namespace Tycoon.Cli
                 foreach ((string when, int hour, int orders, int minutes) in new[] { ("at once, 11 AM", 11, 1, 0), ("5 orders, a minute apart, 11 AM", 11, 5, 1), ("5 orders, an hour apart, 10 AM", 10, 5, 60), ("10 orders, a day apart, 11 AM", 11, 10, 1440), ("at once, 2 AM", 2, 1, 0), ("5 orders, a minute apart, 2 AM", 2, 5, 1) })
                 {
                     var runs = new string[seeds];
-                    Parallel.For(0, seeds, s => runs[s] = Sold(pack, s + 1, id, hour, orders, minutes));
+                    Parallel.For(0, seeds, AtOnce, s => runs[s] = Sold(pack, s + 1, id, hour, orders, minutes));
                     foreach (string run in runs) Console.WriteLine($"  {when,-34}{run}");
                 }
             }
@@ -144,7 +147,7 @@ namespace Tycoon.Cli
             foreach (string id in onlyShares ? shares : wide.Concat(shares))
             {
                 var all = new double[when.Length, ways.Count, seeds];
-                Parallel.For(0, when.Length * ways.Count * seeds, i =>
+                Parallel.For(0, when.Length * ways.Count * seeds, AtOnce, i =>
                 {
                     int seed = i % seeds, way = i / seeds % ways.Count, at = i / seeds / ways.Count;
                     all[at, way, seed] = (Pushed(pack, seed + 1, id, when[at].Hour, ways[way], 1) + Pushed(pack, seed + 1, id, when[at].Hour, ways[way], -1)) / 2;

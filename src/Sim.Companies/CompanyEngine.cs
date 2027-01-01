@@ -18,6 +18,7 @@ namespace Tycoon.Sim.Companies
         private const int TradingDaysInYear = 260;
 
         // Yearly swings before a company's own risk is counted. Daily ones divide by the square root of 365.
+        private static readonly Fix StrayCash = Fix.Ratio(3, 2);
         private static readonly Fix HiddenTrendSwing = Fix.Ratio(35, 1000);
         private static readonly Fix HiddenMarginSwing = Fix.Ratio(12, 1000);
         private static readonly Fix GrowthSwing = Fix.Ratio(8, 1000);
@@ -821,6 +822,23 @@ namespace Tycoon.Sim.Companies
             if (c.Statements.Count > 4) c.Statements.RemoveRange(0, c.Statements.Count - 4);
             _companies.Remove(c);
             _gone.Add(c);
+        }
+
+        /// <summary>
+        /// Takes out cash that never was this company's own, and returns how much: everything above what such a business
+        /// keeps, if there is far more than that. Healthy companies hold up to two and a half times what they keep.
+        /// </summary>
+        public Money TakeStrayCash(Company c, AccountId to)
+        {
+            Money keeps = c.StartRevenue * c.TrueTrend * Share(c.Settings.Cash, c.Settings.Revenue);
+            Money stray = _ledger.Get(c.Account).Balance - keeps;
+            if (stray < keeps * StrayCash || _ledger.Transfer(c.Account, to, stray) != TransferOutcome.Done) return Money.Zero;
+            c.BuybackBudget = Money.Zero;
+
+            // A published statement may have counted it.
+            Money seen = Money.Min(stray, SeenCash(c) - keeps);
+            if (seen > Money.Zero) c.NewCash -= seen;
+            return stray;
         }
 
         private static Fix Share(Money part, Money whole) => Fix.Ratio(part.Cents, whole.Cents);
