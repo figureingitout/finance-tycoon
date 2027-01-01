@@ -1,16 +1,13 @@
 # What the trial does in the app. See android_trial.sh.
-tap 400 575
+adb shell input swipe 500 1800 500 600 400
 sleep 3
-adb shell input keyevent --longpress DEL DEL DEL DEL DEL DEL
-adb shell input text Alex
-sleep 2
-shot typing
+tap 500 729
+sleep 12
+lives "when a run started"
+shot run-1
+sleep 10
+shot run-2
+for x in 100 300 500 700 900; do tap $x 935; sleep 5; shot "tab-$x"; done
 adb shell input keyevent BACK
-sleep 3
-lives "after typing"
-shot typed
-for i in 1 2 3; do
-  adb shell input swipe 500 1800 500 600 400
-  sleep 3
-  shot "down-$i"
-done
+sleep 4
+shot tab-back
