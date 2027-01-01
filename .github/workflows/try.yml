@@ -30,10 +30,17 @@ jobs:
           targetPlatform: iOS
           buildMethod: Tycoon.App.Editor.PhoneBuild.Run
           versioning: Custom
-          version: 0.28.0
+          version: 0.33.0
           customParameters: -bundleId com.figureingitout.financetycoon -buildNumber 1 -ownerMenu false
           allowDirtyBuild: true
       - run: tar -czf xcode-project.tar.gz -C build/iOS iOS
+      - name: Keep the phone code of the wide arithmetic
+        run: |
+          mkdir -p /tmp/out/Try; cd build/iOS/iOS
+          for f in $(grep -rlE 'WideMath_MulDiv[A-Za-z]*_m[0-9A-F]+ *\(int64_t' --include='*.cpp' . | head -8); do cp "$f" /tmp/out/Try/; done
+          cd /tmp/out; ls -la Try
+          git init -q . && git config user.name 'github-actions[bot]' && git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Try && git commit -qm 'Generated arithmetic' && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/claude/tried-price-code
       - uses: actions/upload-artifact@v4
         with:
           name: xcode-project

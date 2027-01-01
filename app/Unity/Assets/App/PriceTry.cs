@@ -221,6 +221,7 @@ namespace Tycoon.App
             _app = FindFirstObjectByType<GameApp>();
             Log(Screen.width + "x" + Screen.height + " " + Screen.safeArea);
             var session = (GameSession)Get(_app, "_session")!;
+            MathTrace.Run(Log);
             Log("self-test: " + typeof(GameApp).GetMethod("SelfTest", All)!.Invoke(_app, null));
             foreach (bool watched in new[] { false, true })
             foreach (int frame in new[] { 200, 17 }) SimTrace.Day(session.Pack, watched, frame, Log);
