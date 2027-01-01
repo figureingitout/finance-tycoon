@@ -434,6 +434,9 @@ namespace Tycoon.Service
         public Fix SeaPrice;
         public Fix SeaRent;
         public int SeaComfort;
+
+        /// <summary>For empty land at the sea: what may be built there, in a few words.</summary>
+        public string SeaPlan = "";
         public Money Insurance;
         public Money InlandInsurance;
 

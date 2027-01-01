@@ -1,6 +1,6 @@
 # Finds a simple model behind every picture of the city, so that the map can turn smoothly: roofs and lawns as rectangles that may slope, the
 # walls between them, and trees. The game lays the pictures over it. Nothing is drawn here, so this takes minutes, not a day.
-# Usage: shapes.py <folder> <part> <parts> [names...]   (STYLES=1 for the styles of homes.py, and once more with WORN=1)
+# Usage: shapes.py <folder> <part> <parts> [names...]   (CHANGED=1: for these names also with more floors, wings, pools and dirt. STYLES=1 for the styles of homes.py, and once more with WORN=1)
 import sys, os, json, math, runpy, random, collections
 import numpy as np
 import bpy, city
@@ -9,7 +9,7 @@ STEP = .4      # meters between two looks from above
 NEAR = .5      # a roof may be this uneven, in meters
 LOW = .45      # whatever is lower lies on the ground
 WALL = .4      # a wall that is not higher is left out
-def look_down(x0, y0, x1, y1):
+def look_down(x0, y0, x1, y1, wide=0):
     s = bpy.context.scene; deps = bpy.context.evaluated_depsgraph_get(); nx, ny = round((x1 - x0) / STEP), round((y1 - y0) / STEP)
     high = np.zeros((ny, nx)); tilt = np.zeros((ny, nx, 2)); down = V((0, 0, -1))
     for j in range(ny):
@@ -20,7 +20,7 @@ def look_down(x0, y0, x1, y1):
             if n.z > .45: tilt[j, i] = -n.x / n.z, -n.y / n.z
     # Poles, rails, balconies and chimneys are too thin for a model. They stay part of the pictures. What is left is where a square this wide fits.
     def least(a, k, by): p = np.pad(a, ((k, k), (k, k)), mode='edge'); return by(np.stack([p[k + b:ny + k + b, k + c:nx + k + c] for b in range(k) for c in range(k)]) if by is np.min else np.stack([p[k - b:ny + k - b, k - c:nx + k - c] for b in range(k) for c in range(k)]), axis=0)
-    k = 4 if high.max() > 15 else 3; flat = least(least(high, k, np.min), k, np.max)
+    k = wide or (4 if high.max() > 15 else 3); flat = least(least(high, k, np.min), k, np.max)
     thin = high - flat > NEAR; tilt[thin] = 0; high = np.where(thin, flat, high); low = high < LOW; high[low] = .2; tilt[low] = 0
     return high, tilt, (x1 - x0) / nx, (y1 - y0) / ny
 def rectangles(high, tilt, sx, sy, R):
@@ -119,7 +119,7 @@ def model(folder, n, w, d, h, f, samples):
     bpy.context.view_layer.update()
     if n.startswith(('front', 'palm')): tops, sides, lines = [], [], [[]] * 4
     else:
-        high, tilt, sx, sy = look_down(x0, y0, x1, y1)
+        high, tilt, sx, sy = look_down(x0, y0, x1, y1, 8 if n.startswith('beach_shop') else 0)  # without the umbrellas on its roof and its terrace
         if n.startswith(('beach-', 'beach_calm-')): high[:] = .05; tilt[:] = 0  # people, umbrellas and the pier turn flat with the sand
         found = simple(high, tilt, sx, sy, random.Random(1)); sides = walls(found, high.shape, sx, sy); lines = order(found); tops = []
         for r, own in zip(found, sides):
@@ -136,6 +136,7 @@ def model(folder, n, w, d, h, f, samples):
     for o in trees:
         s = o.scale[0]; up = o.scale[2]; c = V((o.location.x, o.location.y, o.location.z + 4.5 * up)); out.append([round(c.x, 2), round(c.y, 2), round(c.z, 2), round(2.75 * s, 2), seen([c, c + V((0, 0, s)), c - V((0, 0, s))], None, 3.2 * s)])
     if n.startswith('palm'): out.append([1.5, 1.5, 7.0 + int(n[-1]), 2.6, 15])
+    if n.startswith(('beach-', 'beach_calm-')): tops[0]['seen'] = 15
     json.dump(dict(tops=tops, order=lines, trees=out), open('%s/%s.shape' % (folder, n), 'w')); json.dump({}, open('%s/%s.json' % (folder, n), 'w')); open('%s/%s.png' % (folder, n), 'w').close()
     print('MODEL', n, len(tops), sum(len(t['walls']) for t in tops), len(out), flush=True)
 city.shot = model
@@ -150,4 +151,4 @@ if __name__ == '__main__':
     for i, n in enumerate(sorted(city.T) if not os.environ.get('STYLES') else ()):
         if (n in only) if only else (i % int(parts) == int(part)): w, d, h, f = city.T[n]; model(folder, n, w, d, h, f, 1)
     # The same scripts that draw the changed buildings.
-    for script in () if only else ('homes',) if os.environ.get('STYLES') else ('tall', 'worn'): sys.argv = [script + '.py', folder, part, parts]; runpy.run_path(script + '.py', run_name='__main__')
+    for script in ('tall', 'worn') if only and os.environ.get('CHANGED') else () if only else ('homes',) if os.environ.get('STYLES') else ('tall', 'worn'): sys.argv = [script + '.py', folder, part, parts] + [n for n in only if n.startswith(('beach_cottage', 'beach_shop'))]; runpy.run_path(script + '.py', run_name='__main__')

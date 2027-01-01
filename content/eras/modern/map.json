@@ -135,8 +135,8 @@
     {"id": "beach_cottage", "name": "Beach cottage", "use": "homes", "size": 1, "area": 1500, "units": 1, "floors": 1, "build_cost": 260, "build_days": 73, "beach": true, "paint": true},
     {"id": "beach_shop", "name": "Beach shop", "use": "shops", "size": 1, "area": 2600, "units": 2, "floors": 2, "build_cost": 215, "build_days": 80, "beach": true}
   ],
-  "oceanfront": {"price": 1.6, "rent": 1.45, "insurance": 3, "comfort": 4},
-  "near_ocean": {"price": 1.25, "rent": 1.2, "insurance": 2, "comfort": 2},
+  "oceanfront": {"price": 2, "rent": 1.75, "insurance": 3, "comfort": 4},
+  "near_ocean": {"price": 1.4, "rent": 1.3, "insurance": 2, "comfort": 2},
   "shores": [
     {"id": "strand", "name": "Boardwalk beach", "about": "A wide beach with a boardwalk, hotels and apartment towers", "street": "Ocean Drive", "mix": {"beach_cottage": 9, "beach_shop": 9, "apartments": 3, "hotel": 4, "home_tower": 2, "villa": 3, "residence": 4, "resort": 3, "grand_hotel": 2, "luxury_tower": 2, "land": 4}},
     {"id": "dunes", "name": "Quiet beach", "about": "A quiet beach with dunes, cottages and large homes", "street": "Beach Lane", "mix": {"beach_cottage": 20, "beach_shop": 2, "villa": 7, "mansion": 3, "estate": 2, "land": 5}}

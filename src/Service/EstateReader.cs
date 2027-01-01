@@ -191,7 +191,6 @@ namespace Tycoon.Service
                 (quote.WallColor, quote.RoofColor, quote.DoorColor) = (Color(paints.Walls, holding.Paint.Walls), Color(paints.Roofs, holding.Paint.Roof), Color(paints.Doors, holding.Paint.Door));
             }
             (quote.IsShore, quote.IsOceanfront) = (lot.IsShore, lot.IsOceanfront);
-            if (lot.IsShore) quote.IsOneHome = lot.Planned >= 0 && estate.Map.Buildings[lot.Planned].Units == 1;
             if (lot.IsGrand)
             {
                 BuildingKind? plan = kind ?? (lot.Planned < 0 ? null : estate.Map.Buildings[lot.Planned]);
@@ -300,6 +299,7 @@ namespace Tycoon.Service
                 BuyingFee = map.BuyingFee, SellingFee = map.SellingFee, LoanFee = map.Mortgages.Fee, MoveCost = world.MoveCostTo(person, estate.CityOf(number)), CityIndex = estate.CityOf(number), IsOtherCity = estate.CityOf(number) != person.City, CanBid = world.IsInStateOf(person, estate.CityOf(number)) || (world.OfficeIn(person, map.Cities[estate.CityOf(number)].State)?.DealMaker ?? 0) > 0, IsNear = world.IsInStateOf(person, estate.CityOf(number)), PropertyTax = estate.Market.PropertyTaxIn(estate.CityOf(number)), CanLive = kind != null && kind.Use == Homes, Comfort = kind != null && kind.Use == Homes ? world.ComfortOf(holding) : Fix.Zero,
             };
             if (map.SeaOf(lot) is SeaView sea) (view.SeaPrice, view.SeaRent, view.SeaComfort, view.Insurance, view.InlandInsurance) = (sea.Price - Fix.One, sea.Rent - Fix.One, sea.Comfort, estate.ValueOf(holding) * (estate.InsuranceOn(number) * Fix.Ratio(1, 12)), estate.ValueOf(holding) * (map.Insurance * Fix.Ratio(1, 12)));
+            if (lot.IsShore && kind == null) view.SeaPlan = string.Join(", ", map.Buildings.FindAll(one => estate.MayBuild(lot, map.Buildings.IndexOf(one))).ConvertAll(one => one.Name.ToLowerInvariant()));
             view.TownLevel = map.Characters[map.Neighborhoods[lot.Neighborhood].Character].Levels[Homes];
             if (view.Quote.Rival.Length > 0) view.Owner = view.Quote.Rival;
             else if (holding.Owner == null && BuyersReader.OwnerOf(world, number) is LotOwnerView owner)

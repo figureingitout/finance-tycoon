@@ -727,7 +727,7 @@ namespace Tycoon.Screens
         private static string SeaOf(LotView lot)
         {
             string text = (lot.Quote.IsOceanfront ? "It lies right on the beach. " : "It lies one lot from the beach. ") + "The sea adds " + Words.Percent(lot.SeaPrice, "0") + " to the price";
-            if (lot.Quote.Building.Length == 0) return text + ", and " + Words.Percent(lot.SeaRent, "0") + " to the rent of what you build there.";
+            if (lot.Quote.Building.Length == 0) return text + ", and " + Words.Percent(lot.SeaRent, "0") + " to the rent of what you build there. The plan for this lot allows: " + lot.SeaPlan + ".";
             text += " and " + Words.Percent(lot.SeaRent, "0") + " to the rent";
             if (lot.CanLive) text += ", and " + Words.Number(lot.SeaComfort) + " to the comfort of living there";
             return text + ". Because of storms, insurance costs " + Words.Money(lot.Insurance) + " a month. Inland it would be " + Words.Money(lot.InlandInsurance) + ".";

@@ -100,7 +100,7 @@ namespace Tycoon.Service
         {
             var kinds = new SortedDictionary<string, int>(StringComparer.Ordinal);
             var styles = new SortedDictionary<string, int>(StringComparer.Ordinal);
-            int let = 0, empty = 0, works = 0, painted = 0, painting = 0;
+            int let = 0, empty = 0, works = 0, painted = 0, painting = 0, beach = 0;
             Money rent = Money.Zero, costs = Money.Zero, owed = Money.Zero;
             foreach (Holding lot in world.Estate.Holdings)
             {
@@ -114,6 +114,7 @@ namespace Tycoon.Service
                     styles.TryGetValue(style, out int same);
                     styles[style] = same + 1;
                 }
+                if (world.Estate.SeaOf(lot.Lot) != null) beach++;
                 if (!lot.Paint.IsOriginal) painted++;
                 if (lot.Painting) painting++;
                 if (lot.Let > 0) let++;
@@ -133,6 +134,7 @@ namespace Tycoon.Service
                 foreach (KeyValuePair<string, int> style in styles) list.Add(Whole(style.Value) + " " + style.Key);
                 Line(text, "styles of villas, mansions and estates", string.Join(", ", list));
             }
+            if (beach > 0) Line(text, "of them along a beach", Whole(beach));
             if (painted + painting > 0) Line(text, "houses painted, painters at work", Whole(painted) + ", " + Whole(painting));
             Line(text, "let, looking for a tenant, being worked on, last month's rent and costs, owed on them", Whole(let) + ", " + Whole(empty) + ", " + Whole(works) + ", " + rent.Said + ", " + costs.Said + ", " + owed.Said);
         }

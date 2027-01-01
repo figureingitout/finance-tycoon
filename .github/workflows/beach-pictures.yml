@@ -1,6 +1,6 @@
 name: Draw the beaches
 
-# Only the pictures of the beaches, after a change in art/draw/beaches.sh. They wait as files of this run, art/draw/take_beaches.sh puts them
+# Only the pictures of the beaches, after a change in art/draw/beaches.sh. They wait as files of this run, art/draw/take_beaches.py puts them
 # into the app. Once the branch of the beaches is joined, new-look.yml draws them with everything else, and this file can go.
 on:
   push:
