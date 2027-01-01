@@ -186,4 +186,4 @@ if __name__=='__main__':
     import sys,os,time
     folder=os.path.abspath(sys.argv[1]);part,parts=int(sys.argv[2]),int(sys.argv[3]);os.makedirs(folder,exist_ok=True);names=sys.argv[4:] or [n for n in T if n.rsplit('-',1)[0] in G]
     for i,n in enumerate(names):
-        if i%parts==part: t=time.time();w,d,h,f=T[n];shot(folder,n,w,d,h,f,int(os.environ.get('SAMPLES','48')));print('DONE',n,round(time.time()-t,1),flush=True)
+        if i%parts==part and (sys.argv[4:] or not os.path.exists('%s/%s.json'%(folder,n))): t=time.time();w,d,h,f=T[n];shot(folder,n,w,d,h,f,int(os.environ.get('SAMPLES','48')));print('DONE',n,round(time.time()-t,1),flush=True)
