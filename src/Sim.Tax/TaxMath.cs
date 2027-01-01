@@ -27,6 +27,9 @@ namespace Tycoon.Sim.Tax
         public Money LongGains;
         public Money LossCarriedIn;
 
+        /// <summary>Won less lost in casinos. Losses count against winnings of the same year and nothing else.</summary>
+        public Money Winnings;
+
         /// <summary>Income and payroll tax already taken from pay.</summary>
         public Money Withheld;
 
@@ -56,6 +59,7 @@ namespace Tycoon.Sim.Tax
             ShortGains = s.Value("short_gains", ShortGains);
             LongGains = s.Value("long_gains", LongGains);
             LossCarriedIn = s.Value("loss_carried_in", LossCarriedIn);
+            Winnings = s.Value("winnings", Winnings);
             Withheld = s.Value("withheld", Withheld);
             Billed = s.Value("billed", Billed);
             SalesTax = s.Value("sales_tax", SalesTax);
@@ -109,7 +113,7 @@ namespace Tycoon.Sim.Tax
 
             NetGains(rules, year, out Money shortGains, out Money longGains, out Money lossUsed, out Money lossLeft);
             Money ordinary = year.Wages - year.RetirementPaidIn + year.RetirementTakenOut + profit - selfTax * Half + year.PassedProfit + year.Interest
-                + shortGains - lossUsed - rules.StandardDeduction;
+                + shortGains - lossUsed + Money.Max(Money.Zero, year.Winnings) - rules.StandardDeduction;
             Money longIncome = longGains + year.Dividends;
             Money taxableOrdinary = Money.Max(Money.Zero, ordinary);
 
@@ -118,7 +122,7 @@ namespace Tycoon.Sim.Tax
 
             Money federal = Bracketed(rules.Income, Money.Zero, taxableOrdinary) + Bracketed(rules.LongTermGains, taxableOrdinary, taxableLong);
             Money taxable = taxableOrdinary + taxableLong;
-            Money income = year.Wages + profit + year.PassedProfit + year.RetirementTakenOut + year.Interest + year.Dividends + year.ShortGains + year.LongGains;
+            Money income = year.Wages + profit + year.PassedProfit + year.RetirementTakenOut + year.Interest + year.Dividends + year.ShortGains + year.LongGains + Money.Max(Money.Zero, year.Winnings);
             return new TaxResult(income, taxable, federal, taxable * rules.LocalRate(year.LocalShare), payroll, lossLeft);
         }
 

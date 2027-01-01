@@ -1,5 +1,6 @@
 using System;
 using Tycoon.Charts;
+using Tycoon.Screens;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -33,9 +34,16 @@ namespace Tycoon.App
         private long _since;
         private Vector2 _start;
         private float? _at;
+        private readonly Action<PageButton> _tapped;
+        private readonly IVisualElementScheduledItem _living;
+        private PageButton? _skips;
 
-        public ChartView()
+        /// <param name="tapped">Runs a button.</param>
+        public ChartView(Action<PageButton> tapped)
         {
+            _tapped = tapped;
+            _living = schedule.Execute(Rebuild).Every(1);
+            _living.Pause();
             _chart.style.overflow = Overflow.Hidden;
             Add(_chart);
             Add(_over);
@@ -53,9 +61,14 @@ namespace Tycoon.App
         public string Summary => _drawing == null ? "" : _drawing.Summary;
 
         /// <param name="source">Makes a drawing for a given width and height.</param>
-        public void Show(Func<float, float, Drawing> source)
+        /// <param name="lives">True to make it anew for every frame.</param>
+        /// <param name="skips">What a touch does while it changes, or null.</param>
+        public void Show(Func<float, float, Drawing> source, bool lives, PageButton? skips)
         {
             _source = source;
+            _skips = skips;
+            if (lives) _living.Resume();
+            else _living.Pause();
             Rebuild();
         }
 
@@ -80,6 +93,13 @@ namespace Tycoon.App
 
         private void Down(PointerDownEvent change)
         {
+            if (_skips != null)
+            {
+                PageButton skips = _skips;
+                _skips = null;
+                _tapped(skips);
+                return;
+            }
             if (_reads != Reads.Nothing || _drawing?.Moments == null) return;
             _finger = change.pointerId;
             _since = change.timestamp;

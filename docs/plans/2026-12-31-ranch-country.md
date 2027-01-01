@@ -15,14 +15,14 @@ Asked for on December 31, 2026: more rural property for ranches, with livestock 
 ## How it is built
 
 - Places 480 to 539 come after all neighborhoods, so the lots and random numbers of older saves stay the same. `LotMaker.MakeRange` has its own random numbers. `MapSettings.CityPlaces` is the number of places without ranch country.
-- Engine: `Country.cs`, `EstateRanches.cs`, `GameWorld.Ranches.cs`, `RanchCommands.cs`. Save format 31 on this branch.
+- Engine: `Country.cs`, `EstateRanches.cs`, `GameWorld.Ranches.cs`, `RanchCommands.cs`. Save format 33 on this branch: 31 is the casino, and 32 is kept free for Texas hold 'em.
 - Map: `RangeMap.cs` draws the fields. `Roaming.cs` says where each animal is at any moment, from nothing but the time, so nothing about it is saved. `MapScene.Movers` is for anything else that should move over a map.
 - iPhone: `RoamingView.cs` draws the animals thirty times a second, only while the map is on screen, and stands still with reduced motion.
 - Pictures: `art/country.py`. `.github/workflows/ranch-pictures.yml` draws them on GitHub.
 
 ## When this is joined with other work
 
-- Take the next free save format, and make a new sample save with `sample-save` (it already buys a ranch with cows).
+- Join after Texas hold 'em and put its step for format 32 in the empty place in `SaveFile.cs`. Then make the sample save for format 33 with `sample-save` (it already buys a ranch with cows).
 - Record the golden run again.
 - Remove `.github/workflows/ranch-pictures.yml`.
 - Try the map with animals in the iPhone simulator and look at the frame speed.

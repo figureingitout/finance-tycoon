@@ -79,6 +79,16 @@ namespace Tycoon.Service
         private int _messages, _actions, _lastJob;
         private bool _acted;
 
+        /// <summary>The last round at a casino that was counted, and every game since the watch began: rounds, bet, and how far off what is usual.</summary>
+        private (int Visit, int Round) _round;
+        private readonly GameLook[] _games = new GameLook[4];
+
+        private struct GameLook
+        {
+            public int Rounds;
+            public double Bet, Won, Share, Spread;
+        }
+
         /// <summary>How a home of the player looked at the last look, and what had been paid for it.</summary>
         private struct HomeLook
         {
@@ -96,6 +106,7 @@ namespace Tycoon.Service
             _trade = NewestTrade();
             RememberThings();
             RememberHomes();
+            RememberRound();
             Remember();
         }
 
@@ -169,6 +180,7 @@ namespace Tycoon.Service
         {
             LookAtTrades();
             LookAtThings();
+            LookAtCasino();
             if (_acted || _day != _world.Today)
             {
                 LookAtPaint();
@@ -438,6 +450,78 @@ namespace Tycoon.Service
         }
 
         internal static string StyleName(BuildingKind kind, int style) => kind.StyleAt(style)?.Id ?? kind.Id + " in the first look";
+
+        private void RememberRound()
+        {
+            // A hand that is still being played is counted when it is over.
+            if (_world.HasCasinos && _world.GuestOf(_world.Player) is CasinoGuest guest) _round = (guest.Visits, guest.IsPlaying ? guest.Rounds - 1 : guest.Rounds);
+        }
+
+        /// <summary>Counts every round once it is over. A game that wins or loses far more than its rules say is a fault.</summary>
+        private void LookAtCasino()
+        {
+            if (!_world.HasCasinos || !(_world.GuestOf(_world.Player) is CasinoGuest guest) || _round == (guest.Visits, guest.Rounds)) return;
+            if (_round.Visit != guest.Visits)
+            {
+                Count("casino", guest.Firm > 0 ? "visits to the player's own" : "visits");
+                _round = (guest.Visits, 0);
+            }
+            if (guest.IsPlaying || guest.Rounds == 0 || _round.Round == guest.Rounds) return;
+            _round.Round = guest.Rounds;
+            string game = guest.Game.ToString();
+            Count("casino", game + ", rounds");
+            Dollars("casino", game + ", bet", guest.Staked);
+            Dollars("casino", game + ", paid out", guest.Paid);
+            if (guest.Firm > 0) Dollars("casino", "won or lost by the player's own casinos", guest.Staked - guest.Paid);
+
+            double bet = guest.Staked.Cents, share, spread;
+            switch (guest.Game)
+            {
+                case CasinoGame.Blackjack: (share, spread) = ((double)Blackjack.Edge.ToDecimal() * bet, 1.4 * bet * bet); break;
+                case CasinoGame.Roulette: (share, spread) = ((double)Roulette.Edge.ToDecimal() * bet, SpreadOf(guest.Bets, bet)); break;
+                case CasinoGame.Slots: (share, spread) = ((1 - (double)_world.Settings.Casinos!.SlotReturn.ToDecimal()) * bet, _slotSpread ??= SpreadOf(_world.Settings.Casinos)); spread *= bet * bet; break;
+                default: return;
+            }
+            ref GameLook look = ref _games[(int)guest.Game];
+            look.Rounds++;
+            look.Bet += bet;
+            look.Won += guest.Paid.Cents - bet;
+            look.Share += share;
+            look.Spread += spread;
+            if (look.Rounds < (guest.Game == CasinoGame.Slots ? 2_000 : 300)) return;
+
+            // Bad play at blackjack loses more than the rules say, so there only winning too much is odd.
+            double off = (look.Won + look.Share) / Math.Sqrt(look.Spread);
+            if (off > 5 || (off < -5 && guest.Game != CasinoGame.Blackjack)) Odd("a casino game far from its rules", (long)Math.Abs(off), game + ", " + Whole(look.Rounds) + " rounds, " + Whole((long)(look.Bet / 100)) + " dollars bet, " + Whole((long)(look.Won / 100)) + " won");
+        }
+
+        private double? _slotSpread;
+
+        /// <summary>How much a spin with these bets varies, over all places where the ball can land.</summary>
+        private static double SpreadOf(List<RouletteBet> bets, double bet)
+        {
+            double sum = 0, squares = 0;
+            for (int pocket = 0; pocket < Roulette.Pockets; pocket++)
+            {
+                double won = -bet;
+                foreach (RouletteBet item in bets) if (Roulette.Covers(item.Spot, item.Which, pocket)) won += item.Stake.Cents * (1.0 + Roulette.Pays(item.Spot));
+                sum += won;
+                squares += won * won;
+            }
+            return squares / Roulette.Pockets - sum * sum / Roulette.Pockets / Roulette.Pockets;
+        }
+
+        /// <summary>The same for a pull of one dollar.</summary>
+        private static double SpreadOf(CasinoSettings settings)
+        {
+            double squares = 0, stops = settings.Stops, back = (double)settings.SlotReturn.ToDecimal();
+            foreach (SlotSymbol symbol in settings.Symbols)
+            {
+                double part = symbol.Stops / stops;
+                squares += part * part * part * symbol.Pays * symbol.Pays + 3 * part * part * (1 - part) * symbol.Pair * symbol.Pair;
+            }
+            return squares - back * back;
+        }
 
         private bool IsDealer(Firm firm) => _world.HasThings && _world.Settings.Things!.Dealers.Exists(dealer => dealer.Business == firm.Kind.Id);
 

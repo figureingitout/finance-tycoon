@@ -1,10 +1,16 @@
 {
   "versions": [
-    {"number": "0.38.0", "date": "2026-12-31", "changes": [
+    {"number": "0.40.0", "date": "2026-12-31", "changes": [
       "Ranch country: about ten ranches outside each of the sixty cities, from a few hundred acres to tens of thousands. What an acre costs depends on the state, as in real life.",
       "Raise cattle, bison, horses, sheep and goats. Young ones are born in April and sold in October, and you decide how many stay.",
       "Animals roam over the land. They walk, graze and look up, on the map and on the page of your own ranch.",
       "The ranches you already own stay as they are. The ones with land for it can have animals too."
+    ]},
+    {"number": "0.38.0", "date": "2026-12-31", "changes": [
+      "Casinos. Go to The Brass Magpie, Marigold Court or The Midnight Orchard whenever you like and play blackjack, American roulette or the slot machines. Cards are dealt, the wheel turns and the reels roll, and a tap skips ahead.",
+      "Every game shows its odds. The house wins a little more than it pays, as in real life, so playing for long costs money. What you win counts as income for your taxes.",
+      "Own a casino: a card room, a casino, a casino resort, or a whole casino city for the richest. You choose how high guests may bet. High limits bring richer guests, and days on which the house loses a lot.",
+      "Play at your own casino too. What you lose there goes into its till."
     ]},
     {"number": "0.37.0", "date": "2026-12-31", "changes": [
       "Paint your house. Pick colors for the walls, the roof and the front door, and see them before you pay. The painters need a few days, and your house shows its new colors everywhere, also on the map.",

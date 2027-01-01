@@ -45,6 +45,8 @@ namespace Tycoon.Screens
             if (fund.CanExist) Link(page, "hedgefund", fund.Exists ? fund.Name : "Your own hedge fund", InvestorScreens.Summary(fund), "myfund");
             ThingsView things = await _kit.Game.GetThingsAsync();
             if (things.Exist) Link(page, "things", "Boats, cars and art", ThingScreens.Summary(things));
+            CasinosView casinos = await _kit.Game.GetCasinosAsync();
+            if (casinos.Exist) Link(page, "casino", "Casinos", CasinoScreens.Summary(casinos), "casinos");
             Link(page, "savings", "Savings and debts", life.Debts.Count == 0 ? "No debts" : Words.Count(life.Debts.Count, "debt"), "debts");
             CreditView credit = await _kit.Game.GetCreditAsync();
             Link(page, "score", "Credit report", "Your score is " + credit.Score + ", " + Words.BandName(credit.Band).ToLowerInvariant(), "credit");

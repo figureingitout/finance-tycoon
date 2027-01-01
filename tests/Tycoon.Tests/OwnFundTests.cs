@@ -147,7 +147,7 @@ public sealed class OwnFundTests
         Months(1);
         Money first = _world.ClientsMoney(Fund);
         Assert.InRange(first.Cents, Dollars(100_000).Cents, Dollars(1_200_000).Cents);
-        Assert.Equal(first, Fund.Came);
+        Assert.InRange(first.Cents - Fund.Came.Cents, -1, 1); // Units are whole, which can make a cent of difference.
         Months(1);
         Assert.True(Fund.Fees > Money.Zero && Fund.Costs > Fund.Fees);
         Assert.Contains("Leave at least $250,000.00", No(new MoveFundMoney(_world.StakeIn(Fund), false)));
@@ -182,7 +182,9 @@ public sealed class OwnFundTests
         int peach = _world.FindListing("peach");
         Ok(new PlaceOrder("peach", TradeSide.Buy, TradeType.Market, Exchange.Affordable(_world.WorthOf(Fund) * Fix.Ratio(3, 2), _world.Exchange.Listings[peach].Last), 0, false, F));
         Assert.True(Account.Loan > Money.Zero);
-        Money clients = _world.ClientsMoney(Fund);
+
+        // Counted in units, because the share may have gone up in the meantime.
+        long clients = Fund.Units - Fund.Mine;
         Months(1);
         Assert.True(Fund.Asked > Money.Zero);
         long held = _world.Broker.SharesOf(Account, peach);
@@ -191,7 +193,7 @@ public sealed class OwnFundTests
         Pass(10);
         Assert.True(_world.Broker.SharesOf(Account, peach) < held);
         Assert.Equal(Money.Zero, Fund.Asked);
-        Assert.True(_world.ClientsMoney(Fund) < clients);
+        Assert.True(Fund.Units - Fund.Mine < clients);
     }
 
     [Fact]

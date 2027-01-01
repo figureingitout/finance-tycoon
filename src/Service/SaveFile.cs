@@ -130,7 +130,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 31;
+        public const int Format = 33;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -711,7 +711,18 @@ namespace Tycoon.Service
                 foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "order_building") CommandLog.Need((JObject)entry, "data")["style"] = 0;
             },
 
-            // Format 30 had no animals on ranches. All ranches stay as they are, without any.
+            // Format 30 had no casinos, and no tax on what is won there. They open when the save is loaded.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["casino"] = new JObject { ["houses"] = new JObject { ["tables"] = new JArray() }, ["open"] = 0 };
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files")) file["year"]!["winnings"] = 0;
+            },
+
+            // Format 32 belongs to Texas hold 'em, which is joined before this.
+            (header, body) => { },
+
+            // Format 32 had no animals on ranches. All ranches stay as they are, without any.
             (header, body) =>
             {
                 var state = (JObject)CommandLog.Need(body, "state");

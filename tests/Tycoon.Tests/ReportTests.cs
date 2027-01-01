@@ -9,6 +9,7 @@ using Tycoon.Screens;
 using Tycoon.Service;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.Property;
 using Listing = Tycoon.Sim.Markets.Listing;
@@ -255,6 +256,62 @@ public sealed class ReportTests : IDisposable
         text = _book.SoFar(game);
         Assert.Contains("painters who do not finish", text);
         Assert.Contains("a house in colors nobody ordered", text);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
+    public async Task Casinos_are_in_the_report_and_a_game_that_pays_too_much_looks_wrong()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        _book.SoFar(game);
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000))).Accepted);
+        async Task Do(Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            Assert.True(result.Accepted, result.Message);
+        }
+        FirmKind room = world.Firms.Settings.Kinds.First(kind => kind.IsCasino);
+        await Do(new FoundFirm(room.Id, world.Goods.Settings.Regions[0].Id, "Zebra", room.SiteCost * Fix.FromInt(4), 0));
+        CasinoPlace place = world.Settings.Casinos!.Places[0];
+        Money bet = world.LowestBet(place);
+        await Do(new VisitCasino(place.Id));
+        for (int i = 0; i < 400; i++) await Do(new SpinRoulette(new RouletteBet(RouletteSpot.Red, 0, bet)));
+        for (int i = 0; i < 2_100; i++)
+        {
+            await Do(new PullSlots(bet));
+            if (i % 100 == 0) _book.SoFar(game); // The app looks far more often.
+        }
+        _book.SoFar(game);
+        for (int i = 0; i < 400; i++)
+        {
+            await Do(new DealBlackjack(bet));
+            while (world.GuestOf(world.Player)!.IsPlaying) await Do(new PlayBlackjack(BlackjackMove.Stand));
+        }
+        await Do(new LeaveCasino());
+        _book.SoFar(game);
+        for (int i = 0; i < 4; i++) game.Pass(24 * 30);
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        foreach (string fact in new[] { "Roulette, rounds 400", "Slots, rounds 2,100", "Blackjack, rounds 400", "Roulette, bet $", "Slots, paid out $", "visits 1", "casino " + room.Id + ", limits", "casinos, visits, bet, won or lost" }) Assert.Contains(fact, text);
+        Assert.DoesNotContain("far from its rules", text);
+        Assert.DoesNotContain("Zebra", text);
+
+        // A table that always pays is told.
+        await Do(new VisitCasino(place.Id));
+        await Do(new SpinRoulette(new RouletteBet(RouletteSpot.Red, 0, bet)));
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        for (int i = 0; i < 300; i++)
+        {
+            guest.Rounds++;
+            guest.Paid = guest.Staked * Fix.FromInt(2);
+            game.Deliver();
+        }
+        text = _book.SoFar(game);
+        Assert.Contains("a casino game far from its rules", text);
         Assert.True(text.Length < 16_000, text.Length + " letters");
     }
 
