@@ -87,6 +87,28 @@ public sealed class InvestorTests
         AddsUp(again.World);
     }
 
+    /// <summary>A large order of theirs at every full hour would push the price away for a moment, and the short runs of a share would be worth nothing to anyone who joins them.</summary>
+    [Fact]
+    public void Hedge_funds_trade_all_through_the_hour()
+    {
+        GameWorld world = TestPack.NewWorld(3, Calm);
+        world.PassMinutes(60 * 24 * 7);
+        while (world.Today.IsWeekend || world.Hour != 11) world.PassMinutes(60);
+        long GapIn(int listing) => world.HedgeFunds.Funds.Sum(fund => fund.Bets.Where(bet => bet.Listing == listing).Sum(bet => Math.Abs(bet.Target - world.HedgeFunds.SharesOf(fund, listing))));
+        int busiest = world.Companies.Companies.Select(company => company.Listing).Where(world.IsListed).OrderByDescending(listing => (double)GapIn(listing) / world.Exchange.Listings[listing].NormalVolume).First();
+        Assert.True(world.Submit(world.Player, world.Actors.LastNumber(world.Player) + 1, new WatchMarket(new[] { (long)busiest })).Accepted);
+
+        var moved = new List<long>();
+        for (int minute = 0; minute < 120; minute++)
+        {
+            long before = GapIn(busiest);
+            world.PassMinutes(1);
+            moved.Add(Math.Abs(GapIn(busiest) - before));
+        }
+        Assert.True(moved.Count(shares => shares > 0) >= 60, moved.Count(shares => shares > 0) + " minutes");
+        Assert.True(moved.Max() * 10 < moved.Sum(), moved.Max() + " of " + moved.Sum());
+    }
+
     [Fact]
     public void A_hedge_fund_that_loses_too_much_closes_and_its_founder_starts_again()
     {
