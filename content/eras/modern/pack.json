@@ -2,9 +2,9 @@
   "format": 1,
   "id": "modern",
   "name": "Modern",
-  "version": "0.45.0",
-  "min_engine_version": 27,
-  "max_engine_version": 27,
+  "version": "0.46.0",
+  "min_engine_version": 28,
+  "max_engine_version": 28,
   "start_date": "2027-01-01",
   "files": {
     "macro": "macro.json",
@@ -38,6 +38,7 @@
     "casino": "casino.json",
     "giants": "giants.json",
     "giving": "giving.json",
+    "challenges": "challenges.json",
     "look": "look.json"
   }
 }

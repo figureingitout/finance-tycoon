@@ -131,7 +131,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 42;
+        public const int Format = 43;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -847,6 +847,15 @@ namespace Tycoon.Service
                     year["gifts"] = 0;
                     for (int i = 0; i < TaxYear.YearsToCarry; i++) year["gifts_carried_" + i] = 0;
                 }
+            },
+
+            // Format 42 had no challenges, so none of its runs is one.
+            (header, body) =>
+            {
+                JToken rules = CommandLog.Need(body, "rules"), goal = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "goal");
+                rules["challenge"] = "";
+                rules["gold_days"] = rules["silver_days"] = 0;
+                goal["loss"] = goal["medal"] = goal["debt"] = goal["firm"] = 0;
             },
         };
 

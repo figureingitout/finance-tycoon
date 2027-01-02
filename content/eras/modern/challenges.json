@@ -1,0 +1,60 @@
+{
+  "challenges": [
+    {
+      "id": "million_debt",
+      "name": "A million in debt",
+      "about": "The family company is gone. Its loans are yours.",
+      "rules": [
+        "You begin with $1,000,000 of debt, $2,000, a business degree and the student loan that paid for it.",
+        "The lenders agreed to 1% interest a year and take a tenth of what you earn, every month. You can pay more whenever you like.",
+        "You win when the debt is paid off and you owe no more than you own.",
+        "Other lenders see the debt, so loans are hard to get. Going bankrupt ends the challenge."
+      ],
+      "start": "graduate",
+      "cash": 2000,
+      "goal": "clear_debt",
+      "gold_days": 2190,
+      "silver_days": 3285,
+      "debt": { "name": "Family debt", "amount": 1000000, "rate": 0.01, "of_income": 0.1, "least_payment": 100 }
+    },
+    {
+      "id": "failing_company",
+      "name": "The failing bakery",
+      "about": "You inherit six bakeries that lose money every month.",
+      "rules": [
+        "You begin with a chain of six bakeries, a large loan on it, and $20,000 of your own.",
+        "The bread got worse and regulars stay away. The money in the till will not last a year.",
+        "You win when the business has earned money for four quarters in a row and its loan is paid off.",
+        "If it is sold or closed, or you go bankrupt, the challenge is lost."
+      ],
+      "start": "fresh_start",
+      "cash": 20000,
+      "goal": "turn_around",
+      "gold_days": 913,
+      "silver_days": 1460,
+      "business": {
+        "kind": "bakery", "sites": 6, "quality": 1.05, "reputation": 1.05, "morale": 0.97, "skill": 0.35, "price": 1.05, "staff": 1.0,
+        "debt": 0.2, "rate": 0.07, "cash": 0.07, "good_quarters": 4
+      }
+    },
+    {
+      "id": "property_only",
+      "name": "Nothing but property",
+      "about": "Get rich with houses, land and rent. No shares, no businesses.",
+      "rules": [
+        "You begin with $60,000, a trade license and a small school loan.",
+        "You can work, study, borrow, and buy, build, improve, let and sell property. Shares, businesses, banks, goods, casinos and everything else that makes money are closed.",
+        "You win when your property is worth $2,000,000 after everything you owe.",
+        "Going bankrupt ends the challenge."
+      ],
+      "start": "trade_school",
+      "cash": 60000,
+      "goal": "own_property",
+      "target": 2000000,
+      "gold_days": 2920,
+      "silver_days": 4380,
+      "allowed": ["life", "credit", "property", "family", "travel", "rivals", "choices"],
+      "not_allowed": "This challenge is won with property only. You can do that once it is over."
+    }
+  ]
+}

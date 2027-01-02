@@ -522,6 +522,7 @@ namespace Tycoon.Screens
                 if (_kit.Session.Game is { IsOver: true })
                     page.Add("over", new CardItem { Kind = CardKind.Alert, Title = "This run is over", Detail = "The last of the family has died. You can look around, but time stands still." }).Actions.Add(PageButton.Do("All runs", "Save and go to the list of runs", () => { _kit.Session.Close(); return ""; }));
             }
+            await ChallengeScreens.AddNoteAsync(page, _kit, name, about);
             AddTip(page, name);
             switch (name)
             {
@@ -606,6 +607,7 @@ namespace Tycoon.Screens
                 case "city": await _estate.AddCityAsync(page, about); break;
                 case "beginnings": _start.AddBeginnings(page); break;
                 case "howtoplay": _start.AddRules(page); break;
+                case "challenges": _start.AddChallenges(page); break;
                 case "copies": _start.AddCopies(page); break;
                 case "homecity": _start.AddHomeCity(page, about); break;
                 case "nations": await _world.AddNationsAsync(page); break;

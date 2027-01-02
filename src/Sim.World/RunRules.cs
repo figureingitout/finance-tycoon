@@ -12,6 +12,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Never ends. Starting cash, events and difficulty can be changed.</summary>
         Sandbox = 3,
+
+        /// <summary>A hard beginning or narrow rules from the era pack, with one way to win.</summary>
+        Challenge = 4,
     }
 
     public enum Difficulty
@@ -41,10 +44,10 @@ namespace Tycoon.Sim.World
         /// <summary>For time-based runs.</summary>
         public int Years;
 
-        /// <summary>For wealth-target runs. Zero means the goal is first place on the rich list.</summary>
+        /// <summary>For wealth-target runs. Zero means the goal is first place on the rich list. A challenge sets its own.</summary>
         public Money Target;
 
-        /// <summary>For wealth-target runs: how long the goal must be held. Zero means reaching it is enough.</summary>
+        /// <summary>For wealth-target runs: how long the goal must be held. Zero means reaching it is enough. In a challenge about a business: good quarters in a row.</summary>
         public int HoldDays;
 
         public string PlayerName = "Player";
@@ -76,14 +79,23 @@ namespace Tycoon.Sim.World
         /// </summary>
         public bool Aging;
 
+        /// <summary>For challenges: which one from the era pack. It brings its own background, so <see cref="Start"/> stays empty.</summary>
+        public string Challenge = "";
+
+        /// <summary>For challenges: the days for gold and silver. The world fills them in, so that they never change during a run.</summary>
+        public int GoldDays;
+        public int SilverDays;
+
         public static RunRules TimeBased(int years) => new RunRules { Mode = GameMode.TimeBased, Years = years };
         public static RunRules WealthTarget(Money target, int holdDays = 0) => new RunRules { Mode = GameMode.WealthTarget, Target = target, HoldDays = holdDays };
+        public static RunRules ForChallenge(string id) => new RunRules { Mode = GameMode.Challenge, Challenge = id };
 
         /// <summary>Returns what is wrong with these choices, or null if they are fine.</summary>
         public string? Problem()
         {
             if (Gender < Gender.Unknown || Gender > Gender.Woman) return "Choose man or woman.";
             if (PlayerName.Trim().Length == 0 || PlayerName.Length > LongestName) return "Choose a name of 1 to " + LongestName + " letters.";
+            if (Challenge.Length > 0 != (Mode == GameMode.Challenge)) return "Choose a challenge.";
             switch (Mode)
             {
                 case GameMode.TimeBased:
@@ -96,6 +108,9 @@ namespace Tycoon.Sim.World
                 case GameMode.Sandbox:
                     if (StartingCash > Money.FromUnits(1_000_000_000_000)) return "Starting cash can be at most $1 trillion.";
                     return null;
+                case GameMode.Challenge:
+                    if (Start.Length > 0) return "A challenge brings its own background.";
+                    break;
                 default:
                     return "Choose a game mode.";
             }
@@ -121,6 +136,9 @@ namespace Tycoon.Sim.World
             WorldEvents = s.Value("world_events", WorldEvents);
             Aging = s.Value("aging", Aging);
             Difficulty = (Difficulty)s.Value("difficulty", (int)Difficulty);
+            Challenge = s.Value("challenge", Challenge);
+            GoldDays = s.Value("gold_days", GoldDays);
+            SilverDays = s.Value("silver_days", SilverDays);
         }
     }
 }

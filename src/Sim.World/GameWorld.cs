@@ -89,7 +89,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 27;
+        public const int EngineVersion = 28;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -121,8 +121,10 @@ namespace Tycoon.Sim.World
             Rules = (rules ?? new RunRules()).Copy();
             string? problem = Rules.Problem();
             if (problem != null) throw new ArgumentException(problem, nameof(rules));
-            StartInfo? start = Rules.Start.Length == 0 ? settings.Life.Starts[0] : settings.Life.FindStart(Rules.Start);
-            if (start == null) throw new ArgumentException("This era has no background called " + Rules.Start + ".", nameof(rules));
+            Challenge = ChallengeOf(Rules);
+            string background = Challenge?.Start ?? Rules.Start;
+            StartInfo? start = background.Length == 0 ? settings.Life.Starts[0] : settings.Life.FindStart(background);
+            if (start == null) throw new ArgumentException("This era has no background called " + background + ".", nameof(rules));
 
             if (Rules.City.Length > 0 && (settings.Map == null || !settings.Map.IsHomeCity(Rules.City))) throw new ArgumentException("There is no city called " + Rules.City + " on the map.", nameof(rules));
 
@@ -149,7 +151,7 @@ namespace Tycoon.Sim.World
             AccountId taxSavings = _ledger.Open(Player, AccountKind.TaxSavings);
             _life.Add(Player, start, settings.Start, PlayerCash, taxSavings, _ledger.Open(Player, AccountKind.Retirement));
             _taxes.Register(Player, PlayerCash, taxSavings);
-            Money cash = Rules.StartingCash >= Money.Zero ? Rules.StartingCash : start.Cash;
+            Money cash = Challenge != null ? Challenge.Cash : Rules.StartingCash >= Money.Zero ? Rules.StartingCash : start.Cash;
             if (cash > Money.Zero) _ledger.Transfer(MoneyIssuer, PlayerCash, cash);
             if (settings.Goods != null) OpenGoods(settings.Goods);
             if (settings.Firms != null && settings.Goods != null) OpenFirms(settings.Firms);
@@ -171,6 +173,7 @@ namespace Tycoon.Sim.World
             if (settings.Casinos != null) OpenCasinos();
             if (settings.Giants != null && settings.Map != null) OpenGiants();
             if (settings.Giving != null && HasEstate) OpenGiving();
+            if (!awaitsSave && Challenge != null) OpenChallenge(Challenge);
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -453,6 +456,7 @@ namespace Tycoon.Sim.World
             }
             Person person = _life.PersonOf(actor);
             if (MayNotAct(person, command, out message)) return CommandCode.NotAvailable;
+            if (IsLeftOut(actor, command, out message)) return CommandCode.NotAllowed;
             if (IsStopped(actor, MovesMoney(command), out message)) return CommandCode.NotAllowed;
             if (person.Credit.Filing && MovesMoney(command))
             {

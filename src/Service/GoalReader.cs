@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Credit;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -10,7 +12,7 @@ namespace Tycoon.Service
     internal static class GoalReader
     {
         /// <summary>What a run is for, such as "10 years" or "$1 billion, held for 90 days". Empty without a goal.</summary>
-        public static string Short(GameWorld world) => Short(world.Rules.Mode, world.Rules.Years, world.Rules.Target, world.Rules.HoldDays);
+        public static string Short(GameWorld world) => world.Challenge != null ? "Challenge: " + world.Challenge.Name : Short(world.Rules.Mode, world.Rules.Years, world.Rules.Target, world.Rules.HoldDays);
 
         public static string Short(GameMode mode, int years, Money target, int holdDays) =>
             mode == GameMode.TimeBased ? years == 1 ? "1 year" : years + " years"
@@ -41,6 +43,36 @@ namespace Tycoon.Service
                 Money target = rules.Target > Money.Zero ? rules.Target : richest;
                 view.Progress = view.IsDone && !view.EndedEarly ? Fix.One : target <= Money.Zero ? Fix.Zero : Fix.Clamp(Fix.Ratio(Money.Min(worth, target).Cents, target.Cents), Fix.Zero, Fix.One);
             }
+            else if (world.Challenge != null)
+            {
+                view.Progress = world.ChallengeProgress;
+                view.Challenge = Challenge(world, world.Challenge);
+            }
+            return view;
+        }
+
+        private static ChallengeView Challenge(GameWorld world, ChallengeInfo challenge)
+        {
+            RunRules rules = world.Rules;
+            var view = new ChallengeView
+            {
+                Id = challenge.Id, Name = challenge.Name, Goal = challenge.Goal, GoldDays = rules.GoldDays, SilverDays = rules.SilverDays, NotAllowed = challenge.NotAllowed,
+                Medal = world.Goal.Medal, Loss = world.Goal.Loss, Days = (world.Goal.IsDone ? world.Goal.DoneOn : world.Today).DayNumber - world.Started.DayNumber,
+            };
+            view.Rules.AddRange(challenge.Rules);
+            if (world.IsInChallenge) foreach (PlayArea area in Enum.GetValues(typeof(PlayArea))) if (area != PlayArea.Other && !challenge.Allows(area)) view.Closed.Add(area);
+            if (challenge.Goal == ChallengeGoal.ClearDebt)
+            {
+                view.Began = rules.Target;
+                if (world.ChallengeDebt is CreditAccount debt) (view.Left, view.Payment, view.Rate, view.Debt) = (debt.Balance, debt.Payment, debt.Rate, debt.Number);
+                view.Others = world.PlayerPerson.Credit.Owed() - view.Left;
+            }
+            else if (challenge.Goal == ChallengeGoal.TurnAround)
+            {
+                (view.Began, view.QuartersNeeded) = (rules.Target, rules.HoldDays);
+                if (world.ChallengeFirm is Firm firm) (view.Firm, view.FirmName, view.Left, view.Bills, view.Quarters) = (firm.Number, firm.Name, firm.Debt, firm.Bills, GameWorld.GoodQuartersOf(firm));
+            }
+            else view.Property = world.PropertyAfterDebts;
             return view;
         }
 
@@ -115,7 +147,7 @@ namespace Tycoon.Service
             Money worth = world.NetWorthOf(world.PlayerPerson);
             var result = new RunResult
             {
-                RunId = runId, Player = world.Actors.NameOf(world.Player), Mode = rules.Mode, Years = rules.Years, Target = rules.Target, HoldDays = rules.HoldDays, StartingCash = rules.StartingCash, Difficulty = rules.Difficulty, Surprises = rules.Surprises, WorldEvents = rules.WorldEvents,
+                RunId = runId, Player = world.Actors.NameOf(world.Player), Mode = rules.Mode, Years = rules.Years, Target = rules.Target, HoldDays = rules.HoldDays, Challenge = rules.Challenge, ChallengeName = world.Challenge?.Name ?? "", Medal = world.Goal.Medal, StartingCash = rules.StartingCash, Difficulty = rules.Difficulty, Surprises = rules.Surprises, WorldEvents = rules.WorldEvents,
                 Seed = world.Seed, SavedAt = now, Today = world.Today, Worth = worth, BestWorth = Money.Max(worth, marks.BestWorth), BestYear = marks.BestYear, BestProfit = marks.BestProfit, BestProperty = marks.BestProperty, BestBank = marks.BestBank,
                 IsDone = world.Goal.IsDone, DoneOn = world.Goal.DoneOn, DoneWorth = world.Goal.Worth, DonePlace = world.Goal.Place, DaysToGoal = world.Goal.IsDone ? world.Goal.DoneOn.DayNumber - world.Started.DayNumber : 0,
                 IsFair = !world.Reserve.OwnerActed, Aging = world.Rules.Aging, EndedEarly = world.Goal.EndedEarly, Generation = world.HasFamilies ? world.FamilyOf(world.Player).Generation : 1,

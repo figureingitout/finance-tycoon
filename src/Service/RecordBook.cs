@@ -30,6 +30,11 @@ namespace Tycoon.Service
         public Money Target;
         public int HoldDays;
 
+        /// <summary>For challenges: its ID and name, and the medal if it was won.</summary>
+        public string Challenge = "";
+        public string ChallengeName = "";
+        public Medal Medal;
+
         /// <summary>Below zero if it was not changed.</summary>
         public Money StartingCash;
         public Difficulty Difficulty;
@@ -62,7 +67,7 @@ namespace Tycoon.Service
         internal List<EarnedAchievement> Earned { get; } = new List<EarnedAchievement>();
 
         /// <summary>Runs are only compared with runs that were started for the same thing.</summary>
-        public string Group => GoalReader.Short(Mode, Years, Target, HoldDays);
+        public string Group => Mode == GameMode.Challenge ? ChallengeName : GoalReader.Short(Mode, Years, Target, HoldDays);
 
         public long Score(RecordKind kind)
         {
@@ -76,7 +81,7 @@ namespace Tycoon.Service
             }
         }
 
-        internal bool Counts(RecordKind kind) => kind == RecordKind.Result ? Mode == GameMode.Sandbox || (IsDone && !(EndedEarly && Mode == GameMode.WealthTarget)) : Score(kind) > 0;
+        internal bool Counts(RecordKind kind) => kind == RecordKind.Result ? Mode == GameMode.Sandbox || (Mode == GameMode.Challenge ? Medal != Medal.None : IsDone && !(EndedEarly && Mode == GameMode.WealthTarget)) : Score(kind) > 0;
     }
 
     /// <summary>One achievement, and who earned it first on this phone.</summary>
@@ -142,6 +147,15 @@ namespace Tycoon.Service
                 if (run.Mode == mode && run.Aging == aging && run.Counts(RecordKind.Result) && !found.Exists(other => other.Group == run.Group)) found.Add(run);
             found.Sort((a, b) => a.Years != b.Years ? a.Years.CompareTo(b.Years) : a.Target != b.Target ? (a.Target > Money.Zero ? a.Target.Cents : long.MaxValue).CompareTo(b.Target > Money.Zero ? b.Target.Cents : long.MaxValue) : a.HoldDays.CompareTo(b.HoldDays));
             return found.ConvertAll(run => run.Group);
+        }
+
+        /// <summary>The best medal this phone has for a challenge.</summary>
+        public Medal BestMedal(string challenge)
+        {
+            Load();
+            Medal best = Medal.None;
+            foreach (RunResult run in _runs) if (run.Mode == GameMode.Challenge && run.Challenge == challenge && run.Medal > best) best = run.Medal;
+            return best;
         }
 
         /// <summary>True if there is a result to compare with.</summary>
@@ -226,6 +240,7 @@ namespace Tycoon.Service
                     ["difficulty"] = (int)run.Difficulty, ["surprises"] = run.Surprises, ["world_events"] = run.WorldEvents, ["seed"] = CommandLog.Hex(run.Seed), ["saved_at"] = run.SavedAt, ["today"] = run.Today.DayNumber, ["worth"] = run.Worth.Cents, ["best_worth"] = run.BestWorth.Cents,
                     ["best_profit"] = run.BestProfit.Cents, ["best_property"] = run.BestProperty.Cents, ["best_year"] = run.BestYear.Raw, ["best_bank"] = run.BestBank.Raw, ["done"] = run.IsDone, ["done_on"] = run.DoneOn.DayNumber,
                     ["done_worth"] = run.DoneWorth.Cents, ["done_place"] = run.DonePlace, ["days_to_goal"] = run.DaysToGoal, ["aging"] = run.Aging, ["ended_early"] = run.EndedEarly, ["generation"] = run.Generation,
+                    ["challenge"] = run.Challenge, ["challenge_name"] = run.ChallengeName, ["medal"] = (int)run.Medal,
                 });
             }
             var earned = new JObject();
@@ -252,9 +267,10 @@ namespace Tycoon.Service
                     BestYear = Fix.FromRaw(Whole("best_year")), BestBank = Fix.FromRaw(Whole("best_bank")), IsDone = (bool)CommandLog.Need(item, "done"), DoneOn = GameDate.FromDayNumber(Whole("done_on")), DoneWorth = Money.FromCents(Whole("done_worth")),
                     DonePlace = Whole("done_place"), DaysToGoal = Whole("days_to_goal"),
 
-                    // Files from before there were families or world events do not have these.
+                    // Files from before there were families, world events or challenges do not have these.
                     WorldEvents = (bool?)item["world_events"] ?? true,
                     Aging = (bool?)item["aging"] ?? false, EndedEarly = (bool?)item["ended_early"] ?? false, Generation = (int?)item["generation"] ?? 1,
+                    Challenge = (string?)item["challenge"] ?? "", ChallengeName = (string?)item["challenge_name"] ?? "", Medal = (Medal)((int?)item["medal"] ?? 0),
                 });
             }
             foreach (JProperty mode in ((JObject)CommandLog.Need(json, "earned")).Properties())

@@ -30,7 +30,7 @@ namespace Tycoon.Service
             var text = new StringBuilder("\nTHE RUN\n");
             RunRules rules = world.Rules;
             Line(text, "seed", world.Seed.ToString(CultureInfo.InvariantCulture));
-            Line(text, "began as", (rules.Start.Length == 0 ? "?" : rules.Start) + ", " + rules.Mode + ", " + rules.Difficulty);
+            Line(text, "began as", (rules.Challenge.Length > 0 ? rules.Challenge : rules.Start.Length == 0 ? "?" : rules.Start) + ", " + rules.Mode + ", " + rules.Difficulty);
             Line(text, "game days, minutes played", Whole(world.Today.DayNumber - world.Started.DayNumber) + ", " + Whole(playMilliseconds / 60_000));
             Line(text, "date", world.Today.Words);
             Line(text, "net worth", world.NetWorthOf(world.PlayerPerson).Said);
@@ -311,6 +311,12 @@ namespace Tycoon.Service
             }
             Line(text, "weekly goals reached, in a row, best", Whole(week.DoneEver) + ", " + Whole(week.Streak) + ", " + Whole(week.BestStreak));
             Line(text, "goal", GoalReader.Short(world).Length == 0 ? "none" : GoalReader.Short(world) + (world.Goal.IsDone ? ", over" : ""));
+            if (world.Challenge != null)
+            {
+                string how = world.Goal.Medal != Medal.None ? "won, " + world.Goal.Medal : world.Goal.Loss != ChallengeLoss.None ? "lost, " + world.Goal.Loss : Percent(world.ChallengeProgress) + " done";
+                long days = (world.Goal.IsDone ? world.Goal.DoneOn : world.Today).DayNumber - world.Started.DayNumber;
+                Line(text, "challenge, days, gold and silver within", how + ", " + Whole(days) + ", " + Whole(world.Rules.GoldDays) + " and " + Whole(world.Rules.SilverDays));
+            }
             var earned = new List<string>();
             foreach (EarnedAchievement item in marks.Earned) earned.Add(item.Id);
             Line(text, "achievements, " + Whole(earned.Count) + " of " + Whole(Honors.All.Count), earned.Count == 0 ? "none" : string.Join(", ", earned));

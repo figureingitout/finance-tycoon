@@ -39,21 +39,21 @@ namespace Tycoon.Screens
         {
             if (goal.Mode == GameMode.Sandbox) return null;
             PageButton tap = kit.Go("Open", "Open your goal", "goal");
-            if (goal.IsDone) return new RowItem { Icon = "medal", Title = Ended(goal), Detail = goal.DoneOn.Words + ", with " + Words.Money(goal.DoneWorth), Tap = tap };
+            if (goal.IsDone) return new RowItem { Icon = "medal", Title = Ended(goal), Note = goal.Challenge == null ? "" : ChallengeScreens.MedalName(goal.Challenge.Medal), NoteTone = Tone.Accent, Detail = goal.DoneOn.Words + ", with " + Words.Money(goal.DoneWorth), Tap = tap };
             bool years = goal.Mode == GameMode.TimeBased;
             return new RowItem
             {
                 Icon = "goal", Title = TitleOf(goal), Meter = (double)goal.Progress.ToDecimal(), Tap = tap,
-                Detail = years ? "Get as rich as you can by then" : goal.HeldDays > 0 ? "Held for " + goal.HeldDays + " of " + goal.HoldDays + " days" : "", Value = Whole(goal.Progress),
+                Detail = goal.Challenge != null ? ChallengeScreens.Where(goal.Challenge) : years ? "Get as rich as you can by then" : goal.HeldDays > 0 ? "Held for " + goal.HeldDays + " of " + goal.HoldDays + " days" : "", Value = Whole(goal.Progress),
             };
         }
 
         /// <summary>The goal in a few words and how far along it is, or null if there is none or it is over.</summary>
         public static (string Title, Fix Part)? Short(GoalView goal) => goal.Mode == GameMode.Sandbox || goal.IsDone ? ((string, Fix)?)null : (TitleOf(goal), goal.Progress);
 
-        private static string TitleOf(GoalView goal) => goal.Mode == GameMode.TimeBased ? "Until " + goal.Ends.Words : "Goal: " + TargetName(goal);
+        private static string TitleOf(GoalView goal) => goal.Challenge != null ? goal.Challenge.Name : goal.Mode == GameMode.TimeBased ? "Until " + goal.Ends.Words : "Goal: " + TargetName(goal);
 
-        private static string Ended(GoalView goal) => goal.EndedEarly ? "Your family's story" : goal.Mode == GameMode.TimeBased ? "Your time is up" : "You reached your goal";
+        private static string Ended(GoalView goal) => goal.Challenge != null ? ChallengeScreens.Ended(goal.Challenge) : goal.EndedEarly ? "Your family's story" : goal.Mode == GameMode.TimeBased ? "Your time is up" : "You reached your goal";
 
         private static string TargetName(GoalView goal) => goal.Target > Money.Zero ? goal.Target.Said : "richest in the world";
 
@@ -63,12 +63,13 @@ namespace Tycoon.Screens
         public async Task AddGoalAsync(Page page)
         {
             GoalView goal = await _kit.Game.GetGoalAsync();
-            page.Title = goal.Mode == GameMode.Sandbox ? "Your run" : "Your goal";
+            page.Title = goal.Mode == GameMode.Sandbox ? "Your run" : goal.Challenge != null ? "Your challenge" : "Your goal";
             if (goal.IsDone)
             {
-                page.Add("result", new CardItem { Kind = CardKind.Step, Title = Ended(goal), Detail = "On " + goal.DoneOn.Words + " you had " + Words.Money(goal.DoneWorth) + PlaceWords(goal.DonePlace) + (goal.IsOver ? ". This run is over." : ". That result stays, whatever happens now.") })
+                page.Add("result", new CardItem { Kind = CardKind.Step, Title = Ended(goal) + (goal.Challenge is ChallengeView won && won.Medal != Medal.None ? ": " + ChallengeScreens.MedalName(won.Medal).ToLowerInvariant() : ""), Detail = "On " + goal.DoneOn.Words + " you had " + Words.Money(goal.DoneWorth) + PlaceWords(goal.DonePlace) + (goal.IsOver ? ". This run is over." : ". That result stays, whatever happens now.") })
                     .Actions.Add(_kit.Sheet("See the result", "See how the run ended", "result"));
             }
+            else if (goal.Challenge != null) ChallengeScreens.AddProgress(page, _kit, goal);
             else if (goal.Mode == GameMode.TimeBased)
             {
                 page.Add("goal", new CardItem { Kind = CardKind.Step, Title = "Get as rich as you can by " + goal.Ends.Words, Detail = Words.Count(goal.Ends.DayNumber - (await _kit.Game.GetClockAsync()).Date.DayNumber, "day") + " left of " + Words.Count(goal.Years, "year") + ". If you go bankrupt, you play on with what is left.", Meter = (double)goal.Progress.ToDecimal() });
@@ -119,15 +120,19 @@ namespace Tycoon.Screens
                 page.Text("none", "This run is not over yet.");
                 return;
             }
+            ChallengeView? challenge = goal.Challenge;
+            bool lost = challenge != null && challenge.Medal == Medal.None;
             string group = goal.Mode == GameMode.TimeBased ? Words.Count(goal.Years, "year") : TargetName(goal);
             page.Subtitle = goal.DoneOn.Words;
             WorthView worth = await _kit.Game.GetWorthAsync();
             List<WorthPoint> line = worth.Months.FindAll(point => point.Date <= goal.DoneOn);
             page.Add("worth", new HeroItem
             {
-                Label = goal.EndedEarly ? "After " + Lasted(goal.DoneOn.DayNumber - goal.Started.DayNumber) : goal.Mode == GameMode.TimeBased ? "After " + group : "Reached in " + Lasted(goal.DoneOn.DayNumber - goal.Started.DayNumber), Value = Words.Money(goal.DoneWorth), Note = Honors.TitleOf(goal.DoneWorth) + (goal.DonePlace > 0 ? ", number " + Words.Number(goal.DonePlace) + " in the world" : ""),
+                Label = goal.EndedEarly || lost ? "After " + Lasted(goal.DoneOn.DayNumber - goal.Started.DayNumber) : goal.Mode == GameMode.TimeBased ? "After " + group : "Reached in " + Lasted(goal.DoneOn.DayNumber - goal.Started.DayNumber), Value = Words.Money(goal.DoneWorth), Note = Honors.TitleOf(goal.DoneWorth) + (goal.DonePlace > 0 ? ", number " + Words.Number(goal.DonePlace) + " in the world" : ""),
                 Line = line.Count > 2 ? ChartScreens.Worth(line, null) : null, LineWords = "Line of your net worth over the whole run",
             });
+            if (challenge != null)
+                page.Add("medal", new CardItem { Kind = CardKind.Step, Title = lost ? challenge.Name : challenge.Name + ": " + ChallengeScreens.MedalName(challenge.Medal).ToLowerInvariant(), Detail = lost ? ChallengeScreens.Why(challenge.Loss) : "Won in " + Lasted(challenge.Days) + "." });
             if (goal.OwnerActed) page.Text("owner-acted", "The owner's menu was used in this run, so it is left out of the best runs.");
             else
             {
@@ -140,6 +145,8 @@ namespace Tycoon.Screens
             page.Add("best", Bests(goal.BestWorth, goal.BestYear, goal.BestProfit, goal.BestProperty, goal.BestBank));
             page.Row("achievements", "Achievements", goal.Earned + " of " + goal.AllAchievements);
             if (goal.EndedEarly && goal.Mode == GameMode.WealthTarget) page.Text("missed", "The goal was not reached, so this run is not among the best ones.");
+            if (lost) page.Text("missed", "It is not among the best runs. You can try again in a new run.");
+            if (challenge != null && challenge.NotAllowed.Length > 0 && !goal.IsOver) page.Text("open", "Everything in the game is open now.");
             page.Text("on", goal.IsOver ? "This run is over. You can still look around." : "You can keep playing. This result stays as it is.");
             page.Footer.Add(new PageButton("Best runs", "See your best runs", async () => { await LeaveAsync(); _kit.Nav.Go("records"); return ""; }));
             page.Footer.Add(new PageButton(goal.IsOver ? "Look around" : "Keep playing", goal.IsOver ? "Close the result and look around" : "Close the result and keep playing", LeaveAsync, ButtonStyle.Main));
@@ -257,7 +264,7 @@ namespace Tycoon.Screens
             page.Title = "Best runs";
             RecordBook book = _kit.Session.Records();
             var modes = page.Add("mode", new ChipsItem());
-            foreach ((GameMode mode, string label) in new[] { (GameMode.WealthTarget, "Money goal"), (GameMode.TimeBased, "Years"), (GameMode.Sandbox, "Sandbox") })
+            foreach ((GameMode mode, string label) in new[] { (GameMode.WealthTarget, "Money goal"), (GameMode.TimeBased, "Years"), (GameMode.Challenge, "Challenges"), (GameMode.Sandbox, "Sandbox") })
             {
                 GameMode choice = mode;
                 Pick(modes, label, "Runs with: " + label, _mode == mode, () => _mode = choice);
@@ -283,7 +290,7 @@ namespace Tycoon.Screens
                 if (group.Length > 0) page.Heading(group);
                 for (int i = 0; i < best.Count; i++) AddRun(page, group + " " + i, i + 1, best[i]);
             }
-            if (!any) page.Text("none", _record == RecordKind.Result && _mode != GameMode.Sandbox ? "No finished run yet. A run comes here when it reaches its goal or its time is up." : "Nothing here yet.");
+            if (!any) page.Text("none", _record == RecordKind.Result && _mode != GameMode.Sandbox ? _mode == GameMode.Challenge ? "No challenge won yet." : "No finished run yet. A run comes here when it reaches its goal or its time is up." : "Nothing here yet.");
             page.Heading("Achievements in these runs");
             page.Add("earned", new CardItem { Kind = CardKind.Step, Title = book.Earned(_mode).Count + " of " + Honors.All.Count, Detail = "All runs of this kind on this iPhone together", Meter = (double)book.Earned(_mode).Count / Honors.All.Count });
             page.Text("note", "Kept on this iPhone, also after you delete a run.");
@@ -297,7 +304,7 @@ namespace Tycoon.Screens
                 case RecordKind.Profit: return "The most that the businesses and companies you ran earned in a year, together.";
                 case RecordKind.Property: return "The most that land and buildings were worth at once, before mortgages.";
                 case RecordKind.Bank: return "The highest share of its own capital in a bank that you owned for a year and that lent at least half of its deposits.";
-                default: return _mode == GameMode.WealthTarget ? "Fewest days to the goal." : _mode == GameMode.TimeBased ? "Net worth when the time was up." : "Highest net worth. Runs that began with extra cash say so.";
+                default: return _mode == GameMode.Challenge ? "Fewest days to win. Only challenges that were won count." : _mode == GameMode.WealthTarget ? "Fewest days to the goal." : _mode == GameMode.TimeBased ? "Net worth when the time was up." : "Highest net worth. Runs that began with extra cash say so.";
             }
         }
 
@@ -312,6 +319,7 @@ namespace Tycoon.Screens
             {
                 detail = "Until " + run.Today.Words + (run.StartingCash >= Money.Zero ? ", began with " + Words.Money(run.StartingCash) : "") + (run.Difficulty == Difficulty.Normal ? "" : ", " + run.Difficulty.ToString().ToLowerInvariant()) + (run.Surprises ? "" : ", no surprises") + (run.WorldEvents ? "" : ", no world events");
             }
+            if (run.Mode == GameMode.Challenge && _record == RecordKind.Result) detail = ChallengeScreens.MedalName(run.Medal) + ", with " + Words.Money(run.DoneWorth);
             if (run.Generation > 1) detail += (detail.Length == 0 ? "Generation " : ", generation ") + run.Generation;
             if (run.EndedEarly) detail += (detail.Length == 0 ? "" : ", ") + "ended " + run.DoneOn.Words;
             bool now = run.RunId == _kit.Session.RunId;

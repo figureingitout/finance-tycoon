@@ -1909,7 +1909,7 @@
     {
       "id": "goal",
       "title": "Your goal",
-      "text": "What this run is for, and how far you are. A run is for a money goal, for a number of years, or has no goal at all. That was chosen at the start and cannot change.\nWhen you reach the goal or the time is up, the result is kept and you can play on.\nBelow are your title, your place in the world and the best of this run.",
+      "text": "What this run is for, and how far you are. A run is for a money goal, for a number of years, a challenge, or has no goal at all. That was chosen at the start and cannot change.\nIn a challenge you see what is left to do, which medal you can still get, and the rules.\nWhen you reach the goal or the time is up, the result is kept and you can play on.\nBelow are your title, your place in the world and the best of this run.",
       "terms": [
         {
           "id": "title"

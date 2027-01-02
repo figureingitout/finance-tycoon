@@ -113,6 +113,11 @@ jobs:
               rich --seeds 8 --years 40
               goals --seeds 5 --years 30
               families --seeds 48 --years 160
+          - name: challenges
+            run: |
+              challenges --seeds 24 --years 12 --part 1
+              challenges --seeds 24 --years 8 --part 2
+              challenges --seeds 24 --years 15 --part 3
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:

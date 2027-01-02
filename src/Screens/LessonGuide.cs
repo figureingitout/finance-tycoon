@@ -112,6 +112,7 @@ namespace Tycoon.Screens
             {
                 if (_kit.Settings.IsLessonDone(lesson.Id) || _kit.Settings.IsLessonPutOff(lesson.Id)) continue;
                 if (!lesson.Offer.Exists(where => where == page.Screen || (where.StartsWith(page.Screen + ":", StringComparison.Ordinal) && IsChosen(page, where.Substring(page.Screen.Length + 1))))) continue;
+                if (!await ChallengeScreens.IsOpenAsync(_kit, lesson.Offer[0])) continue;
                 if ((lesson.Needs.Length == 0 || await Check(lesson.Needs)) && await AllAsync(lesson.When, true) && await AllAsync(lesson.Unless, false)) return lesson;
             }
             return null;
