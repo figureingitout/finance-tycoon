@@ -50,6 +50,7 @@ public final class Phone {
         game.runOnUiThread(() -> {
             Window window = game.getWindow();
             window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS); // Unity's theme is an old one, in which the bars are black whatever their color.
             window.setStatusBarColor(Color.TRANSPARENT);
             window.setNavigationBarColor(Color.TRANSPARENT);
             window.setNavigationBarContrastEnforced(false);

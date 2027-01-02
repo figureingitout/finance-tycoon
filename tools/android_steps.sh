@@ -8,7 +8,7 @@ adb shell input keyevent BACK
 sleep 4
 shot typed
 see "Alex"
-for i in 1 2 3 4; do adb shell input swipe 500 1700 500 500 300; sleep 2; done; tap 500 782; sleep 15
+press_below "Start playing" 15
 shot run
 for tab in Market Property Companies News Profile; do press "$tab" 8; shot "$tab"; done
 adb shell input keyevent BACK
