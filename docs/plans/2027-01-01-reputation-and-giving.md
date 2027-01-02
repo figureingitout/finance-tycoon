@@ -30,7 +30,7 @@ Justin, 2027-01-01: "give to hospitals and schools, get your name on them, past 
 
 `giving` in the world: random numbers, gifts, names with their deeds. `calls` in the property market. `gifts` and `gifts_carried_0` to `_4` in every tax year. An older save begins with nothing given and nobody remembering anything.
 
-Formats 38 to 41 belong to parts of the game that are made at the same time. Here they are empty steps, and their sample saves are copies of format 37. Both are replaced when those parts join.
+Gifts stay in the cities of the United States.
 
 ## Pictures
 

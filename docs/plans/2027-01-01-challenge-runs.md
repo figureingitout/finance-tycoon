@@ -35,4 +35,4 @@ Any later win is bronze. All numbers and texts are in `content/eras/modern/chall
 
 ## Save format 43
 
-`rules`: `challenge`, `gold_days`, `silver_days`. `goal`: `loss`, `medal`, `debt`, `firm`. Steps 38 to 42 are empty and belong to other countries, crypto, options, giant projects and reputation. `SaveTests.SamplesToCome` lists the formats whose sample files are made when the parts are joined.
+`rules`: `challenge`, `gold_days`, `silver_days`. `goal`: `loss`, `medal`, `debt`, `firm`. The parts before it in the same version: giant projects (41), giving (42).
