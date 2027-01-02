@@ -19,9 +19,6 @@ namespace Tycoon.Cli
     /// </summary>
     internal static class SetupCheck
     {
-        /// <summary>What buying and selling again costs, as a part of the price.</summary>
-        private const double Costs = 0.001;
-
         /// <summary>After this many days of trading a trade ends at the price of the day.</summary>
         private const int LongestTrade = 60;
 
@@ -33,7 +30,8 @@ namespace Tycoon.Cli
         /// <summary>The strategy the player asked about: trend, value and timing at once.</summary>
         private const string Best = "Stretch & Snap";
 
-        private readonly record struct Bar(int Day, double Open, double High, double Low, double Close, bool IsPenny);
+        /// <param name="Gap">Half the distance between the price to buy at and the price to sell at, as a part of the price. Small companies have wide ones.</param>
+        private readonly record struct Bar(int Day, double Open, double High, double Low, double Close, bool IsPenny, double Gap);
 
         /// <param name="Gain">Part of the price won or lost, with costs.</param>
         /// <param name="Beyond">The same, less what all shares did on average in those days.</param>
@@ -85,6 +83,8 @@ namespace Tycoon.Cli
             Console.WriteLine($"{seeds} worlds of {years} years in {timer.Elapsed.TotalSeconds:0} s. Each setup risks up to the 50-day average, or 5% where that lies on the wrong side, and aims for twice as much.");
             List<double> yearly = markets.SelectMany(market => market.Years()).OrderBy(gain => gain).ToList();
             Console.WriteLine($"Kept for a year, the average share gained {yearly.Average():P1}, and the one in the middle {yearly[yearly.Count / 2]:P1}.");
+            double[] gaps = worlds.SelectMany(shares => shares).SelectMany(days => days).Where(bar => !bar.IsPenny).Select(bar => bar.Gap * 2).ToArray();
+            Console.WriteLine($"Buying a share and selling it again costs {gaps.Average():P2} of its price on average.");
             Console.WriteLine($"{"",-20}{"trades",8}{"won",8}{"per risk",10}{"gain",9}{"beyond",9}{"days",6}{"a year",9}{"  worlds ahead",14}");
             var checks = new List<(string Name, bool Passed, string Found)>();
             foreach (int side in new[] { 1, -1 })
@@ -185,7 +185,10 @@ namespace Tycoon.Cli
                     break;
                 }
                 if (exit == 0) exit = days[Math.Min(day, days.Count - 1)].Close;
-                double gain = (exit / entry - 1) * side - Costs;
+                
+                // Getting in costs half the gap between both prices. So does getting out, except at the target, where an order waits.
+                double costs = days[i + 1].Gap * (won ? 1 : 2);
+                double gain = (exit / entry - 1) * side - costs;
                 double all = market.Gain(days[i].Day, days[Math.Min(day, days.Count - 1)].Day);
                 yield return new Trade(days[i].Day, gain, gain - side * all, gain / risk, day - i, won || (gain > 0));
             }
@@ -266,7 +269,7 @@ namespace Tycoon.Cli
                     if (last < 0 || series.Daily[last].Date != world.Today) continue;
                     Candle day = series.Daily[last];
                     double part = parts[i] / 10_000;
-                    days[i].Add(new Bar(today, day.Open * part, day.High * part, day.Low * part, day.Close * part, day.Close < 2 * 10_000));
+                    days[i].Add(new Bar(today, day.Open * part, day.High * part, day.Low * part, day.Close * part, day.Close < 2 * 10_000, (double)world.GapOf(i).ToDecimal()));
                 }
             }
             return days;

@@ -398,6 +398,9 @@ namespace Tycoon.Sim.World
             if (holds) Tell(Player, NoticeKind.Info, "Every " + parts + " of your " + NameOf(listing) + " shares became 1 share worth " + parts + " times as much. Any left over were paid out.", NoticeTopic.Orders, Money.Zero, listing);
         }
 
+        /// <summary>Half the gap between the prices to buy and to sell a company's shares at in the main hours, as a part of the price.</summary>
+        public Fix GapOf(int listing) => _crowd!.GapOf(listing);
+
         /// <summary>False once a company's shares, a fund or a coin have ended.</summary>
         public bool IsListed(int listing) => Companies.At(listing) is Company company ? company.State <= CompanyState.Failing : _coins?.At(listing) is Coin coin ? coin.State != CoinState.Dead : _assets?.FundAt(listing)?.IsListed ?? true;
 
