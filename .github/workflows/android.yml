@@ -43,6 +43,9 @@ jobs:
     concurrency:
       group: android
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -89,6 +92,13 @@ jobs:
       - run: rm -f app/Unity/bricks.keystore
         if: always()
       # Also after a failed build, because reading in the pictures takes most of an hour.
+      # Only the newest is kept, because all builds of this repository share 10 GB and each of these takes almost 4.
+      - name: Make room for the new notes
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh cache list --key unity-android- --json id --jq '.[].id'); do gh cache delete "$id" || true; done
       - uses: actions/cache/save@v4
         if: always() && steps.cache.outputs.cache-hit != 'true'
         with:

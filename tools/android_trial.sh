@@ -96,7 +96,14 @@ press() {
 press_below() {
   local at
   for i in $(seq 1 25); do
-    if at=$(where "$1") && [ "${at#* }" -gt 250 ] && [ "${at#* }" -lt 2050 ]; then adb shell input tap $at; sleep "${2:-5}"; lives "after pressing $1"; return; fi
+    if at=$(where "$1") && [ "${at#* }" -gt 250 ] && [ "${at#* }" -lt 2200 ]; then
+      sleep 2 # While the page still moves, a tap only stops it.
+      at=$(where "$1") || continue
+      adb shell input tap $at
+      sleep "${2:-5}"
+      lives "after pressing $1"
+      return
+    fi
     adb shell input swipe 500 1700 500 900 700
     sleep 1
   done
@@ -107,6 +114,7 @@ press_if() { local at; if at=$(where "$1"); then adb shell input tap $at; sleep 
 open_app() { adb shell am start -W -n "$id/com.unity3d.player.UnityPlayerActivity" > /dev/null; sleep "$1"; lives "after it was opened again"; }
 see() { for i in $(seq 1 "${2:-5}"); do if where "$1" > /dev/null; then return; fi; sleep 2; done; miss "Missing: $(cat where.txt)"; }
 
+"$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner" verify --print-certs "$app" | grep -i "SHA-256"
 adb logcat -c
 adb install "$app"
 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$id/com.unity3d.player.UnityPlayerActivity"

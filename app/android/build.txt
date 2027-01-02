@@ -1,5 +1,5 @@
 Pushing a change to this file on the Android branch builds the Android app. See .github/workflows/android.yml.
 owner_menu=false
-publish=false
-trial=19
-app_from=53214492878
+publish=true
+trial=20
+app_from=53226060239

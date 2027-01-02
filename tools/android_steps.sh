@@ -49,14 +49,24 @@ press_below "Save a copy" 6
 shot saved
 adb shell 'ls -lR /sdcard/Download' | tee downloads.txt
 grep -q Alex downloads.txt || miss "The copy is not in Downloads."
-press_below "Check this" 20
+press_below "Check this" 1
+see "Self-test passed" 15
 shot self-test
-see "Self-test passed"
 
 # Closed and opened again, the run is still there.
 adb shell input keyevent HOME
 sleep 6
-adb shell dumpsys alarm | grep -A2 "$id" | head -12
+# A day later, the phone must have shown a notification.
+adb root > /dev/null
+sleep 5
+adb shell "date @$(($(date +%s) + 110000))" > /dev/null
+sleep 20
+adb shell dumpsys notification --noredact | grep -A25 "NotificationRecord.*$id" | grep -E "NotificationRecord|android.title|android.text" | head -6 | tee notes.txt
+grep -q "$id" notes.txt || miss "There was no notification."
+adb shell cmd statusbar expand-notifications
+sleep 4
+shot notification
+adb shell cmd statusbar collapse
 adb shell am force-stop "$id"
 open_app 40
 see "Your runs"
@@ -64,6 +74,9 @@ press_below "Copies"
 shot copies
 press "Pick a file" 8
 shot picker
-press_if "Alex"
-sleep 4
+press "Alex" 6
+see "Tap to add it as a run"
 shot picked
+press "Tap to add it as a run" 6
+see "Alex, $"
+shot added
