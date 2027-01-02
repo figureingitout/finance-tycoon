@@ -19,9 +19,10 @@ namespace Tycoon.Content
                 var place = new CasinoPlace
                 {
                     Id = item.NewId("id", ids), Name = item.Text("name"), Kind = item.Text("kind"), About = item.Text("about"),
-                    Lowest = item.Amount("lowest", 1m, 1_000_000_000m), Highest = item.Amount("highest", 1m, 100_000_000_000m), Worth = item.Amount("worth", 0m, 10_000_000_000_000m),
+                    Lowest = item.Amount("lowest", 1m, 1_000_000_000m), NoLimit = item.Has("no_limit") && item.Flag("no_limit"), Worth = item.Amount("worth", 0m, 10_000_000_000_000m),
                 };
-                if (place.Highest < place.Lowest) item.Problem("highest", "is below lowest");
+                if (!place.NoLimit) place.Highest = item.Amount("highest", 1m, 100_000_000_000m);
+                if (!place.NoLimit && place.Highest < place.Lowest) item.Problem("highest", "is below lowest");
                 if (item.Has("city"))
                 {
                     string city = item.Text("city");

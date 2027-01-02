@@ -16,6 +16,9 @@ namespace Tycoon.Service
         public string About = "";
         public Money Lowest, Highest;
 
+        /// <summary>The highest bet is all that the player has in the bank.</summary>
+        public bool NoLimit;
+
         /// <summary>What a guest must own.</summary>
         public Money Worth;
 
@@ -162,7 +165,7 @@ namespace Tycoon.Service
                 Money needed = world.WorthFor(place);
                 view.Places.Add(new CasinoView
                 {
-                    Id = place.Id, Picture = place.Id, Name = place.Name, Kind = place.Kind, About = place.About, Lowest = world.LowestBet(place), Highest = world.HighestBet(place), Worth = needed,
+                    Id = place.Id, Picture = place.Id, Name = place.Name, Kind = place.Kind, About = place.About, Lowest = world.LowestBet(place), Highest = world.HighestBet(place, world.PlayerPerson), NoLimit = place.NoLimit, Worth = needed,
                     WhyNot = worth < needed ? "Only for guests who own at least " + needed + "." : closed,
                 });
                 GroundReader.Place(world, view.Places[view.Places.Count - 1], place);
@@ -175,7 +178,9 @@ namespace Tycoon.Service
             if (view.Here == null) return view;
             (view.Tonight, view.Rounds, view.HighestPull) = (guest.Tonight, guest.Rounds, world.HighestPull(guest));
             (view.Game, view.IsPlaying, view.Staked, view.Paid, view.Pocket) = (guest.Game, guest.IsPlaying, guest.Staked, guest.Paid, guest.Pocket);
-            (view.CanDouble, view.CanSplit) = (world.CanDouble(guest), world.CanSplit(guest));
+            // Somebody who bet everything has nothing left to double with.
+            bool canAdd = guest.IsPlaying && guest.Turn < guest.Hands.Count && view.Cash >= guest.Hands[guest.Turn].Stake;
+            (view.CanDouble, view.CanSplit) = (canAdd && world.CanDouble(guest), canAdd && world.CanSplit(guest));
             view.Blinds = world.BlindsFor(guest);
             if (guest.Poker != null) view.Poker = TableOf(guest.Poker, all.Regulars);
             view.Bets.AddRange(guest.Bets);

@@ -186,7 +186,6 @@ public sealed class CasinoTests
         No(new DealBlackjack(lowest - Dollars(1)));
         No(new DealBlackjack(highest + Dollars(1)));
         No(new DealBlackjack(lowest + Money.FromCents(1)));
-        No(new DealBlackjack(highest));
         No(new DealBlackjack(-lowest));
         No(new SpinRoulette());
         No(new SpinRoulette(new RouletteBet(RouletteSpot.Red, 1, lowest)));
@@ -215,6 +214,91 @@ public sealed class CasinoTests
         Assert.Contains("only lets in", No(new VisitCasino("marigold_court")));
         Ok(new VisitCasino("brass_magpie"));
         Assert.True(Me.AgeOn(_world.Today) >= Pack.Youngest && Pack.Youngest >= 18);
+    }
+
+    /// <summary>A guest of the casino without a limit who has this much in the bank.</summary>
+    private void Sit(ulong seed, Money cash)
+    {
+        _world = TestPack.NewQuietWorld(seed, new RunRules { Surprises = false, StartingCash = Dollars(1_000_000_000_000) });
+        if (cash > Cash) _world.Submit(_world.CentralBank, _world.Actors.LastNumber(_world.CentralBank) + 1, new TransferMoney(_world.MoneyIssuer, _world.PlayerCash, cash - Cash));
+        Assert.Equal(Money.Max(cash, Dollars(1_000_000_000_000)), Cash);
+        Ok(new VisitCasino("midnight_orchard"));
+        Assert.True(_world.HasNoLimit(Guest));
+    }
+
+    private static readonly long[] Purses = { 1_000_000_000_000, 250_000_000_000_000, 5_000_000_000_000_000, 9_999_999_999_999_999 };
+
+    [Fact]
+    public void Without_a_limit_everything_in_the_bank_can_be_bet_at_once()
+    {
+        foreach (long purse in Purses)
+        {
+            Sit(5, Dollars(purse));
+            (Money lowest, Money highest) = _world.BetsFor(Guest);
+            if (purse <= 250_000_000_000_000) Assert.Equal(Cash, highest);
+            else Assert.Contains("nobody could pay it out", No(new DealBlackjack(highest + Dollars(1))));
+            No(new DealBlackjack(lowest - Dollars(1)));
+            Ok(new DealBlackjack(highest));
+            PlayOut();
+            TestPack.Run(_world, 3);
+            Assert.Equal(Money.Zero, _world.LedgerSum());
+        }
+
+        // The limits of the others stay as they were.
+        Do(new LeaveCasino());
+        Ok(new VisitCasino("brass_magpie"));
+        Assert.False(_world.HasNoLimit(Guest));
+        Assert.Contains("$5,000", No(new DealBlackjack(Dollars(6_000))));
+    }
+
+    [Theory]
+    [InlineData(CasinoGame.Roulette)]
+    [InlineData(CasinoGame.Slots)]
+    [InlineData(CasinoGame.Blackjack)]
+    [InlineData(CasinoGame.Holdem)]
+    public void The_largest_win_without_a_limit_is_paid_and_taxed_to_the_cent(CasinoGame game)
+    {
+        int top = Pack.Symbols.Max(symbol => symbol.Pays);
+
+        // The cards and wheels do not depend on the bet, so first look for the round that wins the most, and then bet everything on that one.
+        CommandResult Round(Money stake)
+        {
+            CommandResult result = Do(game == CasinoGame.Roulette ? new SpinRoulette(new RouletteBet(RouletteSpot.Number, 17, stake)) : game == CasinoGame.Slots ? new PullSlots(stake) : game == CasinoGame.Blackjack ? new DealBlackjack(stake) : new DealHoldem(stake));
+            while (Guest.IsPlaying && game == CasinoGame.Blackjack)
+            {
+                BlackjackMove best = Best(_world, Guest);
+                if (!Do(new PlayBlackjack(best)).Accepted) Ok(new PlayBlackjack(BlackjackMove.Stand));
+            }
+            while (Guest.IsPlaying)
+            {
+                PokerTable table = Guest.Poker!;
+                Ok(table.CanRaise(0) ? new PlayHoldem(PokerMove.Raise, Dollars(table.RaiseOf(0).Most)) : new PlayHoldem(PokerMove.Call));
+            }
+            return result;
+        }
+        bool Great() => Guest.Paid >= Guest.Staked * Fix.FromInt(game == CasinoGame.Roulette ? 36 : game == CasinoGame.Slots ? top : 2);
+        int round = 0;
+        Sit(5, Money.Zero);
+        do
+        {
+            if (Cash < Dollars(500_000_000_000)) _world.Submit(_world.CentralBank, _world.Actors.LastNumber(_world.CentralBank) + 1, new TransferMoney(_world.MoneyIssuer, _world.PlayerCash, Dollars(1_000_000_000_000)));
+            Assert.True(Round(_world.BetsFor(Guest).Lowest).Accepted);
+            round++;
+        }
+        while (!Great() && round < 60_000);
+        Assert.True(Great(), round + " rounds");
+        foreach (long purse in Purses)
+        {
+            Sit(5, Dollars(purse));
+            for (int i = 1; i < round && game != CasinoGame.Holdem; i++) Round(_world.BetsFor(Guest).Lowest);
+            Money before = Cash, stake = game == CasinoGame.Slots ? _world.HighestPull(Guest) : game == CasinoGame.Holdem ? _world.BlindsFor(Guest).Last() : _world.BetsFor(Guest).Highest;
+            Assert.True(Round(stake).Accepted);
+            if (game != CasinoGame.Holdem) Assert.True(Great() || (game == CasinoGame.Blackjack && purse <= 250_000_000_000_000), game + " with " + purse);
+            Assert.Equal(before - Guest.Staked + Guest.Paid, Cash);
+            for (int i = 0; i < 40 && game == CasinoGame.Holdem && Cash > Dollars(100_000_000); i++) Assert.True(Round(_world.BlindsFor(Guest).Last()).Accepted);
+            TestPack.Run(_world, 500); // past the day on which the tax on it is due
+            Assert.Equal(Money.Zero, _world.LedgerSum());
+        }
     }
 
     [Fact]
@@ -344,8 +428,8 @@ public sealed class CasinoTests
         No(new DealHoldem(Dollars(123)));
         No(new PlayHoldem(PokerMove.Call));
         List<Money> blinds = _world.BlindsFor(Guest);
-        Assert.Equal(new[] { 1_000_000L, 10_000_000L, 100_000_000L, 1_000_000_000L }, blinds.Select(blind => blind.Cents / 100));
-        No(new DealHoldem(blinds[3])); // Twenty big blinds are more than there is in the bank.
+        Assert.Equal(new[] { 1_000_000L, 10_000_000L }, blinds.Select(blind => blind.Cents / 100));
+        No(new DealHoldem(Dollars(100_000_000))); // Twenty big blinds are more than there is in the bank.
         for (int round = 0; round < 120; round++) PlayPoker(blinds[0], round);
         Assert.Equal(Money.Zero, _world.LedgerSum());
 

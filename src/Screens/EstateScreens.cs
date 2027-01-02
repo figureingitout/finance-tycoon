@@ -548,7 +548,7 @@ namespace Tycoon.Screens
                 var card = new PanelItem();
                 card.About.Subject = "casino " + picked.Number;
                 CasinoView? near = casinos?.Find(picked.Casino);
-                card.About.Add("name", new RowItem { Title = picked.Address, Detail = CasinoState(picked) + (near == null ? "" : "\nBets from " + Words.Money(near.Lowest) + " to " + Words.Money(near.Highest)), Tap = ToCasinoDoor(_kit, picked) });
+                card.About.Add("name", new RowItem { Title = picked.Address, Detail = CasinoState(picked) + (near == null ? "" : "\n" + CasinoScreens.BetsAt(near)), Tap = ToCasinoDoor(_kit, picked) });
                 card.Actions.Add(driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
                 if (near != null && driven == null) card.Actions.Add(new PageButton("Go in", "Go into " + near.Name, async () =>
                 {

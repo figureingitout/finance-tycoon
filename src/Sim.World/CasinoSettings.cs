@@ -14,6 +14,9 @@ namespace Tycoon.Sim.World
         /// <summary>The smallest and the largest bet when the game begins.</summary>
         public Money Lowest, Highest;
 
+        /// <summary>Guests can bet all that is in their bank account. There is no largest bet then.</summary>
+        public bool NoLimit;
+
         /// <summary>What a guest must own to be let in, when the game begins.</summary>
         public Money Worth;
 

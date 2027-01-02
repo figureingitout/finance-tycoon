@@ -3,7 +3,7 @@
   "places": [
     {"id": "brass_magpie", "name": "The Brass Magpie", "kind": "Casino floor", "city": "neonmere", "about": "Open to everybody. Loud, bright, and the coffee is free for a reason.", "lowest": 10, "highest": 5000, "worth": 0},
     {"id": "marigold_court", "name": "Marigold Court", "kind": "High-limit rooms", "city": "bayoumere", "about": "Quiet rooms behind a gold door. They know your name before you sit down.", "lowest": 1000, "highest": 500000, "worth": 5000000},
-    {"id": "midnight_orchard", "name": "The Midnight Orchard", "kind": "Private salon", "city": "new_yarrow", "about": "One table on the top floor, for people who own a few buildings below it. The curtains stay closed.", "lowest": 1000000, "highest": 10000000000, "worth": 1000000000}
+    {"id": "midnight_orchard", "name": "The Midnight Orchard", "kind": "Private salon", "city": "new_yarrow", "about": "One table on the top floor, for people who own a few buildings below it. The curtains stay closed, and no bet is too high.", "lowest": 1000000, "no_limit": true, "worth": 1000000000}
   ],
   "slots": {
     "highest_part": 0.05,
