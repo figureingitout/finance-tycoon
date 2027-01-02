@@ -102,6 +102,9 @@ press_below() {
   done
   miss "Could not find further down: $(cat where.txt)"
 }
+# A notification or a page with words that only sometimes stand there.
+press_if() { local at; if at=$(where "$1"); then adb shell input tap $at; sleep "${2:-5}"; fi; }
+open_app() { adb shell am start -W -n "$id/com.unity3d.player.UnityPlayerActivity" > /dev/null; sleep "$1"; lives "after it was opened again"; }
 see() { for i in $(seq 1 "${2:-5}"); do if where "$1" > /dev/null; then return; fi; sleep 2; done; miss "Missing: $(cat where.txt)"; }
 
 adb logcat -c
