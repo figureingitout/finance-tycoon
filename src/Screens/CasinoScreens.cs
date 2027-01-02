@@ -33,6 +33,9 @@ namespace Tycoon.Screens
         /// <summary>A button that shows the lot with this number on the map.</summary>
         public Func<int, string, string, PageButton>? ToMap { private get; set; }
 
+        /// <summary>A button that goes in through the door, to walk around between the tables.</summary>
+        public Func<CasinoView, PageButton>? WalkIn { private get; set; }
+
         /// <summary>The movement at the table the player sits at.</summary>
         public CasinoShow Show { get; } = new CasinoShow();
 
@@ -116,6 +119,7 @@ namespace Tycoon.Screens
                 if (all.Blinds.Count > 0) Game(page, "holdem", "Texas hold 'em", "Poker against five others. Play better than they do, and you can win. The casino takes a small part of each pot.");
                 Game(page, "roulette", "Roulette", "Red, black or a number. It costs you about " + Keeps(all.RouletteEdge) + ".");
                 Game(page, "slots", "Slot machines", "Three reels and big prizes. They cost you about " + Keeps(all.SlotEdge) + ".");
+                if (place.Lot >= 0 && WalkIn != null) page.Actions("walk", WalkIn(place));
                 if (!all.IsPlaying) page.Footer.Add(new PageButton("Leave", "Leave " + place.Name, async () =>
                 {
                     CommandResult result = await _kit.SubmitAsync(new LeaveCasino());
@@ -138,6 +142,7 @@ namespace Tycoon.Screens
                 page.Text("why not", place.WhyNot, Tone.Warning);
                 return;
             }
+            if (place.Lot >= 0 && WalkIn != null) page.Footer.Add(WalkIn(place));
             page.Footer.Add(_kit.Act("Go in", "Go into " + place.Name, new VisitCasino(place.Firm > 0 ? "" : place.Id, place.Firm), ButtonStyle.Main));
         }
 

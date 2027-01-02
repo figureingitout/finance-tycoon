@@ -28,6 +28,17 @@ namespace Tycoon.Screens
         private MapLayer _layer;
         private int _picked = -1;
         private int _turn;
+
+        // The walk: how the player sees the city, how often they set out, and how often they asked to go to a building.
+        private WalkSight _sight;
+        private int _visit;
+        private int _goes;
+        private string _drives = "";
+        private int _inside = -1;
+
+        /// <summary>The game the player stands at in a casino.</summary>
+        private CasinoGame _table;
+
         private TownView? _town;
         private long _townStamp;
 
@@ -74,8 +85,10 @@ namespace Tycoon.Screens
             _shore = "";
             _lotSort = _ownSort = _kind = _listed = "";
             _photoOf = -1;
-            _picked = -1;
+            _picked = _inside = -1;
             _turn = 0;
+            _sight = WalkSight.Behind;
+            _visit++;
             _town = null;
         }
 
@@ -406,7 +419,7 @@ namespace Tycoon.Screens
             page.Subtitle = town.Quote.CityName + (_kit.Settings.LivingSky ? " \u00B7 " + sky.Words : "");
             if (town.Quote.Range != null)
             {
-                page.Add("map", new MapItem { Scene = RangeMap.Country(town, sky, _picked, -1, false, Look), Fills = true });
+                page.Add("map", new MapItem { Scene = RangeMap.Country(town, sky, _picked, -1, false, Look), Fills = true, Walk = ToStreet("Walk here", "Walk through the ranch country of " + town.Quote.CityName, town.Quote.Index, -1) });
                 await AddPickedAsync(page, town);
                 return;
             }
@@ -425,7 +438,7 @@ namespace Tycoon.Screens
             }
             MapScene scene = From(_turn);
             page.Add("legend", new LegendItem { Low = "Lot edge: " + low, High = high, Inks = new List<Ink> { Ink.EdgeLow, Ink.EdgeMiddle, Ink.EdgeHigh, Ink.EdgeTop } });
-            page.Add("map", new MapItem { Scene = scene, Fills = true });
+            page.Add("map", new MapItem { Scene = scene, Fills = true, Walk = ToStreet("Walk here", "Walk through " + town.Quote.Name, town.Quote.Index, -1) });
             await AddPickedAsync(page, town);
         }
 
@@ -434,6 +447,218 @@ namespace Tycoon.Screens
             LotQuote? picked = town.Lots.Find(lot => lot.Number == _picked);
             if (picked != null) page.Add("picked", await PanelAsync(picked));
             else page.Add("grip", new GripItem { IsDown = true, Tap = _kit.Go(Words.Count(town.Lots.FindAll(IsOffered).Count, "place") + " for sale", "See what is for sale in " + town.Quote.Name + " with photos", "town:" + town.Quote.Index) });
+        }
+
+        // ---- Walking ---------------------------------------------------------------------------------------
+
+        /// <summary>Sets out for a walk.</summary>
+        /// <param name="lot">Where it begins, or below zero for the lot that is picked or a corner in the middle.</param>
+        private PageButton ToStreet(string label, string spoken, int town, int lot) => PageButton.Do(label, spoken, () =>
+        {
+            if (lot >= 0) _picked = lot;
+            _visit++;
+            _inside = -1;
+            _drives = "";
+            _kit.Nav.Go("walk:" + town);
+            return "";
+        });
+
+        private static readonly (WalkSight Sight, string Label, string Spoken)[] Sights =
+        {
+            (WalkSight.Behind, "Behind you", "See yourself from behind"), (WalkSight.Eyes, "Your eyes", "See it with your own eyes"), (WalkSight.Above, "From above", "See yourself from above"),
+        };
+
+        /// <summary>The neighborhood from the street.</summary>
+        public async Task AddWalkAsync(Page page, string about)
+        {
+            TownView? found = await FindTownAsync(about);
+            page.Title = found?.Quote.Name ?? "Neighborhood";
+            if (found == null)
+            {
+                page.Text("none", "There is no such neighborhood.");
+                return;
+            }
+            TownView town = found;
+            page.Subtitle = town.Quote.CityName;
+            var sights = page.Add("sight", new ChipsItem());
+            foreach ((WalkSight sight, string label, string spoken) in Sights)
+            {
+                WalkSight target = sight;
+                PageButton chip = PageButton.Do(label, spoken, () => { _sight = target; return ""; });
+                chip.Selected = _sight == sight;
+                sights.Choices.Add(chip);
+            }
+            CasinosView? casinos = town.Casinos.Count > 0 ? await _kit.Game.GetCasinosAsync() : null;
+            LotQuote? picked = null, inside = null;
+            foreach (LotQuote lot in WalkTown.All(town))
+            {
+                if (lot.Number == _picked) picked = lot;
+                if (lot.Number == _inside && (WalkHomePlan.Has(lot) || casinos?.Find(lot.Casino) != null)) inside = lot;
+            }
+            var scene = new WalkScene
+            {
+                Town = town, Visit = _visit, Start = picked, Picked = picked, Sight = _sight, Goes = _goes, Inside = inside,
+                Tap = lot => PageButton.Do("Look", lot.Address + ", " + lot.Kind, () => { _picked = lot.Number; return ""; }), Leave = picked == null ? null : PageButton.Do("Close", "Put the card away", () => { _picked = -1; return ""; }),
+            };
+            foreach (LotQuote lot in town.Casinos)
+            {
+                if (!(casinos?.Find(lot.Casino) is CasinoView place)) continue;
+                scene.Casinos[lot.Number] = new WalkHomePlan(WalkHome.HouseOf(place.Picture), place.Name, lot.Number);
+            }
+            scene.Stands = _table;
+            scene.Tell = _kit.Usage.Walked;
+            scene.At = game => PageButton.Do("Look", "Look at the table", () => { _table = game; return ""; });
+            scene.Owned.AddRange(WalkOwned.Of(await _kit.Game.GetThingsAsync()));
+            WalkOwned? driven = scene.Owned.Find(one => one.Id == _drives);
+            scene.Drives = driven?.Id ?? "";
+            scene.Take = one => PageButton.Do("Drive", "Drive your " + one.Name, () => { (_drives, _picked) = (one.Id, -1); return ""; });
+            if (driven != null) scene.GetOut = PageButton.Do("Get out", "Get out of your " + driven.Name, () => { _drives = ""; return ""; });
+            int signs = 0;
+            foreach (LotQuote lot in WalkTown.All(town))
+            {
+                string words = CityMap.SignOf(lot, lot == picked);
+                // The plate over a place that is not for sale says what its owner would ask, like the card under the street.
+                if (lot == picked && words == Words.Short(lot.Value) && !lot.ForSale) words = Words.Short((await _kit.Game.GetLotAsync(lot.Number))!.PriceNow);
+                if (words.Length > 0) scene.Signs.Add(new WalkSign(lot.Number, words, lot == picked));
+                if (IsOffered(lot)) signs++;
+            }
+            scene.Words = (town.Quote.Range != null ? "A lane in " : "A street in ") + town.Quote.Name + ". " + Words.Count(signs, "place") + " for sale. The list of the neighborhood shows each of them.";
+            page.Add("walk", new WalkItem { Scene = scene });
+            if (inside != null && casinos?.Find(inside.Casino) is CasinoView house)
+            {
+                AddCasinoFloor(page, scene, casinos, house);
+                return;
+            }
+            if (inside != null)
+            {
+                // The rooms need the whole page, so there is only a way out and one to the price.
+                page.Subtitle = inside.Address;
+                scene.Words = "Inside " + inside.Address + ".";
+                PageButton more = inside.Dealer.Length > 0 ? _kit.Go("See what they sell", "See everything that " + inside.Address + " sells", "dealer:" + inside.Dealer, ButtonStyle.Main) : _kit.Go(inside.Mine ? "Manage it" : "Details", "See everything about " + inside.Address, "lot:" + inside.Number);
+                page.Actions("inside", PageButton.Do("Go out", "Go back out to the street", () => { _inside = -1; return ""; }), more);
+                return;
+            }
+            if (picked == null)
+            {
+                if (scene.GetOut != null) page.Actions("drive", scene.GetOut);
+                return;
+            }
+            if (picked.Building.StartsWith("casino_", StringComparison.Ordinal))
+            {
+                var card = new PanelItem();
+                card.About.Subject = "casino " + picked.Number;
+                CasinoView? near = casinos?.Find(picked.Casino);
+                card.About.Add("name", new RowItem { Title = picked.Address, Detail = CasinoState(picked) + (near == null ? "" : "\nBets from " + Words.Money(near.Lowest) + " to " + Words.Money(near.Highest)), Tap = ToCasinoDoor(_kit, picked) });
+                card.Actions.Add(driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
+                if (near != null && driven == null) card.Actions.Add(new PageButton("Go in", "Go into " + near.Name, async () =>
+                {
+                    string refused = await VisitAsync(near);
+                    if (refused.Length == 0) (_inside, _table) = (picked.Number, CasinoGame.None);
+                    return refused;
+                }, ButtonStyle.Main));
+                page.Add("picked", card);
+                return;
+            }
+            if (picked.Dealer.Length > 0)
+            {
+                var card = new PanelItem();
+                card.About.Subject = "dealer " + picked.Number;
+                card.About.Add("name", new RowItem { Title = picked.Address, Detail = picked.Kind, Tap = _kit.Go("Open", "Open " + picked.Address, "dealer:" + picked.Dealer) });
+                card.Actions.Add(driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
+                if (driven == null) card.Actions.Add(PageButton.Do("Go in", "Go into " + picked.Address, () => { _inside = picked.Number; return ""; }, ButtonStyle.Main));
+                page.Add("picked", card);
+                return;
+            }
+            if (picked.IsLandmark)
+            {
+                // A stadium, or something that the player gave. Each has a page of its own.
+                var card = new PanelItem();
+                card.About.Subject = "landmark " + picked.Number;
+                card.About.Add("name", new RowItem { Title = picked.Address, Detail = CasinoState(picked), Tap = ToCasinoDoor(_kit, picked) });
+                card.Actions.Add(driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
+                page.Add("picked", card);
+                return;
+            }
+            PanelItem panel = await PanelAsync(picked, true);
+            panel.Actions.Insert(0, driven != null ? scene.GetOut! : PageButton.Do("Walk there", "Walk to " + picked.Address, () => { _goes++; return ""; }));
+            if (panel.Actions.Count > 2) panel.Actions.RemoveAt(1); // A tap on the name shows the details too.
+            if (driven == null && WalkHomePlan.Has(picked) && (picked.Mine || picked.IsHome || IsOffered(picked) || picked.Space == "shops")) // Everybody may look around in a shop.
+                panel.Actions.Insert(1, PageButton.Do("Go inside", (picked.Space == "homes" ? "Look at the rooms of " : "Look around inside ") + picked.Address, () => { _inside = picked.Number; return ""; }));
+            page.Add("picked", panel);
+        }
+
+        /// <summary>Makes the player a guest of a casino, and ends a visit to another one.</summary>
+        /// <returns>Why the door stays shut, or empty.</returns>
+        private async Task<string> VisitAsync(CasinoView place)
+        {
+            CasinosView all = await _kit.Game.GetCasinosAsync();
+            if (all.Here?.Id == place.Id) return "";
+            if (all.Here != null)
+            {
+                CommandResult left = await _kit.SubmitAsync(new LeaveCasino());
+                if (!left.Accepted) return left.Message;
+            }
+            CommandResult result = await _kit.SubmitAsync(new VisitCasino(place.Firm > 0 ? "" : place.Id, place.Firm));
+            return result.Accepted ? "" : result.Message;
+        }
+
+        private static readonly (CasinoGame Game, string Screen, string Name)[] Tables =
+        {
+            (CasinoGame.Blackjack, "blackjack", "blackjack"), (CasinoGame.Roulette, "roulette", "roulette"), (CasinoGame.Slots, "slots", "the slot machines"), (CasinoGame.Holdem, "holdem", "Texas hold 'em"),
+        };
+
+        /// <summary>To the sidewalk in front of a building.</summary>
+        internal PageButton ToStreet(int number, string name) => PageButton.Do("Walk there", "Walk to " + name + " in the street", () =>
+        {
+            (_picked, _inside, _table, _drives) = (number, -1, CasinoGame.None, "");
+            _visit++;
+            _kit.Nav.Go("walk:" + LotMaker.PlaceOf(number));
+            return "";
+        });
+
+        /// <summary>Straight through the door of a casino, from its own page.</summary>
+        internal PageButton ToCasinoFloor(CasinoView place) => new PageButton("Walk in", "Walk around inside " + place.Name, async () =>
+        {
+            string refused = await VisitAsync(place);
+            if (refused.Length > 0) return refused;
+            (_picked, _inside, _table, _drives) = (place.Lot, place.Lot, CasinoGame.None, "");
+            _visit++;
+            _kit.Nav.Go("walk:" + LotMaker.PlaceOf(place.Lot));
+            return "";
+        });
+
+        /// <summary>Inside a casino: a way out, and the game at the table the player stands at.</summary>
+        private void AddCasinoFloor(Page page, WalkScene scene, CasinosView all, CasinoView place)
+        {
+            page.Title = place.Name;
+            page.Subtitle = Words.Money(all.Cash) + " in the bank";
+            scene.Words = "Inside " + place.Name + ".";
+            var ways = new List<PageButton>
+            {
+                new PageButton("Go out", "Go back out to the street", async () =>
+                {
+                    if (all.Here?.Id == place.Id)
+                    {
+                        CommandResult result = await _kit.SubmitAsync(new LeaveCasino());
+                        if (!result.Accepted) return result.Message; // A hand is waiting.
+                    }
+                    (_inside, _table) = (-1, CasinoGame.None);
+                    return "";
+                }),
+            };
+            foreach ((CasinoGame game, string screen, string name) in Tables)
+            {
+                if (game != _table || (game == CasinoGame.Holdem && all.Here?.Id == place.Id && all.Blinds.Count == 0)) continue;
+                bool waits = all.IsPlaying && all.Game == game;
+                ways.Add(new PageButton(waits ? "Play on" : "Play " + name, waits ? "Finish your hand" : "Play " + name + " at " + place.Name, async () =>
+                {
+                    string refused = await VisitAsync(place); // After many days the house has shown everybody out.
+                    if (refused.Length == 0) _kit.Nav.Go(screen);
+                    return refused;
+                }, ButtonStyle.Main));
+            }
+            page.Actions("inside", ways.ToArray());
+            if (ways.Count == 1) page.Text("how", all.IsPlaying ? "Your hand is waiting at the " + (all.Game == CasinoGame.Holdem ? "poker" : "blackjack") + " table." : "Walk up to a table or a machine to play.");
         }
 
         /// <summary>What a tap on a casino opens: its tables, or a page about the building while nobody can play there. A stadium has a page of its own.</summary>
@@ -562,7 +787,8 @@ namespace Tycoon.Screens
             return saved ? "" : done ? "Saved. You find it on the Property tab." : "Your list is full. Take something off it first.";
         }) { Selected = saved };
 
-        private async Task<PanelItem> PanelAsync(LotQuote lot)
+        /// <param name="isShort">Leaves the figures to the page of the lot, so that more of the street can be seen.</param>
+        private async Task<PanelItem> PanelAsync(LotQuote lot, bool isShort = false)
         {
             LotView view = (await _kit.Game.GetLotAsync(lot.Number))!;
             var panel = new PanelItem();
@@ -574,6 +800,9 @@ namespace Tycoon.Screens
                 NoteTone = lot.Mine ? Tone.Accent : Tone.Quiet, Tap = Open(lot),
             });
             if (lot.Works >= Fix.Zero) panel.About.Text("works", "Builders are at work here.");
+            else if (isShort)
+            {
+            }
             else if (lot.IsRange && view.Ranch is RanchView ranch)
                 panel.About.Add("figures", new FiguresItem().Add("Land", Words.Acres(lot.Ground)).Add("Price an acre", Words.Short(Words.AnAcre(price, lot.Ground))).Add("Room for", Words.Whole(ranch.Room) + " cows"));
             else if (lot.Building.Length > 0)
@@ -583,7 +812,7 @@ namespace Tycoon.Screens
             else
             {
                 panel.Actions.Add(_kit.Go("Details", "See everything about " + lot.Address, "lot:" + lot.Number));
-                panel.Actions.Add(lot.HasAuction ? _kit.Sheet("Bid", "Bid for " + lot.Address, "bidlot:" + lot.Number, ButtonStyle.Main) : _kit.Sheet("Make an offer", "Make an offer for " + lot.Address, "buylot:" + lot.Number, ButtonStyle.Main));
+                panel.Actions.Add(lot.HasAuction ? _kit.Sheet("Bid", "Bid for " + lot.Address, "bidlot:" + lot.Number, ButtonStyle.Main) : _kit.Sheet(isShort ? "Offer" : "Make an offer", "Make an offer for " + lot.Address, "buylot:" + lot.Number, ButtonStyle.Main));
             }
             return panel;
         }
@@ -896,7 +1125,7 @@ namespace Tycoon.Screens
             if (quote.IsShore) page.Text("sea", SeaOf(lot), Tone.Normal);
             if (!quote.Mine) _ranches.AddOffer(page, lot);
             page.Text("town", lot.TownAbout + ".");
-            page.Actions("map", FromAbove(lot, "Show it on the map"));
+            page.Actions("map", FromAbove(lot, "Show it on the map"), ToStreet("Walk there", "Walk past " + quote.Address, lot.TownIndex, quote.Number));
         }
 
         private PageButton FromAbove(LotView lot, string label) => PageButton.Do(label, "Show " + lot.Quote.Address + " and its neighborhood from above", () => { _picked = lot.Quote.Number; _kit.Nav.Go("townmap:" + lot.TownIndex); return ""; });

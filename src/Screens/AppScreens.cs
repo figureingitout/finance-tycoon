@@ -201,10 +201,10 @@ namespace Tycoon.Screens
             _years = new YearScreens(_kit, tools.Share);
             _rivals = new RivalScreens(_kit);
             _choices = new ChoiceScreens(_kit);
-            _things = new ThingScreens(_kit);
+            _things = new ThingScreens(_kit) { WalkThere = _estate.ToStreet };
             _giants = new GiantScreens(_kit);
             _giving = new GivingScreens(_kit, (number, name) => _estate.ToCasino(number, name, "Show it on the map"));
-            _casinos = new CasinoScreens(_kit) { ToMap = _estate.ToCasino };
+            _casinos = new CasinoScreens(_kit) { ToMap = _estate.ToCasino, WalkIn = _estate.ToCasinoFloor };
             _managers = new ManagerScreens(_kit);
             _weekly = new WeeklyScreens(_kit);
             _alerts = new AlertScreens(_kit);
@@ -621,6 +621,7 @@ namespace Tycoon.Screens
                 case "town": await _estate.AddTownAsync(page, about); break;
                 case "layers": await _estate.AddLayersAsync(page, about); break;
                 case "townmap": await _estate.AddTownMapAsync(page, about); break;
+                case "walk": await _estate.AddWalkAsync(page, about); break;
                 case "citylots": await _estate.AddCityLotsAsync(page, about); break;
                 case "savedlots": await _estate.AddSavedAsync(page); break;
                 case "sign": await _estate.AddSignAsync(page, about); break;

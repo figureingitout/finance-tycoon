@@ -1,0 +1,494 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Tycoon.Screens
+{
+    /// <summary>
+    /// A small shape for a car, a person or a tree. x is to the right, y up and z forward, in meters. A color is as it looks on a page; its fourth
+    /// number says what to do with it, see the constants.
+    /// </summary>
+    public sealed class WalkShape
+    {
+        /// <summary>For the fourth number of a color: painted as it is, painted in the color the thing got, glass, or shining by itself.</summary>
+        public const float Plain = 0, Painted = 1, Glass = 2, Light = 3;
+
+        /// <summary>
+        /// The body and the windows of a car. The gaps around the doors, the lamps, the grille and the frames of the windows are painted onto them, so
+        /// these corners say where they are instead of a color: how far out from -1 to 1, how far over the lamps, and how far from the nose (more than 0)
+        /// or the tail (less than 0). Their spot is how far they are in front of the rear axle, and how high. A tenth of the distance between the axles is added.
+        /// </summary>
+        public const float Body = 4, Panes = 5;
+
+        /// <summary>Polished metal, and something that is neither rubber nor paint.</summary>
+        public const float Metal = 6, Smooth = 0.4f;
+
+        public readonly List<Vector3> Places = new List<Vector3>(), Normals = new List<Vector3>();
+        public readonly List<Vector4> Colors = new List<Vector4>();
+
+        /// <summary>For leaves where they lie in the picture of leaves, for a person the number of the joint and of the color.</summary>
+        public readonly List<Vector2> Spots = new List<Vector2>();
+        public readonly List<int> Triangles = new List<int>();
+
+        internal void Add(Vector3 place, Vector3 normal, Vector4 color, Vector2 spot)
+        {
+            Places.Add(place);
+            Normals.Add(normal);
+            Colors.Add(color);
+            Spots.Add(spot);
+        }
+
+        internal void Quad(int a, int b, int c, int d) => Triangles.AddRange(new[] { a, b, c, a, c, d });
+    }
+
+    /// <summary>Makes the shapes of cars, people and trees. All of them are worked out here, so the app needs no files for them.</summary>
+    public static class WalkShapes
+    {
+        private static Vector4 Color(uint color, float what = WalkShape.Plain) => new Vector4((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, what);
+
+        /// <summary>Rings of corners with skin between them and closed ends. Smooth all around.</summary>
+        private static void Skin(WalkShape shape, List<Vector3[]> rings, Vector4 color, Vector2 spot, Matrix4x4? at = null)
+        {
+            int first = shape.Places.Count, sides = rings[0].Length;
+            var places = new List<Vector3>();
+            foreach (Vector3[] ring in rings) places.AddRange(ring);
+            Vector3 low = Vector3.Zero, high = Vector3.Zero;
+            foreach (Vector3 one in rings[0]) low += one / sides;
+            foreach (Vector3 one in rings[^1]) high += one / sides;
+            places.Add(low);
+            places.Add(high);
+            var triangles = new List<int>();
+            for (int ring = 0; ring + 1 < rings.Count; ring++)
+            {
+                for (int i = 0; i < sides; i++)
+                {
+                    int a = ring * sides + i, b = ring * sides + (i + 1) % sides;
+                    triangles.AddRange(new[] { a, b, a + sides, b, b + sides, a + sides });
+                }
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int last = (rings.Count - 1) * sides;
+                triangles.AddRange(new[] { places.Count - 2, (i + 1) % sides, i, places.Count - 1, last + i, last + (i + 1) % sides });
+            }
+
+            // Every corner looks away from the middle of its shape, whichever way round the triangles were made.
+            var normals = new Vector3[places.Count];
+            Vector3 middle = Vector3.Zero;
+            foreach (Vector3 one in places) middle += one / places.Count;
+            float outward = 0;
+            for (int i = 0; i < triangles.Count; i += 3)
+            {
+                Vector3 a = places[triangles[i]], normal = Vector3.Cross(places[triangles[i + 1]] - a, places[triangles[i + 2]] - a);
+                outward += Vector3.Dot(normal, a - middle);
+                for (int k = 0; k < 3; k++) normals[triangles[i + k]] += normal;
+            }
+            for (int i = 0; i < places.Count; i++)
+            {
+                Vector3 normal = normals[i] * MathF.Sign(outward);
+                if (normal.LengthSquared() < 1e-20f) normal = Vector3.UnitY;
+                if (at is Matrix4x4 move) shape.Add(Vector3.Transform(places[i], move), Vector3.Normalize(Vector3.TransformNormal(normal, move)), color, spot);
+                else shape.Add(places[i], Vector3.Normalize(normal), color, spot);
+            }
+            foreach (int corner in triangles) shape.Triangles.Add(first + corner);
+        }
+
+        // ---- A car -----------------------------------------------------------------------------------------
+
+        /// <summary>Kinds of cars of other people: a sedan, a high one and a short one.</summary>
+        public const int Cars = 3;
+
+        /// <summary>A car that drives towards z.</summary>
+        /// <param name="isNear">With all of the details, for those one could touch.</param>
+        public static WalkShape Car(int kind, bool isNear)
+        {
+            var car = new WalkShape();
+            switch (kind)
+            {
+                case 0:
+                    Coach(car, new[,] { { -2.3f, .72f, .4f, .92f }, { -2.15f, .85f, .26f, 1f }, { -1.5f, .9f, .2f, 1.01f }, { -.5f, .9f, .18f, .98f }, { .5f, .9f, .18f, .96f }, { 1.4f, .9f, .19f, .93f }, { 1.95f, .87f, .2f, .86f }, { 2.22f, .78f, .23f, .77f }, { 2.33f, .64f, .3f, .66f } },
+                        new[,] { { -1.85f, .58f, .9f, 1f }, { -1.2f, .7f, .88f, 1.3f }, { -.45f, .72f, .87f, 1.44f }, { .15f, .71f, .86f, 1.42f }, { .8f, .67f, .85f, 1.15f }, { 1.2f, .6f, .84f, .93f } }, -1.38f, 1.4f, .33f, .89f, 0x9ba0a6, .62f, .78f, isNear);
+                    break;
+                case 1:
+                    Coach(car, new[,] { { -2.28f, .76f, .45f, 1.02f }, { -2.15f, .88f, .3f, 1.1f }, { -1.5f, .92f, .24f, 1.12f }, { 0, .92f, .23f, 1.1f }, { 1.4f, .92f, .24f, 1.08f }, { 2f, .89f, .26f, 1.02f }, { 2.22f, .8f, .3f, .92f }, { 2.3f, .7f, .36f, .8f } },
+                        new[,] { { -2.1f, .66f, 1f, 1.12f }, { -1.8f, .72f, 1f, 1.55f }, { -.8f, .76f, .98f, 1.72f }, { .2f, .74f, .97f, 1.68f }, { .85f, .7f, .96f, 1.35f }, { 1.25f, .62f, .94f, 1.06f } }, -1.36f, 1.4f, .37f, .92f, 0x6d7177, .76f, .9f, isNear);
+                    break;
+                default:
+                    Coach(car, new[,] { { -2.02f, .72f, .4f, .95f }, { -1.88f, .84f, .26f, 1.02f }, { -1.3f, .88f, .2f, 1.02f }, { 0, .88f, .19f, .98f }, { 1.2f, .88f, .2f, .94f }, { 1.75f, .84f, .22f, .86f }, { 1.98f, .74f, .27f, .74f }, { 2.05f, .62f, .32f, .64f } },
+                        new[,] { { -1.85f, .6f, .94f, 1.08f }, { -1.5f, .68f, .92f, 1.38f }, { -.6f, .72f, .9f, 1.49f }, { .1f, .71f, .88f, 1.45f }, { .75f, .67f, .86f, 1.15f }, { 1.15f, .6f, .85f, .94f } }, -1.25f, 1.3f, .32f, .87f, 0xb4b8bd, .6f, .82f, isNear);
+                    break;
+            }
+            return car;
+        }
+
+        private static void Wheel(WalkShape shape, float x, float z, float radius, float thick, int sides, Vector4 color, float high = .33f)
+        {
+            int first = shape.Places.Count;
+            for (int end = -1; end <= 1; end += 2)
+            {
+                // The tread and the side have their own corners, so the edge stays sharp.
+                for (int i = 0; i < sides; i++)
+                {
+                    float angle = i * 2 * MathF.PI / sides;
+                    var way = new Vector3(0, MathF.Cos(angle), MathF.Sin(angle));
+                    Vector3 place = new Vector3(x + end * thick / 2, high, z) + way * radius;
+                    shape.Add(place, way, color, default);
+                    shape.Add(place, new Vector3(end, 0, 0), color, default);
+                }
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int next = (i + 1) % sides;
+                shape.Quad(first + 2 * i, first + 2 * next, first + 2 * (sides + next), first + 2 * (sides + i));
+                if (i == 0 || next == 0) continue;
+                for (int end = 0; end < 2; end++) shape.Triangles.AddRange(new[] { first + 2 * end * sides + 1, first + 2 * (end * sides + i) + 1, first + 2 * (end * sides + next) + 1 });
+            }
+        }
+
+        private static void Box(WalkShape shape, Vector3 middle, Vector3 half, Vector4 color)
+        {
+            foreach (Vector3 way in new[] { Vector3.UnitX, -Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY, Vector3.UnitZ, -Vector3.UnitZ })
+            {
+                Vector3 side = MathF.Abs(way.Y) > 0.5f ? Vector3.UnitX : Vector3.UnitY, other = Vector3.Cross(way, side);
+                int first = shape.Places.Count;
+                foreach ((int u, int v) in new[] { (-1, -1), (1, -1), (1, 1), (-1, 1) }) shape.Add(middle + (way + side * u + other * v) * half, way, color, default);
+                shape.Quad(first, first + 1, first + 2, first + 3);
+            }
+        }
+
+        // ---- What the player owns --------------------------------------------------------------------------
+
+        /// <summary>The plain motorcycle. All others, and the cars, come from a file, see WalkBikes.cs.</summary>
+        public static WalkShape Ride()
+        {
+            var ride = new WalkShape();
+            Motorcycle(ride);
+            return ride;
+        }
+
+        private static readonly Vector4 InPaint = new Vector4(1, 1, 1, WalkShape.Painted);
+
+        private static void Coach(WalkShape car, float[,] body, float[,] glass, float back, float front, float radius, float wide, uint rim, float lamps, float tail, bool isNear)
+        {
+            int first = car.Places.Count;
+            Loft(car, body, isNear ? 36 : 20, isNear ? 40 : 22, 3.4f, 4.5f, InPaint);
+            Detail(car, first, body, back, front, lamps, tail, WalkShape.Body);
+            first = car.Places.Count;
+            Loft(car, glass, isNear ? 32 : 16, isNear ? 22 : 13, 2.8f, 2.8f, InPaint);
+            Detail(car, first, glass, back, front, lamps, tail, WalkShape.Panes);
+
+            // The roof is a thin shell over the glass.
+            int rows = glass.GetLength(0) - 2;
+            var roof = new float[rows, 4];
+            for (int i = 0; i < rows; i++)
+            {
+                (float low, float high) = (glass[i + 1, 2], glass[i + 1, 3]);
+                (roof[i, 0], roof[i, 1], roof[i, 2], roof[i, 3]) = (glass[i + 1, 0], glass[i + 1, 1] * 1.004f, i == 0 || i == rows - 1 ? high - .035f : low + (high - low) * .72f, high + (i == 0 || i == rows - 1 ? .004f : .016f)); // Thin at both ends, or it would look like a cap.
+            }
+            Loft(car, roof, isNear ? 28 : 16, isNear ? 16 : 9, 2.8f, 2.8f, InPaint);
+            int round = isNear ? 26 : 16;
+            foreach (int side in new[] { -1, 1 })
+            {
+                foreach (float z in new[] { back, front })
+                {
+                    float outer = side * wide;
+                    Wheel(car, outer - side * .12f, z, radius, .27f, round, Color(0x101113), radius);
+                    if (isNear) Fender(car, side, outer, z, radius);
+                    Wheel(car, outer - side * .115f, z, radius * .72f, .27f, round - 4, Color(rim), radius);
+                    if (!isNear)
+                    {
+                        Wheel(car, outer - side * .111f, z, radius * .5f, .27f, 10, Color(0x3a3d42), radius);
+                        continue;
+                    }
+                    Wheel(car, outer - side * .111f, z, radius * .64f, .27f, 22, Color(0x17181b), radius);
+                    Wheel(car, outer - side * .107f, z, radius * .13f, .27f, 12, Color(rim), radius);
+                    for (int spoke = 0; spoke < 5; spoke++)
+                    {
+                        float angle = spoke * 2 * MathF.PI / 5;
+                        var way = new Vector3(0, MathF.Cos(angle), MathF.Sin(angle));
+                        var hub = new Vector3(outer + side * .026f, radius, z);
+                        Tube(car, hub, hub + way * radius * .68f, .021f, 6, Color(rim));
+                    }
+                }
+                float mirror = glass[glass.GetLength(0) - 1, 0] - .5f;
+                Loft(car, new[,] { { -.07f, .02f, -.02f, .02f }, { 0f, .09f, -.06f, .06f }, { .09f, .07f, -.05f, .05f }, { .13f, .01f, -.01f, .01f } }, isNear ? 12 : 8, isNear ? 8 : 4, 2.6f, 2.6f, InPaint, new Vector3(side * (Ease(body, 1, mirror) + .05f), Ease(glass, 2, mirror) + .1f, mirror));
+            }
+        }
+
+        /// <summary>The body around a wheel, so that the wheel stands in it and not beside it.</summary>
+        private static void Fender(WalkShape car, int side, float outer, float z, float radius)
+        {
+            // From the inside over the round edge to the top: how far out, and how far from the middle of the wheel.
+            (float Out, float Far, float X, float Y)[] edge = { (.006f, .03f, .5f, -.85f), (.018f, .042f, 1, 0), (.012f, .07f, .85f, .5f), (-.03f, .1f, .35f, .93f), (-.34f, .115f, 0, 1) };
+            const int steps = 22;
+            int first = car.Places.Count;
+            for (int i = 0; i <= steps; i++)
+            {
+                float angle = (-.05f + 1.1f * i / steps) * MathF.PI;
+                var way = new Vector3(0, MathF.Sin(angle), MathF.Cos(angle));
+                foreach ((float out_, float far, float x, float y) in edge) car.Add(new Vector3(outer + side * out_, radius, z) + way * (radius + far), Vector3.Normalize(new Vector3(side * x, 0, 0) + way * y), InPaint, default);
+            }
+            for (int i = 0; i < steps; i++) for (int k = 0; k + 1 < edge.Length; k++) car.Quad(first + i * edge.Length + k, first + i * edge.Length + k + 1, first + (i + 1) * edge.Length + k + 1, first + (i + 1) * edge.Length + k);
+        }
+
+        /// <summary>Tells the corners of a car where they are on it, see <see cref="WalkShape.Body"/>.</summary>
+        private static void Detail(WalkShape car, int first, float[,] table, float back, float front, float lamps, float tail, float what)
+        {
+            int last = table.GetLength(0) - 1;
+            for (int i = first; i < car.Places.Count; i++)
+            {
+                Vector3 place = car.Places[i];
+                float nose = table[last, 0] - place.Z, end = place.Z - table[0, 0];
+                car.Colors[i] = new Vector4(place.X / Ease(table, 1, place.Z), place.Y - (nose < end ? lamps : tail), nose < end ? nose + .001f : -end - .001f, what + (front - back) / 10);
+                car.Spots[i] = new Vector2(place.Z - back, place.Y);
+            }
+        }
+
+        private static void Motorcycle(WalkShape bike)
+        {
+            const float back = -.72f, front = .76f, radius = .32f;
+            Vector4 black = Color(0x101113), steel = Color(0xb9bdc3), dark = Color(0x2a2c30);
+            foreach (float z in new[] { back, front })
+            {
+                float thick = z < 0 ? .18f : .12f;
+                Wheel(bike, 0, z, radius, thick, 28, black, radius);
+                Wheel(bike, 0, z, radius * .74f, thick + .012f, 24, dark, radius);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Wheel(bike, side * (thick / 2 + .01f), z, .13f, .014f, 20, steel, radius);
+                    for (int spoke = 0; spoke < 5; spoke++)
+                    {
+                        float angle = spoke * 2 * MathF.PI / 5;
+                        var hub = new Vector3(side * (thick / 2 + .008f), radius, z);
+                        Tube(bike, hub, hub + new Vector3(0, MathF.Cos(angle), MathF.Sin(angle)) * radius * .74f, .016f, 6, steel);
+                    }
+                    if (z < 0) Tube(bike, new Vector3(side * .13f, radius, z), new Vector3(side * .11f, .42f, -.1f), .028f, 8, dark);
+                    else Tube(bike, new Vector3(side * .1f, radius, z), new Vector3(side * .1f, .93f, .46f), .024f, 8, steel);
+                }
+            }
+            Loft(bike, new[,] { { -.42f, .09f, .62f, .74f }, { -.2f, .13f, .6f, .84f }, { .1f, .165f, .6f, .93f }, { .34f, .14f, .66f, .92f }, { .47f, .06f, .74f, .86f } }, 22, 16, 2.4f, 2.4f, InPaint); // The tank.
+            Loft(bike, new[,] { { -1.02f, .05f, .8f, .88f }, { -.85f, .1f, .74f, .88f }, { -.55f, .14f, .68f, .8f }, { -.25f, .13f, .68f, .79f }, { -.1f, .08f, .7f, .78f } }, 18, 14, 2.8f, 2.8f, Color(0x1b1512)); // The seat.
+            Loft(bike, new[,] { { -1.06f, .03f, .74f, .8f }, { -.9f, .1f, .64f, .77f }, { -.55f, .13f, .56f, .7f }, { -.3f, .1f, .56f, .68f } }, 18, 12, 2.6f, 2.6f, InPaint);
+            Loft(bike, new[,] { { -.36f, .13f, .24f, .56f }, { -.2f, .19f, .2f, .6f }, { .16f, .19f, .2f, .6f }, { .34f, .11f, .28f, .56f } }, 20, 12, 5, 5, dark); // The engine.
+            for (int fin = 0; fin < 5; fin++) Box(bike, new Vector3(0, .38f + fin * .045f, .02f), new Vector3(.215f, .009f, .17f), steel);
+            Tube(bike, new Vector3(.17f, .3f, .25f), new Vector3(.2f, .24f, -.25f), .032f, 10, steel);
+            Tube(bike, new Vector3(.2f, .24f, -.22f), new Vector3(.23f, .36f, -.98f), .05f, 12, steel);
+            Tube(bike, new Vector3(-.36f, 1.03f, .3f), new Vector3(-.1f, .98f, .44f), .016f, 8, steel);
+            Tube(bike, new Vector3(.36f, 1.03f, .3f), new Vector3(.1f, .98f, .44f), .016f, 8, steel);
+            Tube(bike, new Vector3(-.11f, .98f, .44f), new Vector3(.11f, .98f, .44f), .018f, 8, steel);
+            foreach (int side in new[] { -1, 1 }) Tube(bike, new Vector3(side * .4f, 1.035f, .27f), new Vector3(side * .28f, 1.02f, .335f), .021f, 8, black);
+            Loft(bike, new[,] { { .44f, .04f, .8f, .88f }, { .52f, .085f, .755f, .925f }, { .6f, .09f, .75f, .93f } }, 18, 8, 2, 2, black);
+            Loft(bike, new[,] { { .6f, .08f, .76f, .92f }, { .625f, .05f, .79f, .89f } }, 18, 3, 2, 2, Color(0xfff1d0, WalkShape.Light));
+            Box(bike, new Vector3(0, .77f, -1.05f), new Vector3(.06f, .022f, .02f), Color(0xb01712, WalkShape.Light));
+        }
+
+        /// <summary>A smooth body along z. The table has rows of how far along, half the width, the lower and the upper edge. A higher number makes it boxier.</summary>
+        private static void Loft(WalkShape shape, float[,] table, int sides, int steps, float above, float below, Vector4 color, Vector3 at = default)
+        {
+            var rings = new List<Vector3[]>();
+            int rows = table.GetLength(0);
+            for (int step = 0; step <= steps; step++)
+            {
+                float along = table[0, 0] + (table[rows - 1, 0] - table[0, 0]) * (.5f - .5f * MathF.Cos(MathF.PI * step / steps));
+                float half = Ease(table, 1, along), low = Ease(table, 2, along), high = Ease(table, 3, along);
+                var ring = new Vector3[sides];
+                for (int i = 0; i < sides; i++)
+                {
+                    float angle = i * 2 * MathF.PI / sides, across = MathF.Cos(angle), up = MathF.Sin(angle), power = 2 / (up < 0 ? below : above);
+                    ring[i] = at + new Vector3(MathF.Sign(across) * MathF.Pow(MathF.Abs(across), power) * half, (low + high) / 2 + MathF.Sign(up) * MathF.Pow(MathF.Abs(up), power) * (high - low) / 2, along);
+                }
+                rings.Add(ring);
+            }
+            Skin(shape, rings, color, default);
+        }
+
+        /// <summary>A smooth way through the points of a table, which never goes beyond them.</summary>
+        private static float Ease(float[,] table, int column, float x)
+        {
+            int rows = table.GetLength(0);
+            if (x <= table[0, 0]) return table[0, column];
+            if (x >= table[rows - 1, 0]) return table[rows - 1, column];
+            int i = 0;
+            while (table[i + 1, 0] <= x) i++;
+            float Rise(int k) => (table[k + 1, column] - table[k, column]) / (table[k + 1, 0] - table[k, 0]);
+            float Slope(int k)
+            {
+                if (k == 0) return Rise(0);
+                if (k == rows - 1) return Rise(rows - 2);
+                (float a, float b) = (Rise(k - 1), Rise(k));
+                return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+            }
+            float wide = table[i + 1, 0] - table[i, 0], t = (x - table[i, 0]) / wide, t2 = t * t, t3 = t2 * t;
+            return table[i, column] * (2 * t3 - 3 * t2 + 1) + wide * Slope(i) * (t3 - 2 * t2 + t) + table[i + 1, column] * (3 * t2 - 2 * t3) + wide * Slope(i + 1) * (t3 - t2);
+        }
+
+        private static void Tube(WalkShape shape, Vector3 from, Vector3 to, float radius, int sides, Vector4 color)
+        {
+            Vector3 way = Vector3.Normalize(to - from), side = Vector3.Normalize(Vector3.Cross(way, MathF.Abs(way.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)), other = Vector3.Cross(way, side);
+            var rings = new List<Vector3[]>();
+            foreach (Vector3 end in new[] { from, to })
+            {
+                var ring = new Vector3[sides];
+                for (int i = 0; i < sides; i++) ring[i] = end + (side * MathF.Cos(i * 2 * MathF.PI / sides) + other * MathF.Sin(i * 2 * MathF.PI / sides)) * radius;
+                rings.Add(ring);
+            }
+            Skin(shape, rings, color, default);
+        }
+
+        // ---- Trees -----------------------------------------------------------------------------------------
+
+        public const int Trees = 3;
+
+        /// <summary>The trunk and the branches of a tree.</summary>
+        public static WalkShape Trunk()
+        {
+            var tree = new WalkShape();
+            static List<Vector3[]> Round(int sides, params (float Radius, float Y)[] list)
+            {
+                var rings = new List<Vector3[]>();
+                foreach ((float radius, float y) in list)
+                {
+                    var ring = new Vector3[sides];
+                    for (int i = 0; i < sides; i++) ring[i] = new Vector3(MathF.Cos(i * 2 * MathF.PI / sides) * radius, y, MathF.Sin(i * 2 * MathF.PI / sides) * radius);
+                    rings.Add(ring);
+                }
+                return rings;
+            }
+            Skin(tree, Round(10, (.27f, -.05f), (.2f, .12f), (.165f, .45f), (.145f, 1.4f), (.12f, 2.6f), (.07f, 4f)), Color(0x4d4035), default);
+            for (int i = 0; i < 5; i++) Skin(tree, Round(7, (.085f, 0), (.06f, .9f), (.03f, 2f)), Color(0x4d4035), default, Matrix4x4.CreateRotationZ(.5f + i % 2 * .22f) * Matrix4x4.CreateRotationY(i * 2.4f) * Matrix4x4.CreateTranslation(0, 2.2f + i * .24f, 0));
+            return tree;
+        }
+
+        /// <summary>How long a side of a piece of grass is, in meters.</summary>
+        public const float GrassSide = 6;
+
+        /// <summary>Clumps of grass around the middle of a square piece of ground. A color says how light a blade is, which of three kinds of grass it is, how far up this is, and a number by chance. The spot is where the blade grows.</summary>
+        public static WalkShape Grass()
+        {
+            var luck = new WalkLuck(5);
+            var grass = new WalkShape();
+            for (int clump = 0; clump < 330; clump++)
+            {
+                (float x, float z, float high, int kind) = ((luck.Next() - .5f) * GrassSide, (luck.Next() - .5f) * GrassSide, .09f + luck.Next() * .15f, luck.Below(3));
+                for (int blade = 0; blade < 5; blade++)
+                {
+                    float angle = luck.Next() * 2 * MathF.PI, atX = x + (luck.Next() + luck.Next() - 1) * .34f, atZ = z + (luck.Next() + luck.Next() - 1) * .34f, tall = high * (.6f + luck.Next() * .6f), light = .8f + luck.Next() * .4f;
+                    (float halfX, float halfZ) = (MathF.Cos(angle) * .009f, MathF.Sin(angle) * .009f);
+                    var tip = new Vector3(atX + (luck.Next() - .5f) * tall * .9f, tall, atZ + (luck.Next() - .5f) * tall * .9f);
+                    Vector3 normal = Vector3.Normalize(new Vector3(-MathF.Sin(angle) * .5f, 1, MathF.Cos(angle) * .5f));
+                    int first = grass.Places.Count;
+                    float chance = luck.Next();
+                    grass.Add(new Vector3(atX - halfX, 0, atZ - halfZ), normal, new Vector4(light * .8f, kind, 0, chance), new Vector2(atX, atZ));
+                    grass.Add(new Vector3(atX + halfX, 0, atZ + halfZ), normal, new Vector4(light * .8f, kind, 0, chance), new Vector2(atX, atZ));
+                    grass.Add(tip, normal, new Vector4(light * 1.25f, kind, 1, chance), new Vector2(atX, atZ));
+                    grass.Triangles.AddRange(new[] { first, first + 1, first + 2 });
+                }
+            }
+            return grass;
+        }
+
+        /// <summary>The leaves of one kind of tree: small flat pieces, each with a picture of many leaves.</summary>
+        public static WalkShape Crown(int kind)
+        {
+            var luck = new WalkLuck((uint)(77 * (kind + 1)));
+            var crown = new WalkShape();
+            for (int blob = 0; blob < 11; blob++)
+            {
+                // A few larger clumps around the middle, and smaller ones that stick out of them.
+                bool isLarge = blob < 5;
+                float angle = blob * 2.4f + luck.Next(), far = isLarge ? .35f + luck.Next() * .45f : 1.05f + luck.Next() * .45f, radius = isLarge ? 1f + luck.Next() * .3f : .55f + luck.Next() * .3f;
+                var middle = new Vector3(MathF.Cos(angle) * far, (isLarge ? 3.5f : 3.1f) + luck.Next() * 2f, MathF.Sin(angle) * far);
+                float light = .85f + luck.Next() * .3f;
+                for (int i = 0; i < (isLarge ? 34 : 24); i++)
+                {
+                    Vector3 way = Vector3.Normalize(new Vector3(luck.Next() - .5f, luck.Next() - .42f, luck.Next() - .5f)), place = middle + way * radius * (.45f + luck.Next() * .55f);
+                    Vector3 shade = Vector3.Normalize(way + Vector3.Normalize(place - new Vector3(0, 3.6f, 0)) * .8f);
+                    Quaternion turn = Quaternion.CreateFromYawPitchRoll(luck.Next() * 6, luck.Next() * 6, luck.Next() * 6);
+                    float half = .38f + luck.Next() * .22f;
+
+                    // Darker toward the middle and below, where less of the sky gets in.
+                    float open = Math.Clamp((place - new Vector3(0, 4.1f, 0)).Length() / 1.9f, 0, 1), dark = light * (.42f + .58f * open * open) * (.8f + .2f * Math.Clamp((place.Y - 2.6f) / 2, 0, 1));
+                    Vector4 color = Color(luck.Next() < .5f ? 0x557a38u : 0x658844u) * new Vector4(dark, dark, dark, 1);
+                    int first = crown.Places.Count;
+                    foreach ((int u, int v) in new[] { (0, 0), (1, 0), (1, 1), (0, 1) }) crown.Add(place + Vector3.Transform(new Vector3((u * 2 - 1) * half, (v * 2 - 1) * half, 0), turn), shade, color, new Vector2(u, v));
+                    crown.Quad(first, first + 1, first + 2, first + 3);
+                }
+            }
+            return crown;
+        }
+
+        /// <summary>A picture of many leaves: how light and how solid each of its dots is, in turn, from the bottom left.</summary>
+        public static byte[] Leaves(int side)
+        {
+            var luck = new WalkLuck(5);
+            var dots = new byte[2 * side * side];
+            for (int i = 0; i < side * side; i++) dots[2 * i] = 170;
+            float scale = side / 256f;
+
+            // Twigs that grow out from the middle, each with leaves to both sides and one at its end, so that the edge of a crown is feathery.
+            for (int twig = 0; twig < 26; twig++)
+            {
+                float angle = (twig + luck.Next() * .8f) * 2.4f, reach = (twig < 9 ? 60 : 88 + luck.Next() * 26) * scale, bend = (luck.Next() - .5f) * .9f;
+                for (float far = (6 + luck.Next() * 8) * scale; far < reach; far += (6.5f + luck.Next() * 3) * scale)
+                {
+                    float lies = angle + bend * far / reach, x = side / 2f + MathF.Cos(lies) * far, y = side / 2f + MathF.Sin(lies) * far, small = 1.15f - .35f * far / reach;
+                    Leaf(x, y, lies + .75f + luck.Next() * .4f, small);
+                    Leaf(x, y, lies - .75f - luck.Next() * .4f, small);
+                    if (far + 8 * scale >= reach) Leaf(x, y, lies, small);
+                }
+            }
+
+            void Leaf(float x, float y, float lies, float size)
+            {
+                float light = 120 + luck.Below(95), length = 17 * scale * size, half = 4.6f * scale * size;
+                (float along, float across) = (MathF.Cos(lies), MathF.Sin(lies));
+                int reach = (int)length + 2;
+                for (int row = Math.Max(0, (int)y - reach); row <= Math.Min(side - 1, (int)y + reach); row++)
+                {
+                    for (int column = Math.Max(0, (int)x - reach); column <= Math.Min(side - 1, (int)x + reach); column++)
+                    {
+                        float u = ((column + .5f - x) * along + (row + .5f - y) * across) / length, v = ((row + .5f - y) * along - (column + .5f - x) * across) / half;
+                        if (u < 0 || u > 1 || MathF.Abs(v) > 2.6f * MathF.Sqrt(u) * (1 - u)) continue;
+                        dots[2 * (row * side + column)] = (byte)Math.Min(255, light * (MathF.Abs(v) < .14f ? 1.2f : v > 0 ? 1.06f : .9f)); // A rib, and one half that lies in its own shade.
+                        dots[2 * (row * side + column) + 1] = 255;
+                    }
+                }
+            }
+            return dots;
+        }
+
+        /// <summary>Soft spots that repeat without a seam, and beside them plain noise. Everything rough, dirty or cloudy is made from it.</summary>
+        public static byte[] Spots(int side)
+        {
+            var luck = new WalkLuck(11);
+            var layers = new List<(int Cells, float[] Grid)>();
+            foreach (int cells in new[] { 8, 16, 32, 64, 128 })
+            {
+                var grid = new float[cells * cells];
+                for (int i = 0; i < grid.Length; i++) grid[i] = luck.Next();
+                layers.Add((cells, grid));
+            }
+            var dots = new byte[2 * side * side];
+            for (int y = 0; y < side; y++)
+            {
+                for (int x = 0; x < side; x++)
+                {
+                    float sum = 0, part = .5f;
+                    foreach ((int cells, float[] grid) in layers)
+                    {
+                        float u = (float)x / side * cells, v = (float)y / side * cells;
+                        int i = (int)u, j = (int)v;
+                        (float a, float b) = (u - i, v - j);
+                        (a, b) = (a * a * (3 - 2 * a), b * b * (3 - 2 * b));
+                        float At(int p, int q) => grid[q % cells * cells + p % cells];
+                        sum += part * ((At(i, j) * (1 - a) + At(i + 1, j) * a) * (1 - b) + (At(i, j + 1) * (1 - a) + At(i + 1, j + 1) * a) * b);
+                        part /= 2;
+                    }
+                    dots[2 * (y * side + x)] = (byte)Math.Min(255, (int)(sum * 260));
+                    dots[2 * (y * side + x) + 1] = (byte)luck.Below(256);
+                }
+            }
+            return dots;
+        }
+    }
+}

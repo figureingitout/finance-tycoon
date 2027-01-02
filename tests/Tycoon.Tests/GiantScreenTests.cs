@@ -177,11 +177,40 @@ public sealed class GiantScreenTests : IDisposable
         Assert.Equal("giant", (await _app.BuildAsync()).Page.Screen);
         Assert.Contains((await Open("town:" + ground.Neighborhood)).Items, item => item is RowItem row && row.Title == "Quill Skaters");
 
+        // On a walk it stands in its block, with a card that leads to its page.
+        WalkScene street = (await Open("walk:" + ground.Neighborhood)).Items.OfType<WalkItem>().Single().Scene;
+        Assert.Contains(street.Signs, sign => sign.Lot == stadium.Number && sign.Text == "Yours");
+        await street.Tap(stadium).Run();
+        page = (await _app.BuildAsync()).Page;
+        street = page.Items.OfType<WalkItem>().Single().Scene;
+        Assert.Contains(street.Signs, sign => sign.Lot == stadium.Number && sign.Light && sign.Text == "Quill Skaters");
+        await page.Items.OfType<PanelItem>().Single().Actions.Single(button => button.Label == "Walk there").Run();
+        Assert.Equal(street.Goes + 1, (await _app.BuildAsync()).Page.Items.OfType<WalkItem>().Single().Scene.Goes);
+        await page.Items.OfType<PanelItem>().Single().About.Items.OfType<RowItem>().Single().Tap!.Run();
+        Assert.Equal("stadium:" + stadium.Number, (await _app.BuildAsync()).Page.Subject);
+
         // Once it is sold, the building stays and belongs to somebody else.
         await Ok(new SellGiant(team.Number));
         stadium = await Look();
         Assert.False(stadium.Mine);
         Assert.DoesNotContain((await Open("stadium:" + stadium.Number)).Footer, button => button.Label == "See the project");
+    }
+
+    [Fact]
+    public async Task A_hospital_that_was_given_stands_in_the_street_from_its_first_day()
+    {
+        string building = TestPack.Modern.Settings.Giving!.Find("hospital")!.Gifts.First(gift => gift.IsBuilding).Id;
+        await Ok(new GiveNamed("hospital", building, "new_yarrow", World.NamesFor(World.PlayerPerson)[0], false));
+        NamedGift given = World.NamedGifts[0];
+        LotQuote lot = (await Game.GetTownAsync(given.Neighborhood))!.Casinos.Single(one => one.IsGift);
+        WalkScene scene = (await Open("walk:" + given.Neighborhood)).Items.OfType<WalkItem>().Single().Scene;
+        await scene.Tap(lot).Run();
+        Page page = (await _app.BuildAsync()).Page;
+        Assert.Contains(page.Items.OfType<WalkItem>().Single().Scene.Signs, sign => sign.Lot == lot.Number && sign.Text == lot.Address);
+        RowItem row = page.Items.OfType<PanelItem>().Single().About.Items.OfType<RowItem>().Single();
+        Assert.StartsWith("Being built, opens on ", row.Detail);
+        await row.Tap!.Run();
+        Assert.Equal("named:" + given.Number, (await _app.BuildAsync()).Page.Subject);
     }
 
     [Fact]

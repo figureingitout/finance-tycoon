@@ -2,7 +2,7 @@
   "format": 1,
   "id": "modern",
   "name": "Modern",
-  "version": "0.46.0",
+  "version": "0.47.0",
   "min_engine_version": 28,
   "max_engine_version": 28,
   "start_date": "2027-01-01",

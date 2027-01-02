@@ -200,7 +200,7 @@ namespace Tycoon.App
         {
             var node = new Node { View = view };
             node.Element = view.Kind == ViewKind.Text ? new Label { enableRichText = false } : view.Kind == ViewKind.Icon ? new IconView() : view.Kind == ViewKind.Chart ? new ChartView(_tapped)
-                : view.Kind == ViewKind.Map ? new MapView(view.Moves, _pictures, () => Moves, _tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
+                : view.Kind == ViewKind.Map ? new MapView(view.Moves, _pictures, () => Moves, _tapped) : view.Kind == ViewKind.Walk ? new WalkView(_tapped) : view.Kind == ViewKind.Field ? MakeField(node) : view.Scrolls ? MakeScroller(node) : view.Kind == ViewKind.Picture && view.Enters == Entrance.Rises ? new RisingPicture() : new VisualElement();
             Style(node, null, view);
             if (view.Tap != null) Press(node);
             foreach (View child in view.Children)
@@ -616,7 +616,7 @@ namespace Tycoon.App
             else if (old?.Line != null) style.borderTopWidth = style.borderBottomWidth = style.borderLeftWidth = style.borderRightWidth = 0;
 
             // Touches fall through to whatever scrolls, except on buttons, boxes, charts and solid panels.
-            element.pickingMode = view.Tap != null || view.Scrolls || view.Kind == ViewKind.Field || view.Kind == ViewKind.Map || (view.Kind == ViewKind.Chart && !view.IsStill) || (view.Fill != null && view.Key.Length > 0) ? PickingMode.Position : PickingMode.Ignore;
+            element.pickingMode = view.Tap != null || view.Scrolls || view.Kind == ViewKind.Field || view.Kind == ViewKind.Map || view.Kind == ViewKind.Walk || (view.Kind == ViewKind.Chart && !view.IsStill) || (view.Fill != null && view.Key.Length > 0) ? PickingMode.Position : PickingMode.Ignore;
 
             switch (view.Kind)
             {
@@ -642,6 +642,9 @@ namespace Tycoon.App
                     break;
                 case ViewKind.Map:
                     ((MapView)element).Show(view.Map!, view.Zoom);
+                    break;
+                case ViewKind.Walk:
+                    ((WalkView)element).Show(view.Walk!);
                     break;
                 case ViewKind.Picture:
                     if (old != null && old.Name == view.Name && _pictures.Holds(view.Name)) break;
@@ -700,7 +703,7 @@ namespace Tycoon.App
             style.minWidth = view.MinWidth < 0 ? 0 : view.MinWidth;
             style.minHeight = view.MinHeight < 0 ? 0 : view.MinHeight;
             style.maxHeight = Points(view.MaxHeight);
-            style.overflow = view.Clips || view.Scrolls || view.Kind == ViewKind.Map ? Overflow.Hidden : Overflow.Visible;
+            style.overflow = view.Clips || view.Scrolls || view.Kind == ViewKind.Map || view.Kind == ViewKind.Walk ? Overflow.Hidden : Overflow.Visible;
             style.paddingTop = view.Padding.Top;
             style.paddingRight = view.Padding.Right;
             style.paddingBottom = view.Padding.Bottom;

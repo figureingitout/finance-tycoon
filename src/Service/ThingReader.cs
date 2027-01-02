@@ -77,6 +77,9 @@ namespace Tycoon.Service
         public int OwnFirm;
         public string OwnName = "";
         public bool IsOwned => OwnFirm > 0;
+
+        /// <summary>The number of the lot where its building stands in the city the player lives in, or -1.</summary>
+        public int Lot = -1;
     }
 
     public sealed class ThingsView
@@ -122,7 +125,7 @@ namespace Tycoon.Service
             {
                 FirmKind? business = world.HasFirms ? world.Firms.Settings.Find(dealer.Business) : null;
                 Firm? own = world.OwnDealer(world.PlayerPerson, dealer.Business);
-                view.Dealers.Add(new DealerView { Id = dealer.Id, Name = dealer.Name, About = dealer.About, Sells = dealer.Sells, Business = business?.Id ?? "", BusinessName = business?.Name ?? "", OwnFirm = own?.Number ?? 0, OwnName = own?.Name ?? "" });
+                view.Dealers.Add(new DealerView { Id = dealer.Id, Name = dealer.Name, About = dealer.About, Sells = dealer.Sells, Business = business?.Id ?? "", BusinessName = business?.Name ?? "", OwnFirm = own?.Number ?? 0, OwnName = own?.Name ?? "", Lot = GroundReader.DealerIn(world, world.PlayerPerson.City, dealer.Id) });
             }
             foreach (ThingKind kind in world.Settings.Things.Kinds)
             {

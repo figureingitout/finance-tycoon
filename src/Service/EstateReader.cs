@@ -128,6 +128,7 @@ namespace Tycoon.Service
             for (int u = 0; u < world.Estate.Map.Uses.Count; u++) view.Spaces.Add(Space(world, index, u));
             foreach (Lot lot in world.Estate.Lots.In(index)) view.Lots.Add(Quote(world, lot, world.Estate.Of(lot)));
             GroundReader.AddTo(world, index, view.Casinos);
+            GroundReader.AddDealers(world, index, view.Dealers);
             return view;
         }
 

@@ -18,12 +18,18 @@ def words(G, mt, text, x, y, z, size, wide=None):
     for t in me.loop_triangles: a, b, d = ((x + me.vertices[i].co.x * k, y, z + me.vertices[i].co.y * k) for i in t.vertices); G.quad(mt, a, b, d, d)
     e.to_mesh_clear(); bpy.data.objects.remove(o)
 
+PANES = True  # The walk sets this to False: a bar in place of each pane, so that one sees what stands behind it and still cannot walk through.
+def pane(G, m, a, b, c, d):
+    if PANES: return G.quad(m['dglass'], a, b, c, d)
+    low = a[2] + .95
+    for z0, z1 in ((low, low + .05),): G.quad(m['frame'], (*a[:2], z0), (*b[:2], z0), (*b[:2], z1), (*a[:2], z1))
+
 def glass(G, m, x0, x1, y, z0, z1, posts, bar=None):
-    G.quad(m['dglass'], (x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1))
+    pane(G, m, (x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1))
     for k in range(posts + 1): x = x0 + (x1 - x0) * k / posts; G.box(m['frame'], x - .04, y - .06, z0, x + .04, y + .06, z1)
     for z in (z0, z1, *([bar] if bar else [])): G.box(m['frame'], x0, y - .05, z - .04, x1, y + .05, z + .04)
 def side_glass(G, m, x, y0, y1, z0, z1, posts):
-    G.quad(m['dglass'], *(((x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)) if x > city.L / 2 else ((x, y1, z0), (x, y0, z0), (x, y0, z1), (x, y1, z1))))
+    pane(G, m, *(((x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)) if x > city.L / 2 else ((x, y1, z0), (x, y0, z0), (x, y0, z1), (x, y1, z1))))
     for k in range(posts + 1): y = y0 + (y1 - y0) * k / posts; G.box(m['frame'], x - .06, y - .04, z0, x + .06, y + .04, z1)
 def front_wall(G, mt, x0, x1, y0, y1, z0, z1, holes):
     """A wall along x with openings: from, to, bottom, top."""
@@ -48,7 +54,7 @@ def cardealer(own):
         G.box(m['dfloor'], x0 - .4, y0 - .4, .2, x1 + .4, y1, .32); G.box(m['wood'], x0, y1 - .3, .3, x1, y1, h); G.box(m['dlit'], x0 + 3, y1 - .4, 3.3, x1 - 3, y1 - .3, 3.4); glass(G, m, x0, x1, y0, .32, h, 9); side_glass(G, m, x0, y0, y1, .32, h, 3); side_glass(G, m, x1, y0, y1, .32, h, 3)
         G.box(m['white'], x0 - 1, y0 - 2.6, h, x1 + 1, y1 + .4, h + .55, True)
         for x in range(5): a = x0 + 2.6 + x * (x1 - x0 - 5.2) / 4; G.box(m['dlit'], a - .05, y0 + .4, h - .06, a + .05, y1 - .6, h - .01, True)
-        for x in (x0 + 5, (x0 + x1) / 2, x1 - 5): G.cyl(m['white'], x, 9.4, .3, .45, 2.6, 24); car(G, m, x, 9.4, 'x', R.randrange(6))
+        for x in (x0 + 5, (x0 + x1) / 2, x1 - 5) if PANES else (): G.cyl(m['white'], x, 9.4, .3, .45, 2.6, 24); car(G, m, x, 9.4, 'x', R.randrange(6))
         for x in (x0, x1): G.cyl(m['frame'], x, y0 - 2.2, .2, h, .1, 8)
         for x, a in ((5.2, 'x'), (12.2, 'x'), (22.6, 'x')): car(G, m, x, 2.0, a, R.randrange(6))
         G.box(m['frame'], BK / 2 - 8, y0 - 2.5, h + .55, BK / 2 + 8, y0 - 2.4, h + 1.75) if own else words(G, m['dsign'], 'FAIRMANTLE MOTORS', BK / 2, y0 - 2.5, h + 1.15, 1.25, 16)

@@ -52,6 +52,7 @@ namespace Tycoon.Screens
             new GamePart("trade", "buying from and selling to other countries", 5_000, "shipping goodabroad import"),
             new GamePart("journal", "your trade journal", 0, "journal trade"),
             new GamePart("map", "the city map", 0, "town townmap layers"),
+            new GamePart("walk", "walking through the city", 0, "walk"),
             new GamePart("homes", "looking for a home or building", 0, "property home lots lot city cities citylots citysales savedlots buylot selllot sortlots"),
             new GamePart("grand", "luxury homes and ranches", 2_000_000, "grand ranches"),
             new GamePart("beach", "oceanfront property", 200_000, "shore"),
@@ -131,6 +132,9 @@ namespace Tycoon.Screens
             _reports?.Use("refused " + what + " on " + Page + ": " + (reason.Length > LongestReason ? reason.Substring(0, LongestReason) : reason));
         }
 
+        /// <summary>Something that happened on a walk through the streets, see <see cref="WalkNotes"/>.</summary>
+        internal void Walked(string what, long amount) => _reports?.Use("walk " + what, amount);
+
         /// <summary>One line without its numbers, so that the same reason counts as the same.</summary>
         private static string Numberless(string text)
         {
@@ -174,6 +178,9 @@ namespace Tycoon.Screens
             {
                 if (Sum(log, "screen", part.Pages) == 0) text.Append("  ").Append(part.Name).Append(worth >= Money.FromUnits(part.From) ? "" : " (out of reach, it takes about " + Words.Money(Money.FromUnits(part.From)) + ")").Append('\n');
             }
+            List<KeyValuePair<string, long>> walked = log.Uses("walk");
+            if (walked.Count > 0) text.Append("\nON WALKS\n");
+            for (int i = 0; i < walked.Count; i++) text.Append(i % 6 == 0 ? "  " : ", ").Append(walked[i].Key).Append(' ').Append(Words.Number(walked[i].Value)).Append(i % 6 == 5 || i == walked.Count - 1 ? "\n" : "");
             List<KeyValuePair<string, long>> refused = log.Uses("refused");
             text.Append("\nREFUSED BY THE GAME\n").Append(refused.Count == 0 ? "  nothing\n" : "");
             if (refused.Count > mostRefused) refused.RemoveRange(mostRefused, refused.Count - mostRefused);

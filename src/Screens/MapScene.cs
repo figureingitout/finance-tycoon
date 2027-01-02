@@ -311,6 +311,9 @@ namespace Tycoon.Screens
         /// <summary>True to take everything the page has left, and move and zoom under the fingers. Otherwise all of it is shown at once.</summary>
         public bool Fills;
 
+        /// <summary>For a map that fills the page: goes down to the street, or null.</summary>
+        public PageButton? Walk;
+
         /// <summary>Above zero for a strip this high that shows a part of the map and stays still.</summary>
         public float Height;
 
@@ -326,6 +329,7 @@ namespace Tycoon.Screens
                 }
                 if (Scene.TurnLeft != null) yield return Scene.TurnLeft;
                 if (Scene.TurnRight != null) yield return Scene.TurnRight;
+                if (Walk != null) yield return Walk;
             }
         }
 

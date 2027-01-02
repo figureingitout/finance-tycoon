@@ -26,7 +26,7 @@ namespace Tycoon.Screens
         private static readonly float[][] Things = { new float[0], new[] { 54f, 24, 15 }, new[] { 54.5f, 56, 6, 58, 23, 9 } };
 
         /// <summary>Which of the fields is drawn there. The one with the houses is always an open one.</summary>
-        private static int FieldAt(int town, int column, int row, bool hasHouse) => hasHouse ? 0 : (town * 7 + column * 5 + row * 11 + column * row) % 3;
+        internal static int FieldAt(int town, int column, int row, bool hasHouse) => hasHouse ? 0 : (town * 7 + column * 5 + row * 11 + column * row) % 3;
 
         private static float Left(int column) => column * Field;
         private static float Near(int row) => (LotMaker.Fields - 1 - row) * Field;
@@ -167,7 +167,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>A large herd shows as many animals as still look like one.</summary>
-        private static int Shown(int grown, LotQuote lot)
+        internal static int Shown(int grown, LotQuote lot)
         {
             int most = 8 + 6 * lot.FieldsWide * lot.FieldsDeep;
             return grown <= 6 ? grown : Math.Min(most, 6 + (int)(4 * Math.Log(grown / 6.0)));

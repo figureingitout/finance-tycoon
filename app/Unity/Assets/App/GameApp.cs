@@ -268,7 +268,7 @@ namespace Tycoon.App
             if (_reports == null) return;
 
             // The first frame after a while away lasted as long as the player was gone.
-            if (!_wasAway) _reports.Frame(MapView.TurnedOn >= Time.frameCount - 1 ? "map while it turns" : _screens.Open, Time.unscaledDeltaTime * 1000);
+            if (!_wasAway) _reports.Frame(MapView.TurnedOn >= Time.frameCount - 1 ? "map while it turns" : WalkView.WalkedOn >= Time.frameCount - 1 ? WalkView.Doing : _screens.Open, Time.unscaledDeltaTime * 1000);
             _wasAway = false;
             if (_reports.Update(_feedback, _reports.MaySend(_settings), _session.Game, Time.unscaledTime)) _keepReportsAt = 0;
             if (!_reports.ForPlayers && _settings.Reports && Time.unscaledTime >= _askAgainAt) LookForRequest();

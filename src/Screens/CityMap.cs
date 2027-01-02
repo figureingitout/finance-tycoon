@@ -144,10 +144,14 @@ namespace Tycoon.Screens
             if (lot.Works >= Fix.Ratio(35, 100)) return "site1-" + lot.Size;
             if (lot.Works >= Fix.Zero) return "site0-" + lot.Size;
             if (lot.Building.Length == 0) return "land-" + lot.Size;
-            if (lot.IsLandmark) return CitySprites.Pick(lot.Building, 0);
+            if (lot.IsLandmark || lot.Dealer.Length > 0) return CitySprites.Pick(lot.Building, 0);
             string picture = CitySprites.Pick(lot.Style.Length == 0 ? lot.Building : lot.Building + "_" + lot.Style, lot.Number / 3, lot.Tall, lot.Wide, lot.Pool, lot.Worn);
             return HomeColors.Paint(picture, lot.WallColor, lot.RoofColor, lot.DoorColor);
         }
+
+        /// <summary>What stands on the plate over a lot, or nothing.</summary>
+        internal static string SignOf(LotQuote lot, bool isPicked) =>
+            lot.Dealer.Length > 0 ? lot.Address : lot.IsLandmark ? isPicked || !lot.Mine ? lot.Address : "Yours" : lot.Mine ? lot.IsHome ? "Home" : "Yours" : lot.HasAuction ? "Auction" : lot.ForSale || isPicked ? Words.Short(lot.ForSale ? lot.Asking : lot.Value) : lot.Leaseback.Length > 0 ? "Leaseback" : "";
 
         /// <summary>Buildings with a flat roof that looks right with a name on it.</summary>
         private static readonly string[] Signed =
@@ -235,7 +239,7 @@ namespace Tycoon.Screens
                     float rise = Math.Max(4, draw.Rise(picture, lot.Size, turn) - deep * Down * TownScale);
                     scene.Spots.Add(new MapSpot(draw.Outline(atX, atY, wide, deep, rise * 0.92f), tap(lot)));
                     float pinX = draw.X(atX + wide / 2, atY + deep / 2), pinY = draw.Y(atX + wide / 2, atY + deep / 2) - rise;
-                    string words = isCasino ? isPicked || !lot.Mine ? lot.Address : "Yours" : lot.Mine ? lot.IsHome ? "Home" : "Yours" : lot.HasAuction ? "Auction" : lot.ForSale || isPicked ? Words.Short(lot.ForSale ? lot.Asking : lot.Value) : lot.Leaseback.Length > 0 ? "Leaseback" : "";
+                    string words = SignOf(lot, isPicked);
                     if (lot.ForSale || lot.HasAuction) signs++;
                     if (isPicked)
                     {

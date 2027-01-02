@@ -92,6 +92,51 @@ namespace Tycoon.Service
             }
         }
 
+        /// <summary>Where each dealer stands in the block: the corner, and how many lots wide.</summary>
+        private static readonly (string Id, int Corner, int Size)[] Dealers = { ("bikedealer", 0, 1), ("jeweler", 1, 1), ("cardealer", 2, 2) };
+
+        /// <summary>The dealers of a city, if they are in this neighborhood. Nobody can buy these buildings.</summary>
+        public static void AddDealers(GameWorld world, int town, List<LotQuote> dealers)
+        {
+            if (!world.HasThings || !world.HasEstate || DealersIn(world, world.Estate.Map.Neighborhoods[town].City) is not (int Neighborhood, int Block) at || at.Neighborhood != town) return;
+            foreach ((string id, int corner, int size) in Dealers)
+            {
+                if (!(world.Settings.Things!.Dealers.Find(one => one.Id == id) is DealerKind dealer)) continue;
+                LotQuote lot = Put(world, town, at.Block, "", dealer.Name, dealer.Sells);
+                (lot.Number, lot.Corner, lot.Size, lot.Building, lot.Dealer) = (lot.Number + corner, corner, size, "dealer_" + id, id);
+                dealers.Add(lot);
+            }
+        }
+
+        /// <summary>The number of the lot where a dealer stands in a city, or -1.</summary>
+        public static int DealerIn(GameWorld world, int city, string dealer)
+        {
+            if (!world.HasEstate || city < 0 || !(DealersIn(world, city) is (int Neighborhood, int Block) at)) return -1;
+            foreach ((string id, int corner, _) in Dealers) if (id == dealer) return NumberOf(at.Neighborhood, at.Block) + corner;
+            return -1;
+        }
+
+        /// <summary>The park farthest from the middle, in the first neighborhood of the city that has one left. Casinos take those near the middle first.</summary>
+        public static (int Neighborhood, int Block)? DealersIn(GameWorld world, int city)
+        {
+            MapSettings map = world.Estate.Map;
+            int first = map.Cities[city].First;
+            for (int town = first; town < first + MapSettings.PerCity; town++)
+            {
+                var casinos = new List<LotQuote>();
+                AddTo(world, town, casinos);
+                int found = -1, farthest = -1;
+                for (int block = 0; block < LotMaker.Blocks; block++)
+                {
+                    int x = block % LotMaker.Side - LotMaker.Side / 2, y = block / LotMaker.Side - LotMaker.Side / 2, far = x * x + y * y;
+                    if (far <= farthest || casinos.Exists(casino => casino.Block == block) || !world.Estate.Lots.IsPark(town, block)) continue;
+                    (found, farthest) = (block, far);
+                }
+                if (found >= 0) return (town, found);
+            }
+            return null;
+        }
+
         private static LotQuote Put(GameWorld world, int town, int block, string picture, string name, string kind, string sort = "casino_")
         {
             MapSettings map = world.Estate.Map;

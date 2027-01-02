@@ -18,6 +18,9 @@ namespace Tycoon.Screens
 
         public ThingScreens(ScreenKit kit) { _kit = kit; }
 
+        /// <summary>A button that leads to a building in the street.</summary>
+        public Func<int, string, PageButton>? WalkThere { private get; set; }
+
         internal static string PhotoOf(ThingOffer offer) => "photo/thing-" + offer.Id;
         internal static string PhotoOf(DealerView dealer) => "photo/dealer-" + dealer.Id;
 
@@ -71,6 +74,7 @@ namespace Tycoon.Screens
             page.Subtitle = dealer.Sells;
             page.Add("photo", new PhotoItem { Name = PhotoOf(dealer), Shows = dealer.Name + ", seen from outside" });
             page.Text("about", dealer.About);
+            if (dealer.Lot >= 0 && WalkThere != null) page.Actions("walk", WalkThere(dealer.Lot, dealer.Name));
             List<ThingOffer> offers = things.Offers.FindAll(offer => offer.Dealer == dealer);
             bool several = offers.Exists(offer => offer.Group != offers[0].Group);
             if (offers.Count > MostAtOnce && several)

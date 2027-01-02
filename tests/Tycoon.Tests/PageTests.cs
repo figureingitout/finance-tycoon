@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Tycoon.Charts;
 using Tycoon.Content;
@@ -470,6 +471,139 @@ public sealed class PageTests : IDisposable
         Assert.Equal("townmap:" + lot.TownIndex, (await Front()).Subject);
         Assert.Contains((await Front()).Items, item => item is PanelItem);
         Assert.Equal(lot.Quote.Address, (await Item<PanelItem>("picked")).About.Items.OfType<RowItem>().First().Title);
+    }
+
+    [Fact]
+    public async Task On_a_walk_one_can_buy_the_building_one_stands_in_front_of()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000_000)));
+        _app.Show("townmap:0");
+        await (await Item<MapItem>("map")).Walk!.Run();
+        Assert.Equal("walk:0", (await Front()).Subject);
+        WalkScene scene = (await Item<WalkItem>("walk")).Scene;
+        Assert.Null(scene.Picked);
+        LotQuote house = scene.Town.Lots.Where(lot => lot.ForSale && !lot.HasAuction && lot.Building.Length > 0).MinBy(lot => lot.Asking.Cents)!;
+        Assert.Contains(scene.Signs, sign => sign.Lot == house.Number && sign.Text.StartsWith('$'));
+
+        // Over a place that is not for sale stands what its owner would ask, like on the card.
+        LotQuote kept = scene.Town.Lots.First(lot => !lot.ForSale && !lot.Mine && !lot.HasAuction && lot.Leaseback.Length == 0 && lot.Building.Length > 0);
+        await scene.Tap(kept).Run();
+        Money asked = (await _session.Game.GetLotAsync(kept.Number))!.PriceNow;
+        Assert.NotEqual(Words.Short(kept.Value), Words.Short(asked));
+        Assert.Contains((await Item<WalkItem>("walk")).Scene.Signs, sign => sign.Lot == kept.Number && sign.Light && sign.Text == Words.Short(asked));
+        Assert.Equal(Words.Money(asked), (await Item<PanelItem>("picked")).About.Items.OfType<RowItem>().First().Value);
+
+        await scene.Tap(house).Run();
+        await Tap("From above", "sight");
+        await Tap("Walk there", "picked");
+        WalkScene after = (await Item<WalkItem>("walk")).Scene;
+        Assert.Equal((house.Number, WalkSight.Above, scene.Visit, scene.Goes + 1), (after.Picked!.Number, after.Sight, after.Visit, after.Goes));
+
+        await Tap("Offer", "picked");
+        Page offer = await Front();
+        Assert.Equal("buylot:" + house.Number, offer.Subject);
+        await offer.AllButtons().Single(button => button.Label.StartsWith("Offer $")).Run();
+        if ((await Front()).Screen == "warning") await (await Front()).AllButtons().First(button => button.Style == ButtonStyle.Main).Run();
+        Assert.Contains(world.Estate.Holdings, holding => holding.Owner == world.Player && holding.Lot == house.Number);
+        _app.Show("walk:0");
+        after = (await Item<WalkItem>("walk")).Scene;
+        Assert.Contains(after.Signs, sign => sign.Lot == house.Number && sign.Text == "Yours");
+        Assert.Contains((await Item<PanelItem>("picked")).Actions, button => button.Label == "Manage it");
+        await after.Leave!.Run();
+        Assert.DoesNotContain((await Front()).Items, item => item is PanelItem);
+
+        // A car that the player owns waits in the street.
+        Assert.Empty((await Item<WalkItem>("walk")).Scene.Owned);
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(20_000_000)));
+        foreach (string thing in new[] { "dayboat", "scooter", "supercar" }) Assert.True((await _session.Game.SubmitAsync(new BuyThing(thing))).Accepted);
+        after = (await Item<WalkItem>("walk")).Scene;
+        Assert.Equal("", after.Drives);
+        Assert.Equal(new[] { WalkRideKind.Supercar, WalkRideKind.Scooter }, after.Owned.Select(one => one.Kind));
+        await after.Take(after.Owned[0]).Run();
+        Assert.Equal(after.Owned[0].Id, (await Item<WalkItem>("walk")).Scene.Drives);
+        await Tap("Get out", "drive");
+        Assert.Equal("", (await Item<WalkItem>("walk")).Scene.Drives);
+    }
+
+    [Fact]
+    public async Task On_a_walk_one_goes_into_a_casino_and_plays_at_the_table_one_stands_at()
+    {
+        await Start();
+        GameWorld world = _session.Game!.World;
+        world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000)));
+        CasinoView place = (await _session.Game.GetCasinosAsync()).Places.Single(one => one.Id == "brass_magpie");
+        _app.Show("walk:" + LotMaker.PlaceOf(place.Lot));
+        WalkScene scene = (await Item<WalkItem>("walk")).Scene;
+        LotQuote lot = Assert.Single(scene.Town.Casinos);
+        Assert.Contains(scene.Signs, sign => sign.Lot == lot.Number && sign.Text == place.Name);
+        await scene.Tap(lot).Run();
+        await Tap("Go in", "picked");
+        CasinoGuest guest = world.GuestOf(world.Player)!;
+        Assert.True(guest.IsThere);
+        scene = (await Item<WalkItem>("walk")).Scene;
+        Assert.Equal(lot.Number, scene.Inside!.Number);
+        Assert.True(scene.HasRooms(scene.Inside));
+
+        // The page offers the game of the table one stands at, and nothing else.
+        Assert.DoesNotContain((await Front()).AllButtons(), button => button.Label.StartsWith("Play", StringComparison.Ordinal));
+        await scene.At!(CasinoGame.Blackjack).Run();
+        await Tap("Play blackjack", "inside");
+        Assert.Equal("blackjack", (await Front()).Screen);
+        int tries = 0;
+        do
+        {
+            while (guest.IsPlaying) await Tap("Stand");
+            await Tap("Deal for $10");
+        }
+        while (!guest.IsPlaying && tries++ < 20); // Somebody with 21 has nothing to decide.
+        Assert.True(guest.IsPlaying);
+
+        // Nobody leaves in the middle of a hand, but one may look around and come back to it.
+        await (await Front()).Back!.Run();
+        await Tap("Go out", "inside");
+        Assert.True(guest.IsThere);
+        Assert.NotNull((await Item<WalkItem>("walk")).Scene.Inside);
+        await Tap("Play on", "inside");
+        while (guest.IsPlaying) await Tap("Stand");
+        await (await Front()).Back!.Run();
+        await (await Item<WalkItem>("walk")).Scene.At!(CasinoGame.Slots).Run();
+        Assert.Contains((await Front()).AllButtons(), button => button.Label == "Play the slot machines");
+        await Tap("Go out", "inside");
+        Assert.False(guest.IsThere);
+        Assert.Null((await Item<WalkItem>("walk")).Scene.Inside);
+
+        // The casino's own page leads in as well.
+        _app.Show("casino:" + place.Id);
+        await Tap("Walk in");
+        Assert.True(guest.IsThere);
+        Assert.Equal(lot.Number, (await Item<WalkItem>("walk")).Scene.Inside!.Number);
+    }
+
+    [Fact]
+    public async Task On_a_walk_one_finds_the_dealers_of_the_city_and_sees_what_they_sell()
+    {
+        await Start();
+        foreach (string id in new[] { "cardealer", "bikedealer", "jeweler" })
+        {
+            _app.Show("dealer:" + id);
+            string name = (await Front()).Title;
+            await Tap("Walk there", "walk");
+            WalkScene scene = (await Item<WalkItem>("walk")).Scene;
+            LotQuote lot = scene.Town.Dealers.Single(one => one.Dealer == id);
+            Assert.Equal((lot.Number, name, _session.Game!.World.PlayerPerson.City), (scene.Picked!.Number, lot.Address, lot.CityIndex));
+            Assert.Contains(scene.Signs, sign => sign.Lot == lot.Number && sign.Text == name);
+            await Tap("Go in", "picked");
+            scene = (await Item<WalkItem>("walk")).Scene;
+            Assert.True(scene.HasRooms(scene.Inside!));
+            Assert.Equal(id == "cardealer" ? WalkTrade.Cars : id == "bikedealer" ? WalkTrade.Bikes : WalkTrade.Jeweler, scene.PlanOf(scene.Inside!).Trade);
+            await Tap("See what they sell", "inside");
+            Assert.Equal("dealer:" + id, (await Front()).Subject);
+            _app.Show("walk:" + LotMaker.PlaceOf(lot.Number));
+            await Tap("Go out", "inside");
+            Assert.Null((await Item<WalkItem>("walk")).Scene.Inside);
+        }
     }
 
     [Fact]
@@ -1226,7 +1360,7 @@ public sealed class PageTests : IDisposable
             if (step % 200 == 117) _app.Show("worth");
             if (step % 120 == 101) _app.Show(new[] { "desk:peach", "desk:vantree" }[step / 120 % 2]);
             if (step % 200 == 115) _app.ShowSheet("yourlist:peach");
-            if (step % 40 == 6) _app.Show(new[] { "town:0", "townmap:3", "citylots:0", "savedlots", "town:9", "lot:12", "citysales:0" }[step / 40 % 7]);
+            if (step % 40 == 6) _app.Show(new[] { "town:0", "townmap:3", "citylots:0", "savedlots", "town:9", "lot:12", "citysales:0", "walk:4" }[step / 40 % 8]);
             if (step % 200 == 7) _app.ShowSheet("sortlots:town");
             if (step % 50 == 11) _app.Show(new[] { "goal", "richlist", "achievements", "records" }[choices.NextBelow(4)]);
             if (step % 100 == 61 && (await _session.Game!.GetRichListAsync()).Rows.Find(row => row.Number > 0) is { } someone) _app.Show("rich:" + someone.Number);
@@ -1555,7 +1689,7 @@ public sealed class PageTests : IDisposable
     public async Task Every_main_screen_has_an_explanation()
     {
         await Start();
-        foreach (string screen in new[] { "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankadvanced:1", "bankguide", "bankguide:3", "bankguide:7", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "shore", "auctions" })
+        foreach (string screen in new[] { "walk:0", "market", "economy", "reserve", "cases", "case:1", "askreserve:lot:1", "portfolio", "worth", "coming", "orders", "money", "journal", "property", "companies", "news", "profile", "work", "study", "living", "debts", "taxes", "credit", "borrow", "bankruptcy", "loan:starter_loan", "newcard:secured_card", "company:gold_fund", "sheet:peach", "good:paper", "firms", "freight", "route:rail-north-east", "keep:paper", "stories", "launches", "launch:1", "launchpack:x.csv", "founding", "founding:coffee_shop", "gopublic:1", "firmshares:1", "firmowner:1", "soon:Nobody", "feedback", "offer:peach", "boss:peach", "banks", "openbank", "openbank:national", "bank:1", "bankadvanced:1", "bankguide", "bankguide:3", "bankguide:7", "bankplan:1", "bankboss:1", "bankmoney:1", "bankloan:1", "bankbranches:1", "bankrules:1", "banksell:1", "family", "partner", "newchild", "passing", "trusts", "newtrust", "town:0", "townmap:0", "citylots:0", "savedlots", "lot:0", "grand", "ranches", "shore", "auctions" })
         {
             _app.Show(screen);
             await Tap("?");

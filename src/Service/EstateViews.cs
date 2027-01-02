@@ -206,6 +206,9 @@ namespace Tycoon.Service
         public bool IsGift => Casino.StartsWith(GivingReader.Gift, System.StringComparison.Ordinal);
         public string GiftNumber => IsGift ? Casino.Substring(GivingReader.Gift.Length) : "";
 
+        /// <summary>The dealer that stands here, such as "cardealer", or empty. Nobody can buy such a lot either.</summary>
+        public string Dealer = "";
+
         /// <summary>For a casino or a gift of the player that is being built: the day it opens.</summary>
         public GameDate Ready;
 
@@ -301,6 +304,9 @@ namespace Tycoon.Service
 
         /// <summary>Casinos and stadiums. They fill whole blocks that were parks.</summary>
         public List<LotQuote> Casinos { get; } = new List<LotQuote>();
+
+        /// <summary>The dealers of cars, motorcycles and jewelry, who share what was a park in one neighborhood of each city. So far only the walk shows them.</summary>
+        public List<LotQuote> Dealers { get; } = new List<LotQuote>();
         public List<SpaceView> Spaces { get; } = new List<SpaceView>();
         public GameDate Today;
     }
