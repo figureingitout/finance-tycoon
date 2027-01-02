@@ -49,9 +49,6 @@ press_below "Save a copy" 6
 shot saved
 adb shell 'ls -lR /sdcard/Download' | tee downloads.txt
 grep -q Alex downloads.txt || miss "The copy is not in Downloads."
-press_below "Check this" 1
-see "Self-test passed" 15
-shot self-test
 
 # Closed and opened again, the run is still there.
 adb shell input keyevent HOME
@@ -60,11 +57,6 @@ sleep 6
 for i in $(seq 1 30); do
   adb shell dumpsys alarm > alarms.txt || true
   if grep -q "Alarm{.*$id" alarms.txt; then break; fi
-  # Android stops apps in the background. If that kept the game from planning them, say so, and let it go on.
-  if [ "$i" = 12 ]; then
-    echo "::warning::After 50 seconds no notification was planned."
-    adb shell am unfreeze --sticky "$id" || true
-  fi
   sleep 4
 done
 echo "Looked $i times."
@@ -89,8 +81,7 @@ shot copies
 press "Tap to add" 10
 shot added
 see "Alex, $"
-# The same with Android's own list of files.
-if ! where "Copies" > /dev/null; then adb shell input keyevent BACK; sleep 3; fi
+# The same with Android's own list of files, which opens in Downloads.
 press_below "Copies"
 adb shell input tap 540 2222 # Pick a file. Dark letters on yellow are hard to find.
 sleep 8
@@ -98,3 +89,17 @@ shot picker
 press "Bricks and" 4
 press "Alex" 8
 shot picked
+see "Copies"
+adb shell input keyevent BACK
+sleep 3
+
+# Last, because this takes minutes on a simulated phone, and the game cannot do anything else meanwhile.
+adb shell am force-stop "$id"
+open_app 40
+press_below "Open" 15
+shot opened
+press "Profile"
+press_if "Settings"
+press_below "Check this" 1
+see "Self-test passed" 120
+shot self-test
