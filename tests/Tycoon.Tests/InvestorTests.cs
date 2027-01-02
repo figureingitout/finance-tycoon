@@ -75,7 +75,9 @@ public sealed class InvestorTests
         Assert.Equal(kinds, Enumerable.Range(0, world.Investors.Count).Select(i => world.Investors.KindOf(i).Id));
         Assert.Contains(world.HedgeFunds.Funds, fund => fund.Bets.Exists(bet => world.HedgeFunds.SharesOf(fund, bet.Listing) < 0));
 
-        // All of them together stay small next to a company.
+        // All of them together stay small next to a company. Private investors stop at one eighth, and one large order can take them a little further.
+        for (int i = 0; i < world.Exchange.Listings.Count; i++)
+            if (world.Companies.At(i) != null) Assert.InRange((double)world.Investors.SharesOf(i) / Math.Max(1, world.Exchange.Listings[i].Shares), 0, 0.20);
         for (int i = 0; i < world.Exchange.Listings.Count; i++)
             if (world.Companies.At(i) != null) Assert.InRange((double)(world.HedgeFunds.HeldTogether(i) + world.Investors.SharesOf(i)) / Math.Max(1, world.Exchange.Listings[i].Shares), -0.30, 0.40);
 

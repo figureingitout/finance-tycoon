@@ -350,13 +350,20 @@ namespace Tycoon.Sim.Actors
             return kind.TooDear > Fix.Zero && _companies.At(held.Place - 1) is Company company && Fix.Ratio(book.Last - company.Value, Math.Max(1, company.Value)) > kind.TooDear;
         }
 
-        /// <summary>The share that somebody has put the least into. Savings go there once every place is taken.</summary>
+        /// <summary>
+        /// The share that somebody has put the least into, out of those they may buy more of, or -1. Savings go there once every
+        /// place is taken. Without the limit, all of them would buy up small companies over the years.
+        /// </summary>
         private int Smallest(int person)
         {
-            int best = person * Slots;
-            for (int k = best + 1, end = best + Slots; k < end; k++) if (_holdings[k].Paid < _holdings[best].Paid) best = k;
-            return _holdings[best].Place - 1;
+            int best = -1;
+            for (int k = person * Slots, end = k + Slots; k < end; k++)
+                if (HasRoom(_holdings[k].Place - 1) && (best < 0 || _holdings[k].Paid < _holdings[best].Paid)) best = k;
+            return best < 0 ? -1 : _holdings[best].Place - 1;
         }
+
+        /// <summary>Whether all of them together own so little of a company that they buy more of it.</summary>
+        private bool HasRoom(int listing) => _exchange.Traders[_trader].SharesOf(listing) <= _exchange.Listings[listing].Shares / MostTogether;
 
         /// <summary>The share that somebody likes best among a few they happen to look at, or -1.</summary>
         private int Choose(InvestorStyle kind, out InvestorReason reason)
@@ -369,7 +376,7 @@ namespace Tycoon.Sim.Actors
                 Company company = _companies.Companies[(int)_rng.NextBelow(_companies.Companies.Count)];
                 if (company.State > CompanyState.Failing || company.Listing < 0) continue;
                 Listing book = _exchange.Listings[company.Listing];
-                if (book.IsHalted || book.Shares <= 0 || _exchange.Traders[_trader].SharesOf(company.Listing) > book.Shares / MostTogether) continue;
+                if (book.IsHalted || book.Shares <= 0 || !HasRoom(company.Listing)) continue;
                 Fix likes = kind.Whim * Unit(), first = likes;
                 InvestorReason why = InvestorReason.Whim;
                 if (kind.Trend != Fix.Zero) Add(kind.Trend * Fix.Ratio(book.Last - book.Average, book.Average), InvestorReason.RisingForMonths, ref likes, ref first, ref why);
