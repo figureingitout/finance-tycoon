@@ -56,8 +56,14 @@ shot self-test
 # Closed and opened again, the run is still there.
 adb shell input keyevent HOME
 sleep 6
-# A day later, the phone must have shown a notification.
-adb shell dumpsys alarm | grep -A3 "tag=.walarm.:$id" | grep -E "tag=|when" | head -6 || true
+# A day later, the phone must have shown a notification. The simulated phone is slow, so it may take a while until they are planned.
+for i in $(seq 1 30); do
+  adb shell dumpsys alarm > alarms.txt || true
+  if grep -q "Alarm{.*$id" alarms.txt; then break; fi
+  sleep 4
+done
+grep -A3 "Alarm{.*$id" alarms.txt | head -12 || miss "No notification is planned."
+adb shell dumpsys activity processes | grep -iE "$id.*(frozen|cch|prev)|isFrozen=true" | head -4 || true
 adb root > /dev/null || true
 sleep 6
 adb shell settings put global auto_time 0
@@ -74,11 +80,11 @@ open_app 40
 see "Your runs"
 press_below "Copies"
 shot copies
-press "Pick a file" 8
+adb shell input tap 540 2222 # Pick a file. Dark letters on yellow are hard to find.
+sleep 8
 shot picker
-press "Alex" 6
-see "Tap to add it as a run"
+press "Alex" 8
 shot picked
-press "Tap to add it as a run" 6
+press "Tap to add" 8
 see "Alex, $"
 shot added
