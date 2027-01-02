@@ -357,7 +357,7 @@ namespace Tycoon.App
                 _phone = phone;
                 _stale = true;
             }
-            if (_toast.Length > 0 && Time.unscaledTime > _toastUntil && !_drawer.IsPressed)
+            if (_toast.Length > 0 && Time.realtimeSinceStartup > _toastUntil && !_drawer.IsPressed)
             {
                 _toast = "";
                 _stale = true;
@@ -522,7 +522,7 @@ namespace Tycoon.App
             _toast = message;
             _result = null;
             _toastOpens = opens;
-            _toastUntil = Time.unscaledTime + ShortestToast + message.Length * SecondsPerLetter;
+            _toastUntil = Time.realtimeSinceStartup + ShortestToast + message.Length * SecondsPerLetter; // Not from when this frame began. After work that takes seconds, the message would be gone at once.
             if (AssistiveSupport.isScreenReaderEnabled) AssistiveSupport.notificationDispatcher.SendAnnouncement(PhoneFeel.IsAndroid ? AndroidWords.For(message) : message);
         }
 

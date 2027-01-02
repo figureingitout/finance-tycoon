@@ -57,12 +57,14 @@ shot self-test
 adb shell input keyevent HOME
 sleep 6
 # A day later, the phone must have shown a notification.
-adb root > /dev/null
-sleep 5
-adb shell "date @$(($(date +%s) + 110000))" > /dev/null
-sleep 20
-adb shell dumpsys notification --noredact | grep -A25 "NotificationRecord.*$id" | grep -E "NotificationRecord|android.title|android.text" | head -6 | tee notes.txt
-grep -q "$id" notes.txt || miss "There was no notification."
+adb shell dumpsys alarm | grep -A3 "tag=.walarm.:$id" | grep -E "tag=|when" | head -6 || true
+adb root > /dev/null || true
+sleep 6
+adb shell settings put global auto_time 0
+adb shell "date @$(($(date +%s) + 190000))" || miss "The date could not be changed."
+sleep 25
+adb shell dumpsys notification --noredact > notes.txt || true
+grep -A40 "NotificationRecord.*$id" notes.txt | grep -E "NotificationRecord|android.title|android.text" | head -6 || miss "There was no notification."
 adb shell cmd statusbar expand-notifications
 sleep 4
 shot notification
