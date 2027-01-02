@@ -20,11 +20,11 @@
     "silver_days": 0
   },
   "era": "modern",
-  "content_version": "0.46.0",
+  "content_version": "0.47.0",
   "engine_version": 28,
   "end_tick": 43824,
   "end_minute": 0,
-  "final_hash": "f4477d860c3407ab",
+  "final_hash": "d57edbc91064077b",
   "commands": [
     {
       "tick": 81,
