@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.widget.Toast;
@@ -25,7 +26,8 @@ public final class PickActivity extends Activity {
         super.onCreate(state);
         if (state != null) return; // Android made this again, and the list is already open.
         try {
-            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1);
+            Uri downloads = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download"); // Copies are there. Without this, the list may start empty.
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(DocumentsContract.EXTRA_INITIAL_URI, downloads), 1);
         } catch (ActivityNotFoundException error) {
             say("This phone has no app for picking files.");
             finish();

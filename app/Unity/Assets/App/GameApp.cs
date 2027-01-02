@@ -206,6 +206,9 @@ namespace Tycoon.App
         private async void Leave()
         {
             _watch.Restart();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidPhone.BeginFinish();
+#endif
             try
             {
                 await _screens.LeaveAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -215,6 +218,10 @@ namespace Tycoon.App
                 Debug.LogException(error); // The run itself is saved first.
             }
             SaveSettings();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidPhone.EndFinish();
+            Debug.Log("Leaving the game took " + _watch.ElapsedMilliseconds + " ms.");
+#endif
             if (_reports == null) return;
             _reports.Time("saving when the app is left", _watch.Elapsed.TotalMilliseconds, 1000);
             float used = _battery - SystemInfo.batteryLevel;
@@ -623,7 +630,11 @@ namespace Tycoon.App
                 string saves = SaveCheck.Run(_session.Pack, Path.Combine(Application.temporaryCachePath, "save-check"));
                 string wrong = NumberCheck.Problem();
                 if (wrong.Length > 0) return "Self-test FAILED. " + wrong;
-                return (outcome.Matched ? "Self-test passed" : "Self-test FAILED. " + outcome.Message) + " in " + replaying + " ms, " + outcome.FinalHash.ToString("x16") + ".\n" + saves;
+                string result = (outcome.Matched ? "Self-test passed" : "Self-test FAILED. " + outcome.Message) + " in " + replaying + " ms, " + outcome.FinalHash.ToString("x16") + ".\n" + saves;
+#if UNITY_ANDROID && !UNITY_EDITOR
+                Debug.Log(result); // The trial on a simulated phone reads it.
+#endif
+                return result;
             }
             catch (Exception error)
             {

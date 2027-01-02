@@ -60,6 +60,10 @@ namespace Tycoon.App
         public static float KeyboardPart => Edges[4];
         public static bool ReducesMotion => _reducesMotion;
         public static void Knock() => Java.CallStatic("knock");
+
+        /// <summary>Around the work that is done when the game is left. Without it, Android may stop a slow phone in the middle of it.</summary>
+        public static void BeginFinish() => Java.CallStatic("beginFinish");
+        public static void EndFinish() => Java.CallStatic("endFinish");
         public static void Leave() => Java.CallStatic("leave");
 
         // ---- Files --------------------------------------------------------------------------------------------------

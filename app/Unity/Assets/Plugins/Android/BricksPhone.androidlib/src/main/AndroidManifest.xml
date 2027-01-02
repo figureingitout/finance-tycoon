@@ -9,6 +9,8 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+        <!-- Gives the game the time to finish saving and planning when it is left. -->
+        <service android:name=".Finish" android:exported="false" />
         <!-- Lies unseen over the game while the player picks a file. -->
         <activity android:name=".PickActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" />
         <!-- Lets the app that the player shares a picture with read that one picture. -->

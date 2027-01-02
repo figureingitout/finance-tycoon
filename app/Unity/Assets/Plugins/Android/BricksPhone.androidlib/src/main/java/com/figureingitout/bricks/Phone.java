@@ -233,6 +233,10 @@ public final class Phone {
         activity.runOnUiThread(() -> activity.startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.getPackageName())));
     }
 
+    /** Around the work that is done when the game is left, which takes a while on a slow phone. */
+    public static void beginFinish() { Finish.begin(activity); }
+    public static void endFinish() { Finish.end(activity); }
+
     public static void clearNotes() { Notes.clear(activity); }
 
     public static void planNotes(long[] at, String[] titles, String[] texts, String[] opens, boolean[] quiet) { Notes.plan(activity, at, titles, texts, opens, quiet); }
