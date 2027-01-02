@@ -101,7 +101,14 @@ shot opened
 adb shell input tap 540 2268 # Done, below what happened in the two days. Dark letters on yellow again.
 sleep 4
 press "Profile"
-press_if "Settings"
+press_below "Settings"
 press_below "Check this" 1
-see "Self-test passed" 120
+# The message stays for a few seconds only, so the picture is taken as soon as the app's log has the result.
+for i in $(seq 1 300); do
+  adb logcat -d -s Unity:I > check.txt || true
+  if grep -q "Self-test" check.txt; then break; fi
+  sleep 2
+done
 shot self-test
+grep -A3 "Self-test" check.txt | head -5 || true
+grep -q "Self-test passed" check.txt || miss "The phone check did not pass."
