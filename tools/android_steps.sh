@@ -60,8 +60,14 @@ sleep 6
 for i in $(seq 1 30); do
   adb shell dumpsys alarm > alarms.txt || true
   if grep -q "Alarm{.*$id" alarms.txt; then break; fi
+  # Android stops apps in the background. If that kept the game from planning them, say so, and let it go on.
+  if [ "$i" = 12 ]; then
+    echo "::warning::After 50 seconds no notification was planned."
+    adb shell am unfreeze --sticky "$id" || true
+  fi
   sleep 4
 done
+echo "Looked $i times."
 grep -A3 "Alarm{.*$id" alarms.txt | head -12 || miss "No notification is planned."
 adb shell dumpsys activity processes | grep -iE "$id.*(frozen|cch|prev)|isFrozen=true" | head -4 || true
 adb root > /dev/null || true
@@ -80,11 +86,15 @@ open_app 40
 see "Your runs"
 press_below "Copies"
 shot copies
+press "Tap to add" 10
+shot added
+see "Alex, $"
+# The same with Android's own list of files.
+if ! where "Copies" > /dev/null; then adb shell input keyevent BACK; sleep 3; fi
+press_below "Copies"
 adb shell input tap 540 2222 # Pick a file. Dark letters on yellow are hard to find.
 sleep 8
 shot picker
+press "Bricks and" 4
 press "Alex" 8
 shot picked
-press "Tap to add" 8
-see "Alex, $"
-shot added
