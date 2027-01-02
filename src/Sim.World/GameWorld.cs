@@ -36,6 +36,9 @@ namespace Tycoon.Sim.World
 
         /// <summary>Something happened to the whole country, a line of business or a city. The message says it all.</summary>
         WorldNews = 10,
+
+        /// <summary>Something happened to a coin, or to all of them. The message says it all.</summary>
+        CoinNews = 11,
     }
 
     /// <summary>Something that happened, for screens and notifications. Never read back by the simulation.</summary>
@@ -86,7 +89,7 @@ namespace Tycoon.Sim.World
     public sealed partial class GameWorld
     {
         /// <summary>Raise this whenever a change to the engine changes results. Replays only match within a version.</summary>
-        public const int EngineVersion = 23;
+        public const int EngineVersion = 28;
 
         private const int TaxHour = 5;
         private static readonly Fix LargestShock = Fix.Ratio(20, 100);
@@ -118,10 +121,12 @@ namespace Tycoon.Sim.World
             Rules = (rules ?? new RunRules()).Copy();
             string? problem = Rules.Problem();
             if (problem != null) throw new ArgumentException(problem, nameof(rules));
-            StartInfo? start = Rules.Start.Length == 0 ? settings.Life.Starts[0] : settings.Life.FindStart(Rules.Start);
-            if (start == null) throw new ArgumentException("This era has no background called " + Rules.Start + ".", nameof(rules));
+            Challenge = ChallengeOf(Rules);
+            string background = Challenge?.Start ?? Rules.Start;
+            StartInfo? start = background.Length == 0 ? settings.Life.Starts[0] : settings.Life.FindStart(background);
+            if (start == null) throw new ArgumentException("This era has no background called " + background + ".", nameof(rules));
 
-            if (Rules.City.Length > 0 && (settings.Map == null || settings.Map.FindCity(Rules.City) < 0)) throw new ArgumentException("There is no city called " + Rules.City + " on the map.", nameof(rules));
+            if (Rules.City.Length > 0 && (settings.Map == null || !settings.Map.IsHomeCity(Rules.City))) throw new ArgumentException("There is no city called " + Rules.City + " on the map.", nameof(rules));
 
             _clock = new GameClock(settings.Start);
             _macro = new MacroEngine(settings.Macro, Rng.ForStream(seed, "macro"), settings.Start) { MakesSlumps = settings.Events == null };
@@ -139,13 +144,14 @@ namespace Tycoon.Sim.World
 
             _life.WealthOf = NetWorthOf;
             _life.RentOf = RentIncome;
+            _life.TownAdds = TownAdds;
 
             Player = _actors.Add(Rules.PlayerName, Role.Player);
             PlayerCash = _ledger.Open(Player, AccountKind.Cash);
             AccountId taxSavings = _ledger.Open(Player, AccountKind.TaxSavings);
             _life.Add(Player, start, settings.Start, PlayerCash, taxSavings, _ledger.Open(Player, AccountKind.Retirement));
             _taxes.Register(Player, PlayerCash, taxSavings);
-            Money cash = Rules.StartingCash >= Money.Zero ? Rules.StartingCash : start.Cash;
+            Money cash = Challenge != null ? Challenge.Cash : Rules.StartingCash >= Money.Zero ? Rules.StartingCash : start.Cash;
             if (cash > Money.Zero) _ledger.Transfer(MoneyIssuer, PlayerCash, cash);
             if (settings.Goods != null) OpenGoods(settings.Goods);
             if (settings.Firms != null && settings.Goods != null) OpenFirms(settings.Firms);
@@ -165,6 +171,9 @@ namespace Tycoon.Sim.World
             if (settings.Map?.Country != null) OpenAnimals();
             if (!awaitsSave) OpenBuyers();
             if (settings.Casinos != null) OpenCasinos();
+            if (settings.Giants != null && settings.Map != null) OpenGiants();
+            if (settings.Giving != null && HasEstate) OpenGiving();
+            if (!awaitsSave && Challenge != null) OpenChallenge(Challenge);
         }
 
         /// <summary>Rebuilds a world from a save. The log is checked against its own chain of fingerprints.</summary>
@@ -213,6 +222,9 @@ namespace Tycoon.Sim.World
             s.Group("casino", SyncCasinos);
             s.Group("animals", SyncAnimals);
             s.Group("managers", SyncManagers);
+            s.Group("trade", SyncTrade);
+            s.Group("giants", SyncGiants);
+            s.Group("giving", SyncGiving);
         }
 
         public ulong Seed { get; }
@@ -253,6 +265,7 @@ namespace Tycoon.Sim.World
 
             StepBanks();
             StepGoods();
+            StepTrade();
             StepStorage();
             StepFirms();
             StepTrips();
@@ -260,6 +273,7 @@ namespace Tycoon.Sim.World
             StepThings();
             StepCasinos();
             StepAnimals();
+            StepGiants();
             StepOffices();
             StepWorks();
             StepLeases();
@@ -278,6 +292,7 @@ namespace Tycoon.Sim.World
             StepDeaths();
             StepRivals();
             StepChoices();
+            StepGiving();
             StepGoal();
             AnnounceNotices();
         }
@@ -381,6 +396,9 @@ namespace Tycoon.Sim.World
                 HashOf("own_funds", h => SyncOwnFunds(new HashSync(h))),
                 HashOf("casino", h => SyncCasinos(new HashSync(h))),
                 HashOf("managers", h => SyncManagers(new HashSync(h))),
+                HashOf("trade", h => SyncTrade(new HashSync(h))),
+                HashOf("giants", h => SyncGiants(new HashSync(h))),
+                HashOf("giving", h => SyncGiving(new HashSync(h))),
                 HashOf("commands", h =>
                 {
                     h.Write((long)_log.Count);
@@ -438,6 +456,7 @@ namespace Tycoon.Sim.World
             }
             Person person = _life.PersonOf(actor);
             if (MayNotAct(person, command, out message)) return CommandCode.NotAvailable;
+            if (IsLeftOut(actor, command, out message)) return CommandCode.NotAllowed;
             if (IsStopped(actor, MovesMoney(command), out message)) return CommandCode.NotAllowed;
             if (person.Credit.Filing && MovesMoney(command))
             {
@@ -471,6 +490,10 @@ namespace Tycoon.Sim.World
                 case CancelOrder c: return ApplyCancel(person, c, out message);
                 case ChangeOrder c: return ApplyChange(person, c, out message);
                 case RollFuture c: return ApplyRoll(person, c, out message);
+                case TradeOptions c: return ApplyOptions(person, c, out message);
+                case CancelOptionOrder c: return ApplyCancelOptions(person, c, out message);
+                case UseOptions c: return ApplyUseOptions(person, c, out message);
+                case MoveCoins c: return ApplyMoveCoins(person, c, out message);
                 case MoveBrokerageCash c: return ApplyMoveCash(person, c, out message);
                 case SetMargin c: return ApplyMargin(person, c, out message);
                 case BidForLaunch c: return ApplyBid(person, c, out message);
@@ -489,9 +512,11 @@ namespace Tycoon.Sim.World
                 case PlaceCommand c: return ApplyToPlace(person, c, out message);
                 case RivalCommand c: return ApplyToRivals(actor, c, out message);
                 case ThingCommand c: return ApplyToThings(person, c, out message);
+                case GiantCommand c: return ApplyToGiants(person, c, out message);
                 case FundCommand c: return ApplyToFund(person, c, out message);
                 case ManagerCommand c: return ApplyToManager(person, c, out message);
                 case CasinoCommand c: return ApplyToCasino(person, c, out message);
+                case GivingCommand c: return ApplyToGiving(person, c, out message);
                 case Decide c: return ApplyDecide(person, c, out message);
                 default:
                     message = "This version of the game does not know that action.";

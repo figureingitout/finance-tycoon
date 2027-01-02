@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Service;
 using Tycoon.Sim.Assets;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
@@ -15,6 +16,8 @@ namespace Tycoon.Screens
     internal static class Words
     {
         public const string Disclaimer = "All companies are fictional. This is a game, not financial advice.";
+
+        public const string CoinDisclaimer = "All coins are fictional. This is a game, not financial advice.";
 
         private static CultureInfo Plain => CultureInfo.InvariantCulture;
 
@@ -30,6 +33,17 @@ namespace Tycoon.Screens
 
         /// <summary>Money for figures where every cent counts, such as what one tick is worth.</summary>
         public static string Cents(Money amount) => (amount.Cents < 0 ? "-$" : "$") + Math.Abs(amount.Cents / 100m).ToString("N2", Plain);
+
+        /// <summary>A number with the four digits that say the most, such as 1.12 or 0.7134.</summary>
+        public static string Digits(decimal value) => value.ToString(value >= 100 ? "N0" : value >= 1 ? "0.00" : "0.00##", Plain);
+
+        /// <summary>An amount of any money, rounded to what one remembers of it, such as 1.24 million.</summary>
+        public static string Rounded(decimal amount)
+        {
+            decimal size = Math.Abs(amount);
+            return size >= 1_000_000_000_000m ? (amount / 1_000_000_000_000m).ToString("0.00", Plain) + " trillion" : size >= 1_000_000_000m ? (amount / 1_000_000_000m).ToString("0.00", Plain) + " billion"
+                : size >= 1_000_000m ? (amount / 1_000_000m).ToString("0.00", Plain) + " million" : amount.ToString("N0", Plain);
+        }
 
         /// <summary>Large amounts in a few letters, such as $4.90T.</summary>
         public static string Short(Money amount)
@@ -54,6 +68,57 @@ namespace Tycoon.Screens
         /// <param name="price">In ten-thousandths of a dollar.</param>
         public static string Price(long price, bool exact = false) =>
             (price < 0 ? "-$" : "$") + (Math.Abs(price) / 10_000m).ToString(exact || Math.Abs(price) < 10_000 ? "#,0.00##" : "N2", Plain);
+
+        /// <param name="quote">Something whose price may be for some power of ten of it, such as a coin. The price of one is what people know.</param>
+        public static string Price(long price, QuoteView quote) => quote.IsCoin ? CoinEngine.PriceWords(price, quote.Power) : Price(price);
+        public static string Price(long price, AssetKind kind, int power) => kind == AssetKind.Coin ? CoinEngine.PriceWords(price, power) : Price(price);
+
+        /// <summary>The price of one coin as a player would type it, with five figures that count.</summary>
+        public static string Typed(long price, QuoteView quote)
+        {
+            if (!quote.IsCoin) return Typed(price);
+            decimal dollars = CoinEngine.CoinPrice(price, quote.Power);
+            int digits = 5;
+            for (decimal part = dollars; part > 0 && part < 0.1m && digits < 18; part *= 10) digits++;
+            return dollars >= 1 ? dollars.ToString("0.00", Plain) : dollars.ToString("0.00" + new string('#', digits - 2), Plain);
+        }
+
+        /// <summary>Reads a price that a player typed for one of something, into what the exchange counts in.</summary>
+        public static bool TryPrice(string text, QuoteView quote, out long price)
+        {
+            price = 0;
+            if (!decimal.TryParse(text.Replace("$", "").Replace(",", "").Trim(), NumberStyles.AllowDecimalPoint, Plain, out decimal typed) || typed <= 0 || typed > 10_000_000_000m) return false;
+            decimal units = typed * 10_000m;
+            for (int i = 0; i < quote.Power; i++) units *= 10;
+            for (int i = quote.Power; i < 0; i++) units /= 10;
+            if (units < 1 || units > Exchange.HighestPrice) return false;
+            price = (long)units;
+            return true;
+        }
+
+        /// <summary>Reads a number of coins, such as 0.25, into the units that the exchange counts in.</summary>
+        public static bool TryCoins(string text, int power, out long units)
+        {
+            units = 0;
+            if (!decimal.TryParse(text.Replace(",", "").Trim(), NumberStyles.AllowDecimalPoint, Plain, out decimal typed) || typed <= 0 || typed > 1_000_000_000_000_000_000m) return false;
+            for (int i = 0; i < power; i++) typed /= 10;
+            for (int i = power; i < 0; i++) typed *= 10;
+            if (typed < 1 || typed > Exchange.MostShares) return false;
+            units = (long)typed;
+            return true;
+        }
+
+        /// <summary>A number of coins as a player would type it.</summary>
+        public static string TypedCoins(long units, int power) => CoinEngine.Words(units, power).Replace(",", "");
+
+        public static string Coins(long units, int power)
+        {
+            string text = CoinEngine.Words(Math.Abs(units), power);
+            return text + (text == "1" ? " coin" : " coins");
+        }
+
+        /// <summary>How much of something there is, without a word for it.</summary>
+        public static string Amount(long number, QuoteView quote) => quote.IsCoin ? CoinEngine.Words(number, quote.Power) : Number(number);
 
         /// <summary>A price without the sign, as a player would type it.</summary>
         public static string Typed(long price) => (price / 10_000m).ToString(price < 10_000 ? "0.00##" : "0.00", Plain);
@@ -102,12 +167,12 @@ namespace Tycoon.Screens
         public static Money AnAcre(Money price, long squareFeet) => Sim.Core.Money.FromCents(WideMath.MulDiv(price.Cents, SquareFeetInAcre, Math.Max(1, squareFeet)));
 
         public static string Units(long number, AssetKind kind) => Count(Math.Abs(number), UnitName(kind));
-        public static string Units(long number, QuoteView quote) => Units(number, quote.Kind, quote.Full);
-        public static string Units(long number, AssetKind kind, int full) => kind == AssetKind.Future || kind == AssetKind.Currency ? Sim.Contracts.ContractEngine.Words(Math.Abs(number), full) : Units(number, kind);
+        public static string Units(long number, QuoteView quote) => Units(number, quote.Kind, quote.Full, quote.Power);
+        public static string Units(long number, AssetKind kind, int full, int power = 0) => kind == AssetKind.Coin ? Coins(number, power) : kind == AssetKind.Future || kind == AssetKind.Currency ? Sim.Contracts.ContractEngine.Words(Math.Abs(number), full) : Units(number, kind);
 
         /// <summary>How much trades or waits in a market. Nobody counts the odd micro contract there.</summary>
         public static string Lots(long number, QuoteView quote) => quote.Full > 1 && number >= quote.Full ? Count(number / quote.Full, "contract") : Units(number, quote);
-        public static string UnitName(AssetKind kind) => kind == AssetKind.Bond ? "bond" : kind == AssetKind.Future || kind == AssetKind.Currency ? "contract" : "share";
+        public static string UnitName(AssetKind kind) => kind == AssetKind.Coin ? "coin" : kind == AssetKind.Bond ? "bond" : kind == AssetKind.Future || kind == AssetKind.Currency ? "contract" : "share";
         public static string Chance(Fix share) => share < Fix.Ratio(1, 100) ? "Under 1%" : decimal.Truncate(share.ToDecimal() * 100).ToString(Plain) + "%";
 
         public static Tone ToneOf(Fix change) => change > Fix.Zero ? Tone.Up : change < Fix.Zero ? Tone.Down : Tone.Quiet;
@@ -163,6 +228,7 @@ namespace Tycoon.Screens
             if (quote.Kind == AssetKind.Share) return quote.State == CompanyState.Failing ? "Bankrupt" : quote.State == CompanyState.BeingBought ? "Being bought" : SectorName(quote.Sector);
             if (quote.Kind == AssetKind.Bond) return quote.Rating == 0 ? "Government" : "Rated " + RatingName(quote.Rating);
             if (quote.Kind == AssetKind.Future) return "Until " + quote.Ends.Words;
+            if (quote.IsCoin) return quote.IsDead ? "Gone" : quote.IsDown ? "Network down" : !quote.IsSmall ? "Main coin" : quote.IsNew ? "New small coin" : "Small coin";
             if (quote.Kind == AssetKind.Currency) return "Per " + quote.PricedPer;
             if (quote.Multiple < 0) return "Daily, the other way";
             if (quote.Multiple > 1) return "Daily, " + quote.Multiple + " times the move";
@@ -204,6 +270,7 @@ namespace Tycoon.Screens
             bool contract = kind == AssetKind.Future || kind == AssetKind.Currency;
             if (contract && side == TradeSide.Buy) return new[] { TradeReason.LooksCheap, TradeReason.PriceTrend, TradeReason.News, TradeReason.Interest, TradeReason.Protects, TradeReason.TryingItOut };
             if (contract && side == TradeSide.Short) return new[] { TradeReason.FallingPrice, TradeReason.News, TradeReason.Interest, TradeReason.Protects, TradeReason.TryingItOut };
+            if (kind == AssetKind.Coin && side == TradeSide.Buy) return new[] { TradeReason.LooksCheap, TradeReason.PriceTrend, TradeReason.News, TradeReason.LongTerm, TradeReason.TryingItOut };
             switch (side)
             {
                 case TradeSide.Buy:

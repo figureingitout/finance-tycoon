@@ -9,6 +9,7 @@ using Newtonsoft.Json.Linq;
 using Tycoon.Content;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Credit;
+using Tycoon.Sim.Tax;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Service
@@ -130,7 +131,7 @@ namespace Tycoon.Service
     public sealed class SaveFile
     {
         /// <summary>Raise this when the layout changes, and add a step to <see cref="SaveMigrations"/>.</summary>
-        public const int Format = 37;
+        public const int Format = 43;
 
         private const string Mark = "TYCOON-SAVE";
         private readonly JObject _body;
@@ -773,7 +774,123 @@ namespace Tycoon.Service
                 if (casino["guests"] != null) casino["map"] = new JObject { ["placed"] = 0, ["grounds"] = new JArray() };
                 foreach (JToken entry in (JArray)CommandLog.Need(body, "log")) if ((string?)entry["kind"] == "found_firm") CommandLog.Need((JObject)entry, "data")["city"] = "";
             },
+
+            // Format 37 had eight invented countries. Each became a real one, and what people held in its money stays theirs.
+            // Buildings stood in one country only. The other countries and trade with them open when the save is loaded, and nobody has earned anything there yet.
+            (header, body) =>
+            {
+                RenameMoney(body);
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["trade"] = new JObject { ["open"] = 0 };
+                var estate = (JObject)CommandLog.Need(state, "estate");
+                if ((bool)CommandLog.Need(estate, "open"))
+                {
+                    ulong seed = CommandLog.FromHex(CommandLog.Need(body, "seed"));
+                    var market = (JObject)CommandLog.Need(estate, "market");
+                    estate["random_abroad"] = Stream(seed, "estate abroad");
+                    market["random_abroad"] = Stream(seed, "cities abroad");
+                    market["economies"] = new JArray();
+                }
+                var firms = (JObject)CommandLog.Need(state, "firms");
+                if ((bool)CommandLog.Need(firms, "open"))
+                {
+                    firms["random_abroad"] = Stream(CommandLog.FromHex(CommandLog.Need(body, "seed")), "firms abroad");
+                    foreach (JToken firm in CommandLog.Need(firms, "firms")) firm["country"] = "";
+                }
+                foreach (JToken file in CommandLog.Need((JObject)CommandLog.Need(state, "tax"), "files"))
+                    foreach (string added in new[] { "abroad_profit", "abroad_profit_tax", "abroad_short_gains", "abroad_long_gains", "abroad_gains_tax" }) file["year"]![added] = 0;
+            },
+
+            // Format 38 had no crypto. It is listed when the save is loaded, and nothing before it traded day and night.
+            (header, body) =>
+            {
+                var market = (JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market");
+                if (!(bool)CommandLog.Need(market, "open")) return;
+                foreach (JToken listing in (JArray)CommandLog.Need((JObject)CommandLog.Need(market, "exchange"), "listings")) listing["never_closes"] = 0;
+                market["coins"] = new JObject { ["open"] = 0 };
+                foreach (JToken account in (JArray)CommandLog.Need((JObject)CommandLog.Need(market, "broker"), "accounts")) account["wallet"] = new JArray();
+            },
+
+            // Format 39 had no options.
+            (header, body) =>
+            {
+                var market = (JObject)CommandLog.Need((JObject)CommandLog.Need(body, "state"), "market");
+                if (!(bool)CommandLog.Need(market, "open")) return;
+                var broker = (JObject)CommandLog.Need(market, "broker");
+                broker["option_maker"] = -1;
+                foreach (JToken account in (JArray)CommandLog.Need(broker, "accounts"))
+                {
+                    account["options"] = new JArray();
+                    account["option_orders"] = new JArray();
+                    account["option_history"] = new JArray();
+                }
+            },
+
+            // Format 40 had no giant projects. They open when the save is loaded.
+            (header, body) => ((JObject)CommandLog.Need(body, "state"))["giants"] = new JObject { ["open"] = 0 },
+
+            // In format 41 nobody gave anything away, nobody remembered a deal, and no owner called anybody first.
+            (header, body) =>
+            {
+                var state = (JObject)CommandLog.Need(body, "state");
+                state["giving"] = new JObject { ["open"] = 0 };
+                if (CommandLog.Need(state, "estate")["leasebacks"] != null) state["estate"]!["calls"] = new JArray();
+                var tax = (JObject)CommandLog.Need(state, "tax");
+                JToken rules = CommandLog.Need(tax, "rules");
+                rules["gift_limit"] = Fix.Ratio(60, 100).Raw;
+                rules["gift_floor"] = Fix.Ratio(5, 1_000).Raw;
+                rules["gifts_at_most"] = Fix.Ratio(35, 100).Raw;
+                rules["gifts_for_all"] = Money.FromUnits(1_000).Cents;
+                foreach (JToken file in CommandLog.Need(tax, "files"))
+                {
+                    JToken year = file["year"]!;
+                    year["gifts"] = 0;
+                    for (int i = 0; i < TaxYear.YearsToCarry; i++) year["gifts_carried_" + i] = 0;
+                }
+            },
+
+            // Format 42 had no challenges, so none of its runs is one.
+            (header, body) =>
+            {
+                JToken rules = CommandLog.Need(body, "rules"), goal = CommandLog.Need((JObject)CommandLog.Need(body, "state"), "goal");
+                rules["challenge"] = "";
+                rules["gold_days"] = rules["silver_days"] = 0;
+                goal["loss"] = goal["medal"] = goal["debt"] = goal["firm"] = 0;
+            },
         };
+
+        /// <summary>A stream of chance as it is before anything was drawn from it.</summary>
+        private static JObject Stream(ulong seed, string name)
+        {
+            var written = new JObject();
+            Rng.ForStream(seed, name).Sync(new JsonStateWriter(written));
+            return written;
+        }
+
+        private static readonly (string Old, string New)[] MoneySince38 =
+        {
+            ("Merovane florin", "Euro"), ("Kosaru ryn", "Japanese yen"), ("Albrough sovereign", "British pound"), ("Bergmere thaler", "Swiss franc"),
+            ("Corrawind talent", "Australian dollar"), ("Skeldmark crown", "Norwegian krone"), ("Tolvara escoro", "Brazilian real"), ("Ozmara mirra", "Turkish lira"),
+            ("Merovane", "Euro area"), ("Kosaru", "Japan"), ("Albrough", "United Kingdom"), ("Bergmere", "Switzerland"),
+            ("Corrawind", "Australia"), ("Skeldmark", "Norway"), ("Tolvara", "Brazil"), ("Ozmara", "Turkey"),
+        };
+
+        private static readonly Dictionary<string, string> MoneyIdsSince38 = new Dictionary<string, string>
+        {
+            ["florin"] = "euro", ["ryn"] = "yen", ["sovereign"] = "pound", ["thaler"] = "swiss_franc",
+            ["talent"] = "australian_dollar", ["crown"] = "norwegian_krone", ["escoro"] = "brazilian_real", ["mirra"] = "turkish_lira",
+        };
+
+        private static void RenameMoney(JObject body)
+        {
+            Rename(body, MoneySince38);
+            foreach (JToken token in new List<JToken>(body.Descendants()))
+            {
+                // One of the jewels is a crown as well.
+                if (token.Parent is JProperty { Name: "kind" or "thing" }) continue;
+                if (token.Type == JTokenType.String && MoneyIdsSince38.TryGetValue((string)token!, out string? now)) ((JValue)token).Value = now;
+            }
+        }
 
         private static void AddPaint(JObject state)
         {

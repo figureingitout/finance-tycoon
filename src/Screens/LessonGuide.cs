@@ -29,7 +29,7 @@ namespace Tycoon.Screens
     internal sealed class LessonGuide
     {
         /// <summary>Screens that are always about one thing, so nobody can be sent there without knowing which.</summary>
-        internal static readonly string[] AboutOneThing = { "company", "order", "change", "city", "town", "lot", "firm", "firmplan", "bank", "trade" };
+        internal static readonly string[] AboutOneThing = { "company", "order", "change", "options", "option", "optionown", "wallet", "city", "town", "lot", "firm", "firmplan", "bank", "trade" };
 
         private readonly ScreenKit _kit;
 
@@ -58,22 +58,30 @@ namespace Tycoon.Screens
             Explains = false;
         }
 
+        /// <param name="from">The page where it was offered. Steps that only lead there are left out.</param>
         /// <returns>Why it cannot start, or nothing.</returns>
-        public async Task<string> StartAsync(string id)
+        public async Task<string> StartAsync(string id, Page? from = null)
         {
             GuideLesson lesson = _kit.Guide.Lesson(id)!;
             if (lesson.Needs.Length > 0 && !await Check(lesson.Needs)) return lesson.NeedsText;
             Reset();
             _lesson = lesson;
             _kit.Settings.Count("help lesson " + id);
-            Enter(0);
+            int first = from == null ? 0 : Math.Max(0, lesson.Steps.FindIndex(step => step.At == from.Screen));
+            for (int i = first - 1; i >= 0; i--) if (!lesson.Steps[i].Until.StartsWith("open:", StringComparison.Ordinal)) first = 0;
+            if (first > 0)
+            {
+                _front = from!.Screen;
+                _seen[_front] = (from.Subject, false);
+            }
+            Enter(first);
             _kit.Nav.CloseAllSheets();
             Follow();
             return "";
         }
 
-        public PageButton StartButton(GuideLesson lesson, string label, ButtonStyle style = ButtonStyle.Main) =>
-            new PageButton(label, "Start the lesson: " + lesson.Title, () => StartAsync(lesson.Id), style);
+        public PageButton StartButton(GuideLesson lesson, string label, ButtonStyle style = ButtonStyle.Main, Page? from = null) =>
+            new PageButton(label, "Start the lesson: " + lesson.Title, () => StartAsync(lesson.Id, from), style);
 
         public static string Length(GuideLesson lesson) => "About " + Words.Count(lesson.Minutes, "minute");
 
@@ -87,7 +95,7 @@ namespace Tycoon.Screens
             RemoveHints(page);
             if (offered == null) return;
             var card = new CardItem { Key = "lesson " + offered.Id, Kind = CardKind.Lesson, Title = offered.Title, Detail = offered.Text + "\nLesson, about " + Words.Count(offered.Minutes, "minute") };
-            card.Actions.Add(StartButton(offered, "Start"));
+            card.Actions.Add(StartButton(offered, "Start", from: page));
             card.Actions.Add(PageButton.Do("Not now", "Do not take this lesson now", () => { _kit.Settings.PutOffLesson(offered.Id); return "You find it under Lessons, on the Help page."; }));
             card.Actions.Add(PageButton.Do("No lessons", "Stop offering lessons", () => { _kit.Settings.Lessons = false; return "Lessons are no longer offered. You find them all on the Help page."; }, ButtonStyle.Quiet));
             int at = 0;
@@ -104,6 +112,7 @@ namespace Tycoon.Screens
             {
                 if (_kit.Settings.IsLessonDone(lesson.Id) || _kit.Settings.IsLessonPutOff(lesson.Id)) continue;
                 if (!lesson.Offer.Exists(where => where == page.Screen || (where.StartsWith(page.Screen + ":", StringComparison.Ordinal) && IsChosen(page, where.Substring(page.Screen.Length + 1))))) continue;
+                if (!await ChallengeScreens.IsOpenAsync(_kit, lesson.Offer[0])) continue;
                 if ((lesson.Needs.Length == 0 || await Check(lesson.Needs)) && await AllAsync(lesson.When, true) && await AllAsync(lesson.Unless, false)) return lesson;
             }
             return null;

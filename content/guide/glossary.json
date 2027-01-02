@@ -283,7 +283,7 @@
     {
       "id": "reputation",
       "name": "Reputation",
-      "text": "How others see you at work, from 0 to 100. It helps when you apply for jobs."
+      "text": "How others see you, from 0 to 100. It helps when you apply for jobs and ask for raises. Work, parties and gifts to the town raise it, and broken promises bring it down."
     },
     {
       "id": "skills",
@@ -407,8 +407,8 @@
     },
     {
       "id": "import_price",
-      "name": "Price from abroad",
-      "text": "What a foreign seller asks, with shipping. Buyers turn to imports when goods at home cost more than this, so it keeps prices from rising without end."
+      "name": "What importers ask",
+      "text": "What an importer asks for a load that is here at once, with everything done for you. It is more than you pay when you buy in another country yourself. Buyers turn to imports when goods at home cost more than this, so it keeps prices from rising without end."
     },
     {
       "id": "days_in_store",
@@ -429,6 +429,16 @@
       "id": "spoils",
       "name": "Goes bad",
       "text": "Some goods lose a small part every month in store. Cement, paint and microchips go out of date fastest, and food does not keep forever. Most metals and stone keep for years."
+    },
+    {
+      "id": "customs",
+      "name": "Customs",
+      "text": "A tax that a country takes on goods when they come in from another country, as a part of their price. Some goods come in free, others cost a lot: here steel costs 10% and most goods 2.5%.\nYou pay it at once when you buy in another country. When you sell there, the buyer pays that country's customs and offers you less for it."
+    },
+    {
+      "id": "trade_abroad",
+      "name": "Trade between countries",
+      "text": "Each country sells what it makes well and buys what it lacks. Its prices follow the world, its own money and its own needs, so they drift away from the prices at home and come back.\nYou earn when the gap is larger than customs, the trip and the dealers together. Ships are cheap but take weeks, and full ports can hold them up. Planes take days and only pay for light, dear goods.\nLarge amounts push the price against you, and other traders close good gaps quickly. A gain counts as income for tax."
     },
     {
       "id": "freight_price",
@@ -584,6 +594,16 @@
       "id": "state_tax",
       "name": "State income tax",
       "text": "Part of your pay and other income goes to the state you live in, on top of federal income tax. A few states take nothing.\nIf you move during a year, each state taxes the part of the year you lived there. The rates here are one simple number for each state, close to the real ones."
+    },
+    {
+      "id": "tax_abroad",
+      "name": "Tax in another country",
+      "text": "A country takes its part of the rent you earn there and of what you gain when you sell. You pay it at once.\nIt counts against the federal tax you owe at home on the same income, so you do not pay twice. If the other country takes more than you would owe at home, the rest is lost. The rates here are one simple number for each country, close to the real ones."
+    },
+    {
+      "id": "money_abroad",
+      "name": "Buildings in other money",
+      "text": "A building in Germany is priced and let in euros. When the euro gets dearer, the same building and the same rent are worth more dollars, and less when it gets cheaper.\nCountries where prices rise fast usually have money that keeps getting cheaper. That takes back a part of the higher rents. If you want to be safe from it, you can sell that currency short in the market."
     },
     {
       "id": "city_life",
@@ -886,11 +906,31 @@
       "text": "Each year you can give a fixed amount for every child and grandchild without any tax, and twice that while you are married. What you give above it uses up your lifetime limit. Beyond that, gift tax is due."
     },
     {
-      "id": "price_alert",
-      "name": "Price alert",
-      "text": "A price you want to hear about. You are told once, when a share, fund, bond, future, currency or good gets there. It never buys or sells anything."
+      "id": "gift_deduction",
+      "name": "Gifts and tax",
+      "text": "What you give to good causes comes off your income before tax is worked out, up to 60% of a year's income. The rest waits for up to five years. At the highest tax rate, a dollar given saves at most 35 cents, so giving always costs more than it saves."
     },
     {
+      "id": "pledge",
+      "name": "Promised gift",
+      "text": "A large gift that you pay in five equal parts, one each year. If a part is 60 days late, the name comes down, and what you paid stays with the place."
+    },
+    {
+      "id": "good_name",
+      "name": "Trust",
+      "text": "What a group of people thinks of you, from how you treated others like them. It fades a little every month, so what you did lately counts most."
+    },
+    {
+      "id": "price_alert",
+      "name": "Price alert",
+      "text": "A price you want to hear about. You are told once, when a share, fund, bond, coin, future, currency or good gets there. It never buys or sells anything."
+    },
+    {
+      "id": "business_abroad",
+      "name": "A business in another country",
+      "text": "It pays the country's own tax on its profit first. What it then pays out to you is taxed at home as a dividend.\nPrices, pay and rent there are in the country's own money. When that money gets cheaper, both sales and costs shrink in dollars. Customers come and go with that country's good and bad times, not with those at home.\nThe tax rates here are one simple number for each country, close to the real ones."
+      },
+      {
       "id": "hedge_fund",
       "name": "Hedge fund",
       "text": "A fund for people with a lot of money. It may bet on falls as well as rises, borrow, and put a lot on one share.\nWhoever runs it gets a fee every year, and a part of what clients gain. Clients who are unhappy take their money back."
@@ -909,6 +949,101 @@
       "id": "fund_cut",
       "name": "Your part of the gains",
       "text": "On New Year's Day you get a part of what your clients gained in the year. If the fund fell before, it first has to climb back above its old best. So nobody pays twice for the same gain."
+    },
+    {
+      "id": "crypto",
+      "name": "Crypto",
+      "text": "Coins that exist only on computers. No country prints them and no company owes you anything for them, so the price is whatever others pay.\nThe market never closes, not even on weekends. A day that moves a share by 2% can move a coin by 5% or 10%. Every few years most of them lose more than half."
+    },
+    {
+      "id": "coin_worth",
+      "name": "All coins together",
+      "text": "The price of one coin times all the coins there are. It says how large a coin is. A low price for one says nothing: there may be billions of them."
+    },
+    {
+      "id": "new_coins",
+      "name": "New coins",
+      "text": "Many coins make more of themselves every day, as pay for those who keep the network running. The more new ones come, the more people must buy just to hold the price.\nFor some, fewer appear after a certain day. Everyone knows that day in advance, so the price often says so long before."
+    },
+    {
+      "id": "locking",
+      "name": "Locking up",
+      "text": "Some networks pay you for promising your coins to them. You get new coins every Monday, and they count as income for your tax.\nThe coins must be in your own wallet. While they are locked, you cannot sell them, and getting them free takes days. In a crash, those days can cost more than the rewards ever brought."
+    },
+    {
+      "id": "wallet",
+      "name": "Your own wallet",
+      "text": "Coins at your broker are ready to sell, but they lie in the broker's vault. If thieves get in, a part of everybody's coins is gone, and no insurance pays.\nIn your own wallet nobody can reach them. To sell them, you send them back first, which takes an hour. Your broker does not lend against them there."
+    },
+    {
+      "id": "small_coins",
+      "name": "Small coins",
+      "text": "Anyone can start a coin. New ones turn up every few weeks, and for a while one of them may climb tenfold.\nMost fade as people move on. Some are emptied: the makers sell all they kept at once, and the price falls to almost nothing in minutes. How much the makers still hold is public, but not what they plan."
+    },
+    {
+      "id": "option",
+      "name": "Option",
+      "text": "The right to buy or sell 100 shares at a fixed price up to a last day. You pay for it once.\nIt can end up worth many times what it cost, or nothing at all. Whoever only buys options can never lose more than that price."
+    },
+    {
+      "id": "call",
+      "name": "Call",
+      "text": "An option to buy shares at a fixed price. It gains when the share rises.\nIf the share is above that price on the last day, the call is worth the difference. If not, it is worth nothing."
+    },
+    {
+      "id": "put",
+      "name": "Put",
+      "text": "An option to sell shares at a fixed price. It gains when the share falls.\nWhoever owns the shares can buy a put as insurance: however far the price falls, they can still sell at the strike."
+    },
+    {
+      "id": "strike",
+      "name": "Strike",
+      "text": "The fixed price of an option. A call lets you buy the shares at it, and a put lets you sell them at it.\nThe further the share has to go to reach the strike, the less the option costs and the less often it pays."
+    },
+    {
+      "id": "contract_option",
+      "name": "Option contract",
+      "text": "Options trade in contracts of 100 shares. The list shows the price for one share, so an option at $2.50 costs $250 a contract."
+    },
+    {
+      "id": "option_end",
+      "name": "Last day of an option",
+      "text": "Options end at 4 PM on their last day. One that is worth something is used for you, or settled in money if your account cannot take or give the shares. The others end worthless.\nEvery day that passes takes a little from the price of an option, and more each day toward the end."
+    },
+    {
+      "id": "option_moves",
+      "name": "What a dollar does",
+      "text": "How much the option gains or loses at once when the share rises by a dollar.\nIt grows as the share moves in your favor. That is why an option can speed up, and also why it can fade so fast."
+    },
+    {
+      "id": "option_chance",
+      "name": "Chance of a profit",
+      "text": "How often an order like this ends with a gain if you keep it to the last day, judged by how far the share usually moves.\nA high chance is not a gift. Orders that win often win little, and lose much more when they go wrong."
+    },
+    {
+      "id": "option_loss",
+      "name": "The most you can lose",
+      "text": "The worst result on the last day.\nIf you buy options, it is what you paid. If you sell a call without owning the shares, there is no limit, because a share can climb without end."
+    },
+    {
+      "id": "break_even",
+      "name": "Break-even price",
+      "text": "Where the share must be on the last day for you to get back exactly what you put in. Beyond it you win."
+    },
+    {
+      "id": "option_deposit",
+      "name": "Money kept back for options",
+      "text": "Whoever sells an option may have to pay up later. So your broker keeps back enough of your money for a large move, and more if the share moves against you.\nShares you own can stand behind calls you sell. Then no money is kept back for them."
+    },
+    {
+      "id": "covered_call",
+      "name": "Covered call",
+      "text": "Selling a call on shares you own. You keep the money you get for it. In return you must sell the shares at the strike if they rise above it.\nIt is a way to earn something on shares that you would sell at that price anyway."
+    },
+    {
+      "id": "spread",
+      "name": "Spread",
+      "text": "Buying one option and selling another of the same kind at a different strike. What you sell pays for a part of what you buy, and both the loss and the gain have a limit."
     }
   ]
 }

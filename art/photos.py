@@ -11,9 +11,10 @@ import kit, city, grand, ranch, shore
 if OLD: import worn
 if STYLED or MARK: import homes
 if MARK: import marks
+if any(x.startswith('giving_') for x in sys.argv): import giving_buildings  # only when asked for, see draw/giving.sh
 from kit import *
 T, L = city.T, 14.6
-SKIP = ('beach-', 'beach_calm-', 'palm-', 'land-', 'site', 'front-', 'street-', 'park-')
+SKIP = ('beach-', 'beach_calm-', 'palm-', 'land-', 'site', 'front-', 'street-', 'park-', 'giving_')
 HOMES = ['house-%d', 'cottage-%d', 'house-%d']
 SIDES = {'beach_cottage': ['beach_cottage-%d'], 'beach_shop': ['beach_shop-%d', 'beach_cottage-%d'], 'cottage': HOMES, 'house': HOMES, 'ranch_house': HOMES, 'villa': ['villa-%d', 'mansion-%d'], 'mansion': ['villa-%d', 'mansion-%d'], 'estate': ['mansion-%d', 'villa-%d'],
          'townhouse': ['townhouse-%d', 'walkup-%d', 'shop-%d'], 'walkup': ['walkup-%d', 'townhouse-%d', 'shop-%d'], 'shop': ['shop-%d', 'townhouse-%d', 'walkup-%d'], 'shop_row': ['walkup-%d', 'shop-%d', 'townhouse-%d'],

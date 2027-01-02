@@ -17,6 +17,9 @@ namespace Tycoon.Service
         /// <summary>A bet on what something costs on a day to come, on a deposit.</summary>
         Future = 3,
         Currency = 4,
+
+        /// <summary>Crypto. It trades day and night, in units of some power of ten of coins.</summary>
+        Coin = 5,
     }
 
     /// <summary>One line in the list of everything on the exchange. Prices are in ten-thousandths of a dollar.</summary>
@@ -50,7 +53,18 @@ namespace Tycoon.Service
         public long Step = Exchange.Tick;
         public Money StepWorth => Cost(Step, 1);
 
-        /// <summary>What the price is for, such as "barrel" or "100 florins".</summary>
+        /// <summary>Only for coins: one unit is ten to this power of coins. Prices are for one unit, and pages show the price of one coin.</summary>
+        public int Power;
+
+        /// <summary>Only for coins: the network stands still, it began less than a month ago, or nobody trades it any more.</summary>
+        public bool IsDown, IsNew, IsDead;
+        public GameDate Born;
+
+        /// <summary>Only for coins: the part of what the player holds that the broker cannot reach.</summary>
+        public long InWallet;
+        public bool IsCoin => Kind == AssetKind.Coin;
+
+        /// <summary>What the price is for, such as "barrel" or "100 euros".</summary>
         public string PricedPer = "";
 
         /// <summary>The good, share fund or country it is about, or empty.</summary>
@@ -81,7 +95,7 @@ namespace Tycoon.Service
         public int SetupSide;
         public GameDate SetupDay;
 
-        /// <summary>True for companies that are small enough to go bankrupt or be bought.</summary>
+        /// <summary>True for companies that are small enough to go bankrupt or be bought, and for coins that may disappear.</summary>
         public bool IsSmall;
 
         /// <summary>For companies: whether the shares trade as usual.</summary>
@@ -254,6 +268,9 @@ namespace Tycoon.Service
         /// <summary>Only for futures and currencies.</summary>
         public ContractView? Contract;
 
+        /// <summary>Only for crypto.</summary>
+        public CoinView? Coin;
+
         /// <summary>For companies: how safe lenders think it is.</summary>
         public CreditRating Rating;
 
@@ -389,7 +406,7 @@ namespace Tycoon.Service
         public string CompanyId = "";
         public string Company = "";
         public AssetKind Kind;
-        public int Full = 1;
+        public int Full = 1, Power;
         public TradeSide Side;
         public TradeType Type;
 
@@ -410,6 +427,9 @@ namespace Tycoon.Service
         public Money BankCash;
         public Money Cash;
         public Money HeldValue;
+
+        /// <summary>Coins in the player's own wallet. They are not part of the account's value.</summary>
+        public Money WalletValue;
         public Money ShortValue;
         public Money Loan;
         public Money Equity;
@@ -445,5 +465,10 @@ namespace Tycoon.Service
         public List<(string Id, Money Gain)> Today { get; } = new List<(string Id, Money Gain)>();
         public List<PositionView> Positions { get; } = new List<PositionView>();
         public List<OrderView> Orders { get; } = new List<OrderView>();
+
+        /// <summary>What options the player holds are worth, what it would take to buy back the ones sold, and what stands behind those.</summary>
+        public Money OptionsOwned, OptionsOwed, OptionDeposit;
+        public List<OptionHoldingView> Options { get; } = new List<OptionHoldingView>();
+        public List<OptionOrderView> OptionOrders { get; } = new List<OptionOrderView>();
     }
 }

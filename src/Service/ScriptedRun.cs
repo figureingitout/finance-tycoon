@@ -88,11 +88,14 @@ namespace Tycoon.Service
                         if (world.HasInvestors) world.Submit(world.Player, ++playerNumber, FundAction(world, choices));
                         break;
                     case 23:
-                        if (world.HasThings) world.Submit(world.Player, ++playerNumber, ThingAction(world, choices));
+                        if (world.HasThings) world.Submit(world.Player, ++playerNumber, world.HasGiants && choices.NextBelow(3) == 0 ? GiantAction(world, choices) : ThingAction(world, choices));
                         break;
                     case 25:
                         if (!world.HasCasinos) break;
                         for (int i = 0; i < 12; i++) world.Submit(world.Player, ++playerNumber, CasinoAction(world, choices));
+                        break;
+                    case 26:
+                        if (world.HasGiving) world.Submit(world.Player, ++playerNumber, GivingAction(world, choices));
                         break;
                     default:
                         world.Submit(world.Player, ++playerNumber, LifeAction(settings.Life, choices));
@@ -150,6 +153,18 @@ namespace Tycoon.Service
             }
         }
 
+        private static Command GivingAction(GameWorld world, Rng choices)
+        {
+            CauseKind cause = Pick(world.Giving.Causes, choices);
+            string city = Pick(world.Settings.Map!.Cities, choices).Id;
+            switch (choices.NextBelow(5))
+            {
+                case 0: return new GiveToCause(cause.Id, city, Money.FromUnits(choices.NextBelow(5_000)));
+                case 1: return new PayPledge((int)choices.NextBelow(6));
+                default: return new GiveNamed(cause.Id, Pick(cause.Gifts, choices).Id, city, Pick(world.NamesFor(world.PlayerPerson), choices), choices.NextBelow(2) == 0);
+            }
+        }
+
         private static Command ThingAction(GameWorld world, Rng choices)
         {
             int number = world.Things.Count == 0 ? 0 : world.Things[(int)choices.NextBelow(world.Things.Count)].Number;
@@ -160,6 +175,22 @@ namespace Tycoon.Service
                 case 2: return new ThrowParty(number);
                 case 3: return new GiveThing(number);
                 default: return new BuyThing(Pick(world.Settings.Things!.Kinds, choices).Id);
+            }
+        }
+
+        private static Command GiantAction(GameWorld world, Rng choices)
+        {
+            int number = world.Giants.Count == 0 ? 0 : world.Giants[(int)choices.NextBelow(world.Giants.Count)].Number, pick = (int)choices.NextBelow(4);
+            switch (choices.NextBelow(9))
+            {
+                case 0: return new BuildGiant(number, pick);
+                case 1: return new PauseGiant(number, pick < 2);
+                case 2: return new AnswerGiant(number, pick);
+                case 3: return new RunTeam(number, pick, pick);
+                case 4: return new RenameGiant(number, pick < 1 ? "" : "Name " + pick);
+                case 5: return new VisitGiant(number, pick < 2);
+                case 6: return new SellGiant(number);
+                default: return new BeginGiant(Pick(world.Settings.Giants!.Kinds, choices).Id, "Far Corner", Pick(world.Estate.Map.Cities, choices).Id, pick, Pick(world.Settings.Giants.League.Sports, choices).Id, pick, pick + 1);
             }
         }
 
@@ -202,8 +233,11 @@ namespace Tycoon.Service
 
         private static Command MarketAction(GameWorld world, Rng choices)
         {
-            switch (choices.NextBelow(12))
+            switch (choices.NextBelow(15))
             {
+                case 12:
+                case 13:
+                case 14: return OptionAction(world, choices);
                 case 0: return new SetMargin(choices.NextBelow(4) != 0);
                 case 1: return new CancelOrder(choices.NextBelow(100));
                 case 2: return new MoveBrokerageCash(Money.FromCents(choices.NextBelow(300_000)), false);
@@ -213,7 +247,7 @@ namespace Tycoon.Service
                 default:
                     // Few companies, so that positions are closed as well as opened.
                     int listing = (int)choices.NextBelow(11);
-                    if (listing >= 8 && world.HasContracts) listing = world.Contracts.Find(listing == 8 ? "ryn" : listing == 9 ? "copper_ore_future_1" : "base_rate_future_2");
+                    if (listing >= 8 && world.HasContracts) listing = world.Contracts.Find(listing == 8 ? "yen" : listing == 9 ? "copper_ore_future_1" : "base_rate_future_2");
                     else if (listing >= 5 && listing < 8 && world.HasAssets) listing = world.Assets.Find(listing == 5 ? "growth_20_triple" : listing == 6 ? "big_30_fund" : "government_2_a");
                     long price = world.Exchange.Listings[listing].Last, grain = world.Exchange.StepOf(listing);
                     price = Exchange.RoundTo(grain, price / 100 * (90 + choices.NextBelow(21)));
@@ -223,6 +257,28 @@ namespace Tycoon.Service
                     bool exits = type == TradeType.Exit || choices.NextBelow(4) == 0, rises = side == TradeSide.Buy || side == TradeSide.Sell;
                     return new PlaceOrder(world.IdOf(listing), side, type, count, price, choices.NextBelow(2) == 0, 0, !exits ? 0 : rises ? lower : higher, !exits ? 0 : rises ? higher : lower);
             }
+        }
+
+        /// <summary>Opens options on a share or a fund, or does something with the ones there are.</summary>
+        private static Command OptionAction(GameWorld world, Rng choices)
+        {
+            BrokerAccount? account = world.PlayerBroker;
+            if (account != null && account.OptionOrders.Count > 0 && choices.NextBelow(6) == 0) return new CancelOptionOrder(account.OptionOrders[0].Number);
+            if (account != null && account.Options.Count > 0 && choices.NextBelow(3) == 0)
+            {
+                OptionPosition held = Pick(account.Options, choices);
+                OptionSeries series = held.Series;
+                string id = world.IdOf(series.Listing);
+                return held.Contracts > 0 && choices.NextBelow(3) == 0 ? (Command)new UseOptions(id, series.Call, series.Strike, series.LastDay, 1)
+                    : new TradeOptions(id, 1, null, false).Add(series.Call, series.Strike, series.LastDay, held.Contracts > 0 ? -1 : 1);
+            }
+            int listing = choices.NextBelow(3) == 0 && world.HasAssets ? world.Assets.Find("big_30_fund") : (int)choices.NextBelow(5);
+            GameDate last = Pick(world.OptionDays(listing), choices);
+            List<long> strikes = world.OptionStrikes(listing, last);
+            Money? limit = choices.NextBelow(3) == 0 ? Money.FromUnits(choices.NextBelow(600) - 200) : (Money?)null;
+            var order = new TradeOptions(world.IdOf(listing), 1 + choices.NextBelow(3), limit, choices.NextBelow(2) == 0);
+            for (long parts = 1 + choices.NextBelow(3) / 2; parts > 0; parts--) order.Add(choices.NextBelow(2) == 0, Pick(strikes, choices), last, choices.NextBelow(3) == 0 ? -1 : 1);
+            return order;
         }
 
         /// <summary>Buys the cheapest business when there is none, and then does something with it.</summary>

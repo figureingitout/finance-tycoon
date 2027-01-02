@@ -65,6 +65,15 @@ namespace Tycoon.Sim.Tax
         public Money GiftAllowance;
         public Money RetirementLimit;
 
+        /// <summary>Gifts to good causes take at most this part of a year's income off it, and only what is above the second part counts.</summary>
+        public Fix GiftLimit, GiftFloor;
+
+        /// <summary>What a gift saves of tax on a dollar at most, also for somebody who pays a higher rate.</summary>
+        public Fix GiftsAtMost;
+
+        /// <summary>Gifts that everybody may take off on top of the fixed amount.</summary>
+        public Money GiftsForAll;
+
         /// <summary>The most investment loss that can reduce other income in a year. The rest carries forward.</summary>
         public Money LossLimit;
 
@@ -146,6 +155,7 @@ namespace Tycoon.Sim.Tax
             scaled.EstateExemption = Scale(EstateExemption, priceLevel);
             scaled.GiftAllowance = Scale(GiftAllowance, priceLevel);
             scaled.RetirementLimit = Scale(RetirementLimit, priceLevel);
+            scaled.GiftsForAll = Scale(GiftsForAll, priceLevel);
             scaled.LossLimit = Scale(LossLimit, priceLevel);
             scaled.QuarterlyFrom = Scale(QuarterlyFrom, priceLevel);
             return scaled;
@@ -182,6 +192,10 @@ namespace Tycoon.Sim.Tax
             EstateExemption = from.EstateExemption;
             GiftAllowance = from.GiftAllowance;
             RetirementLimit = from.RetirementLimit;
+            GiftLimit = from.GiftLimit;
+            GiftFloor = from.GiftFloor;
+            GiftsAtMost = from.GiftsAtMost;
+            GiftsForAll = from.GiftsForAll;
             LossLimit = from.LossLimit;
             QuarterlyFrom = from.QuarterlyFrom;
             LateFeePerMonth = from.LateFeePerMonth;
@@ -206,6 +220,10 @@ namespace Tycoon.Sim.Tax
             EstateExemption = s.Value("estate_exemption", EstateExemption);
             GiftAllowance = s.Value("gift_allowance", GiftAllowance);
             RetirementLimit = s.Value("retirement_limit", RetirementLimit);
+            GiftLimit = s.Value("gift_limit", GiftLimit);
+            GiftFloor = s.Value("gift_floor", GiftFloor);
+            GiftsAtMost = s.Value("gifts_at_most", GiftsAtMost);
+            GiftsForAll = s.Value("gifts_for_all", GiftsForAll);
             LossLimit = s.Value("loss_limit", LossLimit);
             QuarterlyFrom = s.Value("quarterly_from", QuarterlyFrom);
             LateFeePerMonth = s.Value("late_fee_per_month", LateFeePerMonth);

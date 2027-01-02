@@ -25,9 +25,14 @@ namespace Tycoon.Screens
         private const int FewestPoints = 8;
 
         private readonly ScreenKit _kit;
+        private readonly OptionScreens _options;
         private string _amount = "500";
 
-        public PortfolioScreens(ScreenKit kit) { _kit = kit; }
+        public PortfolioScreens(ScreenKit kit, OptionScreens options)
+        {
+            _kit = kit;
+            _options = options;
+        }
 
         public async Task AddPortfolioAsync(Page page)
         {
@@ -68,7 +73,7 @@ namespace Tycoon.Screens
             }
             // One thing at a time: the account comes when no other first step is waiting.
             await AddStepAsync(page, life, mine);
-            if (!mine.HasAccount && !page.Items.Exists(item => item.Key == "step")) await OrderScreens.AddAccountAsync(page, _kit, false);
+            if (!mine.HasAccount && !page.Items.Exists(item => item.Key == "step") && await ChallengeScreens.IsOpenAsync(_kit, PlayArea.Shares)) await OrderScreens.AddAccountAsync(page, _kit, false);
             await WeeklyScreens.AddRowAsync(page, _kit, !mine.HasAccount || page.Items.Exists(item => item.Key == "step"));
 
             IReadOnlyList<ComingUpView> coming = await _kit.Game.GetComingUpAsync();
@@ -102,7 +107,7 @@ namespace Tycoon.Screens
             page.Add("journal", new RowItem { Icon = "journal", Title = "Trade journal", Detail = "Every trade, and how it turned out", Tap = _kit.Go("Open", "Open the trade journal", "journal") });
             page.Add("orders", new RowItem
             {
-                Icon = "orders", Title = "Waiting orders", Detail = mine.Orders.Count == 0 ? "None" : Words.Count(mine.Orders.Count, "order") + " not finished", Tap = _kit.Go("Open", "Open waiting orders", "orders"),
+                Icon = "orders", Title = "Waiting orders", Detail = mine.Orders.Count + mine.OptionOrders.Count == 0 ? "None" : Words.Count(mine.Orders.Count + mine.OptionOrders.Count, "order") + " not finished", Tap = _kit.Go("Open", "Open waiting orders", "orders"),
             });
             if (life.Goods > Money.Zero) page.Add("goods", new RowItem { Icon = "goods", Title = "Your goods", Detail = "In store and on the way", Value = Words.Money(life.Goods), Tap = _kit.Go("Open", "Open freight and storage", "freight") });
             page.Add("debts", new RowItem { Icon = "savings", Title = "Savings and debts", Detail = "Retirement, loans and paying extra", Tap = _kit.Go("Open", "Open savings and debts", "debts") });
@@ -148,12 +153,14 @@ namespace Tycoon.Screens
                 if (!_kit.Settings.IsStepDone(step.Id) && await IsDoneAsync(step.Check, life, mine)) _kit.Settings.FinishStep(step.Id);
             }
             if (!_kit.Settings.FirstSteps) return;
-            GuideStep? next = _kit.Guide.Steps.Find(step => !_kit.Settings.IsStepDone(step.Id));
+            var steps = new List<GuideStep>();
+            foreach (GuideStep step in _kit.Guide.Steps) if (await ChallengeScreens.IsOpenAsync(_kit, step)) steps.Add(step);
+            GuideStep? next = steps.Find(step => !_kit.Settings.IsStepDone(step.Id));
 
             // Opening an account has a card of its own on this screen.
             if (next == null || next.Check == "has_brokerage") return;
-            int number = _kit.Guide.Steps.IndexOf(next) + 1;
-            var card = page.Add("step", new CardItem { Kind = CardKind.Step, Title = next.Title, Detail = next.Text + "\nFirst steps, " + number + " of " + _kit.Guide.Steps.Count });
+            int number = steps.IndexOf(next) + 1;
+            var card = page.Add("step", new CardItem { Kind = CardKind.Step, Title = next.Title, Detail = next.Text + "\nFirst steps, " + number + " of " + steps.Count });
             GuideLesson? lesson = _kit.Guide.Lesson(next.Lesson);
             if (lesson != null && !_kit.Settings.IsLessonDone(lesson.Id)) card.Actions.Add(_kit.Lessons.StartButton(lesson, "Start the lesson"));
             else card.Actions.Add(_kit.Go("Show me", "Show me where: " + next.Title, next.Opens, ButtonStyle.Main));
@@ -227,7 +234,7 @@ namespace Tycoon.Screens
         {
             var parts = new List<(string Label, Money Amount)>
             {
-                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Your hedge fund", life.HedgeFund), ("Your asset manager", life.AssetManager), ("Property", life.Property), ("Boats, cars and art", life.Things), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
+                ("Shares", HeldIn(mine, AssetKind.Share)), ("Funds", HeldIn(mine, AssetKind.Fund)), ("Bonds", HeldIn(mine, AssetKind.Bond)), ("Crypto", HeldIn(mine, AssetKind.Coin)), ("Options", mine.OptionsOwned), ("Your businesses", life.Businesses), ("Your banks", life.Banks), ("Your hedge fund", life.HedgeFund), ("Your asset manager", life.AssetManager), ("Property", life.Property), ("Boats, cars and art", life.Things), ("Giant projects", life.Giants), ("Goods", life.Goods), ("Cash", Money.Max(Money.Zero, mine.HasAccount ? mine.BankCash + mine.Cash : life.Cash)), ("Set aside for tax", life.TaxSavings), ("Retirement", life.Retirement),
             };
             AddSplit(page, "split", "", parts);
         }
@@ -267,6 +274,7 @@ namespace Tycoon.Screens
         {
             Money open = Money.Zero;
             foreach (PositionView position in mine.Positions) open += position.Quote.IsContract ? position.Unsettled : position.Gain;
+            foreach (OptionHoldingView option in mine.Options) open += option.Gain;
             var figures = page.Add("account", new FiguresItem()
                 .Add("Brokerage account", Words.Money(mine.Equity), _kit.Term("brokerage"))
                 .Add("Buying power", Words.Money(mine.BuyingPower), _kit.Term("buying_power"))
@@ -281,7 +289,7 @@ namespace Tycoon.Screens
             if (mine.ContractValue > Money.Zero) figures.Add("Deposits that must stay", Words.Money(mine.ContractDeposit), _kit.Term("must_keep")).Add("Your own money behind them", Words.Money(mine.Backing), _kit.Term("own_money"));
 
             page.Heading("Your investments", _kit.Go("Find more", "Open the market", "market"));
-            if (!mine.Positions.Exists(position => !position.Quote.IsContract)) page.Text("no-positions", "Nothing yet. Pick a company, fund or bond on the Market tab.");
+            if (!mine.Positions.Exists(position => !position.Quote.IsContract)) page.Text("no-positions", "Nothing yet. Pick a company, fund, bond or coin on the Market tab.");
             foreach (PositionView position in mine.Positions)
             {
                 QuoteView quote = position.Quote;
@@ -289,13 +297,14 @@ namespace Tycoon.Screens
                 Fix gain = position.Cost <= Money.Zero ? Fix.Zero : Ratio(position.Gain, position.Cost);
                 page.Add("position " + quote.Id, new RowItem
                 {
-                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Units(position.Shares, quote) + " at " + Words.Price(quote.Price),
+                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Units(position.Shares, quote) + " at " + Words.Price(quote.Price, quote),
                     Value = Words.Money(position.Value), Note = Words.Money(Words.Size(position.Gain)) + " (" + Words.Move(gain) + ")", NoteTone = Words.ToneOf(position.Gain),
                     Tap = _kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
                 });
             }
             if (mine.Positions.Exists(position => position.Quote.CountsAs != 0))
                 page.Text("counts-as", "Your own large orders moved some of these prices. Your account and your net worth count the prices from before, until the new ones have held for about two weeks.");
+            _options.AddOwn(page, mine);
             AddSectors(page, mine);
             if (mine.ContractValue <= Money.Zero) return;
             page.Heading("Futures and currencies");
@@ -306,7 +315,7 @@ namespace Tycoon.Screens
                 if (!quote.IsContract) continue;
                 page.Add("position " + quote.Id, new RowItem
                 {
-                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Units(position.Shares, quote) + " at " + Words.Price(quote.Price), Value = Words.Money(position.Value),
+                    Title = quote.Name, Detail = (position.Shares < 0 ? "Short " : "") + Words.Units(position.Shares, quote) + " at " + Words.Price(quote.Price, quote), Value = Words.Money(position.Value),
                     Note = Words.Money(Words.Size(position.Gain)), NoteTone = Words.ToneOf(position.Gain), Tap = _kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
                 });
             }
@@ -354,11 +363,12 @@ namespace Tycoon.Screens
             page.Row("bank", "Bank account", "", Words.Money(life.Cash), _kit.Go("Open", "Move money", "money"));
             if (mine.HasAccount)
             {
-                foreach ((AssetKind kind, string label) in new[] { (AssetKind.Share, "Shares"), (AssetKind.Fund, "Funds"), (AssetKind.Bond, "Bonds") })
+                foreach ((AssetKind kind, string label) in new[] { (AssetKind.Share, "Shares"), (AssetKind.Fund, "Funds"), (AssetKind.Bond, "Bonds"), (AssetKind.Coin, "Crypto") })
                 {
                     Money held = HeldIn(mine, kind);
-                    if (held > Money.Zero || kind == AssetKind.Share) page.Row("held " + kind, label, "", Words.Money(held), _kit.Go("Open", "Open your portfolio", "portfolio"));
+                    if (held > Money.Zero || kind == AssetKind.Share) page.Row("held " + kind, label, kind == AssetKind.Coin && mine.WalletValue > Money.Zero ? Words.Money(mine.WalletValue) + " of it in your own wallet" : "", Words.Money(held), _kit.Go("Open", "Open your portfolio", "portfolio"));
                 }
+                if (mine.OptionsOwned > Money.Zero) page.Row("options", "Options", "", Words.Money(mine.OptionsOwned), _kit.Go("Open", "Open your portfolio", "portfolio"));
                 page.Row("broker-cash", "Cash in the brokerage account", "", Words.Money(mine.Cash));
                 if (mine.Unsettled > Money.Zero) page.Row("unsettled", "Gains on contracts, paid this evening", "", Words.Money(mine.Unsettled));
             }
@@ -367,17 +377,19 @@ namespace Tycoon.Screens
             if (life.Banks > Money.Zero) page.Row("banks", "Your banks", "", Words.Money(life.Banks), _kit.Go("Open", "See your banks", "banks"));
             if (life.HedgeFund > Money.Zero) page.Row("hedgefund", "Your part of your hedge fund", "", Words.Money(life.HedgeFund), _kit.Go("Open", "Open your hedge fund", "myfund"));
             if (life.AssetManager > Money.Zero) page.Row("manager", "Your asset manager", "", Words.Money(life.AssetManager), _kit.Go("Open", "Open your asset manager", "assetmanager"));
+            if (life.Giants > Money.Zero) page.Row("giants", "Giant projects", "", Words.Money(life.Giants), _kit.Go("Open", "See your giant projects", "giants"));
             if (life.Things > Money.Zero) page.Row("things", "Boats, cars and art", "", Words.Money(life.Things), _kit.Go("Open", "See your boats, cars and art", "things"));
             if (life.Goods > Money.Zero) page.Row("goods", "Goods in store and on the way", "", Words.Money(life.Goods), _kit.Go("Open", "Open freight and storage", "freight"));
             if (life.TaxSavings > Money.Zero) page.Row("tax", "Set aside for tax", "", Words.Money(life.TaxSavings), _kit.Go("Open", "Open taxes", "taxes"));
             if (life.Retirement > Money.Zero) page.Row("retirement", "Retirement savings", "", Words.Money(life.Retirement), _kit.Go("Open", "Open savings and debts", "debts"));
             if (life.Deposits > Money.Zero) page.Row("deposits", "Deposits that come back to you", "", Words.Money(life.Deposits));
             if (life.TaxDue < Money.Zero) page.Row("refund", "Tax that comes back to you", "", Words.Money(-life.TaxDue), _kit.Go("Open", "Open taxes", "taxes"));
-            if (life.Debts.Count == 0 && life.TaxDue <= Money.Zero && mine.Loan <= Money.Zero && mine.ShortValue <= Money.Zero && mine.Unsettled >= Money.Zero && life.OverdueBills <= Money.Zero) return;
+            if (life.Debts.Count == 0 && life.TaxDue <= Money.Zero && mine.Loan <= Money.Zero && mine.ShortValue <= Money.Zero && mine.OptionsOwed <= Money.Zero && mine.Unsettled >= Money.Zero && life.OverdueBills <= Money.Zero) return;
             page.Heading("You owe");
             for (int i = 0; i < life.Debts.Count; i++) page.Row("debt " + i, life.Debts[i].Name, "", Words.Money(life.Debts[i].Balance), _kit.Go("Open", "Open savings and debts", "debts"));
             if (mine.Loan > Money.Zero) page.Row("loan", "Broker loan", "", Words.Money(mine.Loan));
             if (mine.ShortValue > Money.Zero) page.Row("short", "Sold short, to buy back", "", Words.Money(mine.ShortValue));
+            if (mine.OptionsOwed > Money.Zero) page.Row("options-sold", "Options you sold, to buy back", "", Words.Money(mine.OptionsOwed), _kit.Go("Open", "Open your portfolio", "portfolio"));
             if (mine.Unsettled < Money.Zero) page.Row("unsettled", "Losses on contracts, taken this evening", "", Words.Money(-mine.Unsettled));
             if (life.TaxDue > Money.Zero) page.Row("tax-due", "Tax so far, not paid yet", "", Words.Money(life.TaxDue), _kit.Go("Open", "Open taxes", "taxes"));
             if (life.OverdueBills > Money.Zero) page.Row("overdue", "Unpaid bills", "", Words.Money(life.OverdueBills));
@@ -390,23 +402,24 @@ namespace Tycoon.Screens
             page.Title = "Waiting orders";
             PortfolioView mine = await _kit.Game.GetPortfolioAsync();
             foreach (OrderView order in mine.Orders) AddOrder(page, _kit, order);
-            if (mine.Orders.Count == 0) page.Text("none", "No orders are waiting. Finished trades are in the trade journal.");
+            foreach (OptionOrderView order in mine.OptionOrders) _options.AddWaiting(page, order);
+            if (mine.Orders.Count + mine.OptionOrders.Count == 0) page.Text("none", "No orders are waiting. Finished trades are in the trade journal.");
         }
 
         public static void AddOrder(Page page, ScreenKit kit, OrderView order, int firm = 0)
         {
             var card = page.Add("waiting " + order.Number, new CardItem
             {
-                Kind = CardKind.Step, Title = Words.SideName(order.Side) + " " + Words.Units(order.Shares, order.Kind, order.Full) + " of " + order.Company,
-                Detail = order.Type == TradeType.Exit ? Exits(order) + ". Whichever comes first." : (order.Type == TradeType.Stop ? "When the price reaches " : "At ") + Words.Price(order.Price) + (order.Type == TradeType.Stop ? "" : " or better")
-                    + (order.Filled > 0 ? ". " + (order.Full > 1 ? Words.Units(order.Filled, order.Kind, order.Full) : Words.Number(order.Filled)) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : ". Ends at the next close.")
+                Kind = CardKind.Step, Title = Words.SideName(order.Side) + " " + Words.Units(order.Shares, order.Kind, order.Full, order.Power) + " of " + order.Company,
+                Detail = order.Type == TradeType.Exit ? Exits(order) + ". Whichever comes first." : (order.Type == TradeType.Stop ? "When the price reaches " : "At ") + Words.Price(order.Price, order.Kind, order.Power) + (order.Type == TradeType.Stop ? "" : " or better")
+                    + (order.Filled > 0 ? ". " + (order.Full > 1 || order.Kind == AssetKind.Coin ? Words.Units(order.Filled, order.Kind, order.Full, order.Power) : Words.Number(order.Filled)) + " done" : "") + (order.Lasting ? ". Waits until you cancel it." : order.Kind == AssetKind.Coin ? ". Ends at midnight." : ". Ends at the next close.")
                     + (order.ExitStop > 0 || order.ExitTarget > 0 ? " Then: " + Exits(order) + "." : ""),
             });
             card.Actions.Add(kit.Sheet("Change", "Change the order for " + order.Company, "change:" + order.Number + (firm == 0 ? "" : ":" + firm)));
             card.Actions.Add(kit.Act("Cancel order", "Cancel the order for " + order.Company, new CancelOrder(order.Number, firm)));
         }
 
-        private static string Exits(OrderView order) => (order.ExitStop > 0 ? "Stop-loss at " + Words.Price(order.ExitStop) : "") + (order.ExitStop > 0 && order.ExitTarget > 0 ? ", " : "") + (order.ExitTarget > 0 ? "profit target at " + Words.Price(order.ExitTarget) : "");
+        private static string Exits(OrderView order) => (order.ExitStop > 0 ? "Stop-loss at " + Words.Price(order.ExitStop, order.Kind, order.Power) : "") + (order.ExitStop > 0 && order.ExitTarget > 0 ? ", " : "") + (order.ExitTarget > 0 ? "profit target at " + Words.Price(order.ExitTarget, order.Kind, order.Power) : "");
 
         // ---- Moving money -----------------------------------------------------------------------------------
 
@@ -504,9 +517,11 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Choice) return company.Length > 0 ? "choice:" + company : "choices";
             if (topic == NoticeTopic.Weekly) return "weekly";
             if (topic == NoticeTopic.Things) return "things";
+            if (topic == NoticeTopic.Giants) return company.Length > 0 ? "giant:" + company : "giants";
             if (topic == NoticeTopic.Fund) return "myfund";
             if (topic == NoticeTopic.Etfs) return company.Length > 0 ? "etf:" + company : "assetmanager";
             if (topic == NoticeTopic.Casino) return "casinos";
+            if (topic == NoticeTopic.Giving) return company.Length > 0 ? "named:" + company : "giving";
             if (topic == NoticeTopic.PriceAlert) return AlertScreens.PlaceOf(company);
             if (company.Length > 0) return "company:" + company;
             switch (topic)
@@ -538,9 +553,11 @@ namespace Tycoon.Screens
             if (topic == NoticeTopic.Choice) return "choice";
             if (topic == NoticeTopic.Weekly) return "weekly";
             if (topic == NoticeTopic.Things) return "things";
+            if (topic == NoticeTopic.Giants) return "giants";
             if (topic == NoticeTopic.Fund) return "hedgefund";
             if (topic == NoticeTopic.Etfs) return "etf";
             if (topic == NoticeTopic.Casino) return "casino";
+            if (topic == NoticeTopic.Giving) return "giving";
             if (topic == NoticeTopic.Travel) return "freight";
             if (topic == NoticeTopic.OwnBusiness || topic == NoticeTopic.Bank || topic == NoticeTopic.Offices) return "companies";
             if (group != NewsGroup.You) return group == NewsGroup.Economy ? "economy" : "companies";

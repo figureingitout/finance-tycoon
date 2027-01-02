@@ -42,6 +42,12 @@ namespace Tycoon.Sim.Markets
         public int Weight { get; internal set; } = 1;
         public CandleSeries Candles { get; } = new CandleSeries();
 
+        /// <summary>
+        /// True for things that trade day and night, every day. Their day ends at midnight, and their prices move in hundredths
+        /// of a cent at any price.
+        /// </summary>
+        public bool NeverCloses { get; internal set; }
+
         /// <summary>The price when this hour began, or when trading last opened at one price. A move too far from it brings a pause.</summary>
         public long HourStart { get; internal set; }
 
@@ -76,6 +82,7 @@ namespace Tycoon.Sim.Markets
             Shares = s.Value("shares", Shares);
             Shorted = s.Value("shorted", Shorted);
             Weight = s.Value("weight", Weight);
+            NeverCloses = Candles.AroundTheClock = s.Value("never_closes", NeverCloses);
             HourStart = s.Value("hour_start", HourStart);
             Halted = (HaltKind)s.Value("halted", (int)Halted);
             HaltedUntil = s.Value("halted_until", HaltedUntil);
@@ -245,6 +252,16 @@ namespace Tycoon.Sim.Markets
             return _listings.Count - 1;
         }
 
+        /// <summary>Lists something that trades day and night.</summary>
+        public int AddAlwaysOpen(long price, long normalVolume, int weight)
+        {
+            int listing = AddListing(price, normalVolume, weight);
+            Listing book = _listings[listing];
+            book.NeverCloses = book.Candles.AroundTheClock = true;
+            book.Last = book.PreviousClose = book.Close = book.Steady = book.Average = book.HourStart = RoundPrice(book, price);
+            return listing;
+        }
+
         /// <summary>Lists something that trades on a deposit. Nobody is given any, because every buyer is matched by a seller.</summary>
         public int AddContract(long price, long normalVolume, ContractTerms terms)
         {
@@ -264,8 +281,8 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>The smallest move at a price that an order names.</summary>
         public long StepOf(int listing, long price) => StepOf(_listings[listing], price);
-        private static long StepOf(Listing book, long price) => book.Terms?.Step ?? StepAt(price);
-        private static long RoundPrice(Listing book, long price) => book.Terms != null ? RoundTo(book.Terms.Step, price) : RoundPrice(price);
+        private static long StepOf(Listing book, long price) => book.Terms?.Step ?? (book.NeverCloses ? 1 : StepAt(price));
+        private static long RoundPrice(Listing book, long price) => book.Terms != null ? RoundTo(book.Terms.Step, price) : book.NeverCloses ? Math.Max(Tick, price) : RoundPrice(price);
         public static long RoundTo(long step, long price) => Math.Max(step, (price + step / 2) / step * step);
 
         /// <summary>The nearest price that can be traded at and is no worse for whoever sends the order.</summary>
@@ -280,7 +297,7 @@ namespace Tycoon.Sim.Markets
         public long HeldByPlayers(int listing)
         {
             long held = 0;
-            for (int i = ReportFrom; i < _traders.Count; i++) held += _traders[i].Shares[listing];
+            for (int i = ReportFrom; i < _traders.Count; i++) if (i != OptionMaker) held += _traders[i].Shares[listing];
             return held;
         }
 
@@ -347,6 +364,16 @@ namespace Tycoon.Sim.Markets
 
         /// <summary>A trader that only holds shares for a while and does not trade like the others, or -1.</summary>
         public int Keeper = -1;
+
+        /// <summary>The trader who takes the other side of all options, or -1. It comes after the players, but is none of them.</summary>
+        public int OptionMaker = -1;
+
+        /// <summary>Halfway between the best offers of both sides, or the last price if one of them is missing.</summary>
+        public long Middle(int listing)
+        {
+            Listing book = _listings[listing];
+            return book.Buys.Count == 0 || book.Sells.Count == 0 ? book.Last : (book.Buys[0].Price + book.Sells[0].Price) / 2;
+        }
 
         /// <summary>Shares that players do not hold. AI traders share out these among themselves, and do not try to win back the rest.</summary>
         public long SharesAround(int listing)
@@ -421,6 +448,25 @@ namespace Tycoon.Sim.Markets
             book.Shorted += ShortChange(held[listing], units);
             held[listing] += units;
             book.Shares += units;
+        }
+
+        /// <summary>Moves units from one trader to another without a trade.</summary>
+        public void Hand(int listing, int from, int to, long units)
+        {
+            if (units <= 0 || units > _traders[from].Shares[listing]) throw new ArgumentOutOfRangeException(nameof(units));
+            CancelAll(listing, from);
+            _traders[from].Shares[listing] -= units;
+            _listings[listing].Shorted += ShortChange(_traders[to].Shares[listing], units);
+            _traders[to].Shares[listing] += units;
+        }
+
+        /// <summary>Moves shares between two traders who may both owe shares, or back if the number is below zero.</summary>
+        public void Deliver(int listing, int from, int to, long shares)
+        {
+            _listings[listing].Shorted += ShortChange(_traders[from].Shares[listing], -shares);
+            _traders[from].Shares[listing] -= shares;
+            _listings[listing].Shorted += ShortChange(_traders[to].Shares[listing], shares);
+            _traders[to].Shares[listing] += shares;
         }
 
         public Money CashOf(int trader) => _ledger.Get(_traders[trader].Cash).Balance;
@@ -721,6 +767,7 @@ namespace Tycoon.Sim.Markets
         {
             foreach (Listing book in _listings)
             {
+                if (book.NeverCloses) continue;
                 if (book.Terms == null)
                 {
                     book.Buys.RemoveOf(makers, ReportFrom);
@@ -736,6 +783,11 @@ namespace Tycoon.Sim.Markets
         {
             foreach (Listing book in _listings)
             {
+                if (book.NeverCloses)
+                {
+                    book.Average = Math.Max(Tick, book.Average + (book.Last - book.Average) / 50);
+                    book.Close = book.Last;
+                }
                 book.PreviousClose = book.Close;
                 book.VolumeToday = 0;
                 if (book.PushedFrom == 0) continue;
@@ -884,12 +936,12 @@ namespace Tycoon.Sim.Markets
             book.Shorted *= parts;
             book.NormalVolume *= parts;
             book.VolumeToday *= parts;
-            book.Last = RoundPrice(book.Last / parts);
-            book.PreviousClose = RoundPrice(book.PreviousClose / parts);
-            book.Close = RoundPrice(book.Close / parts);
+            book.Last = RoundPrice(book, book.Last / parts);
+            book.PreviousClose = RoundPrice(book, book.PreviousClose / parts);
+            book.Close = RoundPrice(book, book.Close / parts);
             book.Steady = Math.Max(Tick, book.Steady / parts);
-            book.HourStart = RoundPrice(book.HourStart / parts);
-            if (book.PushedFrom != 0) book.PushedFrom = RoundPrice(book.PushedFrom / parts);
+            book.HourStart = RoundPrice(book, book.HourStart / parts);
+            if (book.PushedFrom != 0) book.PushedFrom = RoundPrice(book, book.PushedFrom / parts);
             book.Average = Math.Max(Tick, book.Average / parts);
             book.Candles.Split(parts);
             ForHolders?.Invoke(HolderChange.Split, listing, parts);

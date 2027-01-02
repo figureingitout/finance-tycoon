@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Assets;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -36,6 +37,7 @@ namespace Tycoon.Service
             Listing listing = world.Exchange.Listings[index];
             Company? issuer = world.Companies.At(index);
             if (world.IsContract(index)) return ContractReader.Quote(world, world.Contracts.At(index)!);
+            if (issuer == null && world.HasCoins && world.Coins.At(index) is Coin coin) return CoinReader.Quote(world, coin, MonthChange(listing));
             if (issuer == null) return AssetQuote(world, index, listing);
             CompanySettings company = issuer.Settings;
             (ChartSetup setup, GameDate seen) = LatestSetup(world, index);
@@ -75,7 +77,7 @@ namespace Tycoon.Service
             return default;
         }
 
-        public static AssetKind KindOf(GameWorld world, int listing) => world.Companies.At(listing) != null ? AssetKind.Share : world.IsContract(listing) ? ContractReader.KindOf(world.Contracts.At(listing)!)
+        public static AssetKind KindOf(GameWorld world, int listing) => world.Companies.At(listing) != null ? AssetKind.Share : world.IsCoin(listing) ? AssetKind.Coin : world.IsContract(listing) ? ContractReader.KindOf(world.Contracts.At(listing)!)
             : world.Assets.FundAt(listing) != null ? AssetKind.Fund : AssetKind.Bond;
 
         internal static long Held(GameWorld world, int index) => world.PlayerBroker == null ? 0 : world.Broker.SharesOf(world.PlayerBroker, index);
@@ -125,10 +127,10 @@ namespace Tycoon.Service
 
         internal static Fix MonthChange(Listing listing)
         {
-            const int TradingDays = 21;
+            int daysInMonth = listing.NeverCloses ? 30 : 21;
             System.Collections.Generic.IReadOnlyList<Candle> days = listing.Candles.Daily;
             if (days.Count == 0) return Fix.Zero;
-            long before = days[System.Math.Max(0, days.Count - 1 - TradingDays)].Close;
+            long before = days[System.Math.Max(0, days.Count - 1 - daysInMonth)].Close;
             return Fix.Ratio(listing.Last - before, before);
         }
 
@@ -170,6 +172,12 @@ namespace Tycoon.Service
             if (!world.HasMarket) return null;
             Company? company = world.Companies.Find(id) ?? world.Companies.FindGone(id);
             if (company != null) return Company(world, company);
+            if (world.HasCoins && world.Coins.Find(id) is Coin coin && coin.Listing >= 0)
+            {
+                CompanyView page = CoinReader.Read(world, coin);
+                AddTrading(world, coin.Listing, world.Exchange.Listings[coin.Listing], page);
+                return page;
+            }
             int index = world.HasAssets ? world.Assets.Find(id) : -1;
             if (index >= 0) return Asset(world, index);
             index = world.HasContracts ? world.Contracts.Find(id) : -1;
@@ -357,6 +365,7 @@ namespace Tycoon.Service
             view.HasAccount = true;
             view.Cash = broker.Cash(account);
             view.HeldValue = broker.HeldValue(account);
+            view.WalletValue = broker.WalletValue(account);
             view.ShortValue = broker.ShortValue(account);
             view.Loan = account.Loan;
             view.Equity = broker.Equity(account);
@@ -404,10 +413,11 @@ namespace Tycoon.Service
                 if (order.Type == TradeType.Roll) continue; // It shows as a switch on the position.
                 view.Orders.Add(new OrderView
                 {
-                    Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Full = ContractReader.FullOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
+                    Number = order.Number, CompanyId = world.IdOf(order.Listing), Company = world.NameOf(order.Listing), Kind = KindOf(world, order.Listing), Full = ContractReader.FullOf(world, order.Listing), Power = CoinReader.PowerOf(world, order.Listing), Side = order.Side, Type = order.Type, Shares = order.Shares,
                     Filled = order.Filled, Price = order.Type == TradeType.Stop ? order.Stop : order.Limit, Lasting = order.Lasting, ExitStop = order.ExitStop, ExitTarget = order.ExitTarget,
                 });
             }
+            OptionReader.Add(world, account, view);
         }
 
         /// <summary>

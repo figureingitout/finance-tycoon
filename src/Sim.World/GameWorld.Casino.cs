@@ -15,6 +15,8 @@ namespace Tycoon.Sim.World
 
         /// <summary>An own casino takes bets up to this part of its bank balance, so that it can always pay.</summary>
         private static readonly Fix OwnHighest = Fix.Ratio(1, 100);
+        /// <summary>Where there is no limit, only one thing is refused: a bet whose winnings would be more than the game can count. This is $10,000 trillion.</summary>
+        private static readonly Money MostCounted = Money.FromUnits(10_000_000_000_000_000);
         private static readonly Fix NaturalPays = Fix.Ratio(3, 2);
         private static readonly Money OwnLowest = Money.FromUnits(10);
 
@@ -55,7 +57,18 @@ namespace Tycoon.Sim.World
         // ---- What a guest can know -------------------------------------------------------------------------
 
         public Money LowestBet(CasinoPlace place) => RoundBet(AtToday(place.Lowest));
-        public Money HighestBet(CasinoPlace place) => RoundBet(AtToday(place.Highest));
+        public Money HighestBet(CasinoPlace place, Person person) => place.NoLimit ? AllOf(person, LowestBet(place), 1 + Roulette.Pays(RouletteSpot.Number)) : RoundBet(AtToday(place.Highest));
+
+        /// <summary>All whole dollars that somebody has in the bank, as long as what they could win with them can be counted.</summary>
+        /// <param name="times">The most that the game pays for each dollar.</param>
+        private Money AllOf(Person person, Money lowest, int times)
+        {
+            Money cash = _ledger.Get(person.Cash).Balance;
+            long counted = Math.Max(0, (MostCounted - cash).Cents) / times;
+            return Money.Max(lowest, Money.FromUnits(Math.Min(cash.Cents, counted) / 100));
+        }
+
+        public bool HasNoLimit(CasinoGuest guest) => guest.Firm == 0 && Settings.Casinos!.Find(guest.Place)?.NoLimit == true;
         public Money WorthFor(CasinoPlace place) => RoundBet(AtToday(place.Worth));
         public Money LowestBet(Firm firm) => RoundBet(AtToday(OwnLowest));
         public Money HighestBet(Firm firm)
@@ -104,13 +117,19 @@ namespace Tycoon.Sim.World
         {
             if (guest.Firm > 0) return Firms.Find(guest.Firm) is Firm firm ? (LowestBet(firm), HighestBet(firm)) : (Money.Zero, Money.Zero);
             CasinoPlace place = Settings.Casinos!.Find(guest.Place)!;
-            return (LowestBet(place), HighestBet(place));
+            return (LowestBet(place), HighestBet(place, _life.PersonOf(guest.Actor)));
         }
 
         /// <summary>The largest bet on one pull. A slot machine pays many times the bet, so it takes less.</summary>
         public Money HighestPull(CasinoGuest guest)
         {
             (Money lowest, Money highest) = BetsFor(guest);
+            if (HasNoLimit(guest))
+            {
+                int most = 1;
+                foreach (SlotSymbol symbol in Settings.Casinos!.Symbols) most = Math.Max(most, symbol.Pays);
+                return AllOf(_life.PersonOf(guest.Actor), lowest, most);
+            }
             return Money.Max(lowest, WholeDollars(highest * Settings.Casinos!.SlotPart));
         }
 
@@ -231,7 +250,7 @@ namespace Tycoon.Sim.World
         private CommandCode Check(Person person, CasinoGuest guest, Money stake, Money highest, out string message)
         {
             Money lowest = BetsFor(guest).Lowest;
-            if (stake < lowest || stake > highest || stake.Cents % 100 != 0) return Deny("Bets here are whole dollars from " + lowest + " to " + highest + ".", out message, CommandCode.OutOfRange);
+            if (stake < lowest || stake > highest || stake.Cents % 100 != 0) return Deny("Bets here are whole dollars from " + lowest + " to " + (!HasNoLimit(guest) ? highest + "." : highest.Cents / 100 < _ledger.Get(person.Cash).Balance.Cents / 100 ? highest + ". If you won with more, nobody could pay it out." : "all that is in your bank account, which is " + highest + "."), out message, CommandCode.OutOfRange);
             return CanPay(person, stake, out message);
         }
 
@@ -402,6 +421,9 @@ namespace Tycoon.Sim.World
             var all = new List<Money>();
             if (Settings.Casinos!.Regulars.Count < Poker.Seats) return all;
             (Money lowest, Money highest) = BetsFor(guest);
+
+            // Without a limit there is a table for every purse: the highest is one that the guest can still sit down at.
+            if (HasNoLimit(guest)) highest = Money.FromCents(highest.Cents / 20);
             for (Money blind = lowest; all.Count == 0 || blind * Fix.FromInt(10) <= highest; blind *= Fix.FromInt(10)) all.Add(blind);
             return all;
         }

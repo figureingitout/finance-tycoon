@@ -215,21 +215,33 @@ namespace Tycoon.Sim.Tax
             // Regular income is assumed to keep coming. One-off gains are counted once.
             Fix grow = Fix.One / passed;
             TaxYear year = file.Year.Copy();
-            Money shortGains = year.ShortGains, longGains = year.LongGains, takenOut = year.RetirementTakenOut, carried = year.LossCarriedIn, winnings = year.Winnings;
+            Money shortGains = year.ShortGains, longGains = year.LongGains, takenOut = year.RetirementTakenOut, carried = year.LossCarriedIn, winnings = year.Winnings, gifts = year.Gifts;
+            Money[] giftsCarried = year.GiftsCarriedIn;
+            year.Gifts = Money.Zero;
+            year.GiftsCarriedIn = new Money[TaxYear.YearsToCarry];
             year.Wages *= grow;
             year.RetirementPaidIn *= grow;
             year.BusinessIncome *= grow;
             year.BusinessCosts *= grow;
             year.PassedProfit *= grow;
+            year.AbroadProfit *= grow;
+            year.AbroadProfitTax *= grow;
+            Money shortAbroad = year.AbroadShortGains, longAbroad = year.AbroadLongGains, gainsTax = year.AbroadGainsTax;
+            year.AbroadShortGains = year.AbroadLongGains = year.AbroadGainsTax = Money.Zero;
             year.Interest *= grow;
             year.Dividends *= grow;
             year.ShortGains = year.LongGains = year.RetirementTakenOut = year.LossCarriedIn = year.Winnings = Money.Zero;
             Money regular = TaxMath.Work(_current, year).Total;
             year.ShortGains = shortGains;
             year.LongGains = longGains;
+            year.AbroadShortGains = shortAbroad;
+            year.AbroadLongGains = longAbroad;
+            year.AbroadGainsTax = gainsTax;
             year.RetirementTakenOut = takenOut;
             year.LossCarriedIn = carried;
             year.Winnings = winnings;
+            year.Gifts = gifts;
+            year.GiftsCarriedIn = giftsCarried;
             Money everything = TaxMath.Work(_current, year).Total;
             return LessCleared(file.Year, regular * passed + (everything - regular) - file.Year.Withheld - file.Year.Billed);
         }
@@ -292,7 +304,7 @@ namespace Tycoon.Sim.Tax
             settled = result.Total - LessCleared(year, result.Total - settled);
             var report = new TaxReport(year.Year, result.Income, result.Federal, result.Local, result.Payroll, year.SalesTax, settled);
             file.Reports.Add(report);
-            file.Year = new TaxYear { Year = today.Year, LossCarriedIn = result.LossCarriedOut, LocalShare = file.LocalShare };
+            file.Year = new TaxYear { Year = today.Year, LossCarriedIn = result.LossCarriedOut, GiftsCarriedIn = result.GiftsCarriedOut, LocalShare = file.LocalShare };
 
             if (report.Balance > Money.Zero)
             {

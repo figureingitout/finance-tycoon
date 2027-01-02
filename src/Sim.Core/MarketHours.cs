@@ -78,7 +78,7 @@ namespace Tycoon.Sim.Core
 
         // Parts of a day's squared move, in ten-thousandths. A weekday adds up to 10,000 with the 1,200 of the morning news.
         private static readonly int[] Swings = { 50, 50, 50, 50, 120, 120, 120, 120, 120, 0, 1_500, 800, 600, 600, 700, 1_000, 150, 150, 150, 150, 50, 50, 50, 50 };
-        private const int SwingBefore = 0, SwingAtOpen = 2_000, SwingOnWeekends = 66;
+        private const int SwingBefore30 = 0, SwingAtOpen = 2_000, SwingOnWeekends = 66;
 
         // How much trades in hundredths of an average hour between the bells.
         private static readonly int[] Paces = { 1, 1, 1, 1, 2, 2, 3, 5, 6, 0, 130, 100, 80, 80, 100, 150, 14, 6, 4, 3, 1, 1, 1, 1 };
@@ -97,9 +97,26 @@ namespace Tycoon.Sim.Core
         public static Fix DepthIn(MarketSession session) => session == MarketSession.Main ? Fix.One : session == MarketSession.Night ? Fix.Ratio(4, 9) : Fix.Ratio(7, 10);
 
         private static readonly TradingStretch[] Weekday = Make();
-        private static readonly TradingStretch BeforeBell = new TradingStretch(MarketSession.Early, 0, OpenMinute, Fix.Ratio(PaceBefore, 100), Root(SwingBefore), Fix.Zero);
+        private static readonly TradingStretch BeforeBell = new TradingStretch(MarketSession.Early, 0, OpenMinute, Fix.Ratio(PaceBefore, 100), Root(SwingBefore30), Fix.Zero);
         private static readonly TradingStretch AfterBell = Main(OpenMinute, PaceAtOpen, SwingAtOpen);
         private static readonly TradingStretch Weekend = new TradingStretch(MarketSession.Night, 0, 60, Fix.Ratio(PaceOnWeekends, 100), Root(SwingOnWeekends), Fix.Zero);
+
+        private const int MorningSwing = 1_200, MorningHour = 7;
+
+        /// <summary>
+        /// How much of a workday's squared move is over at some minute, counted from midnight. A workday has 1 in all, and a
+        /// day of a weekend about a sixth of that.
+        /// </summary>
+        public static Fix SwingBefore(bool weekend, int hour, int minute)
+        {
+            if (weekend) return Fix.Ratio(SwingOnWeekends * (hour * 60 + minute), 600_000);
+            long sum = hour >= MorningHour ? MorningSwing : 0;
+            for (int past = 0; past < hour; past++) sum += past == OpenHour ? SwingBefore30 + SwingAtOpen : Swings[past];
+            sum *= 60;
+            if (hour != OpenHour) sum += Swings[hour] * minute;
+            else if (minute > OpenMinute) sum += SwingAtOpen * 2 * (minute - OpenMinute);
+            return Fix.Ratio(sum, 600_000);
+        }
 
         private static Fix Root(int swing) => FixMath.Sqrt(Fix.Ratio(swing, 10_000));
         private static TradingStretch Main(int from, int pace, int swing) => new TradingStretch(MarketSession.Main, from, 60, Fix.Ratio(pace, 100), Root(swing), ClimbInMain * Fix.Ratio(swing, MainSwing));

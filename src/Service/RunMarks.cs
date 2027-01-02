@@ -111,7 +111,7 @@ namespace Tycoon.Service
         /// <summary>Everything the account ever earned, with what its open positions are ahead or behind.</summary>
         internal static Money ProfitOf(Broker broker, BrokerAccount account)
         {
-            Money total = account.GainsTaken + account.DividendsPaid - account.CostsPaid + broker.HeldValue(account) - broker.ShortValue(account) + broker.Unsettled(account);
+            Money total = account.GainsTaken + account.DividendsPaid - account.CostsPaid + broker.HeldValue(account) + broker.WalletValue(account) - broker.ShortValue(account) + broker.Unsettled(account);
             foreach (Lot lot in account.Lots) total += lot.Shares > 0 ? -lot.Cost : lot.Cost;
             return total;
         }

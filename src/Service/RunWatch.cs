@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Tycoon.Sim.Actors;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.Markets;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
@@ -57,15 +59,19 @@ namespace Tycoon.Service
     public sealed class RunWatch
     {
         // Beyond these the world is not the one the checks of the balance were made for. In hundredths of a percent.
-        private const long HighInflation = 1_200, LowInflation = -400, ManyJobless = 1_800, HighRate = 1_800, IndexDay = 1_000, SmallDay = 15_000, LargeDay = 4_000, HomeYear = 3_500, BusinessMargin = 6_000, MuchForFunds = 4_000;
+        private const long HighInflation = 1_200, LowInflation = -400, ManyJobless = 1_800, HighRate = 1_800, IndexDay = 1_000, SmallDay = 15_000, LargeDay = 4_000, HomeYear = 3_500, BusinessMargin = 6_000, MuchForFunds = 4_000, CoinDay = 6_000;
+
+        // Prices in another country against those at home: four times as dear, or a quarter. And a load this many days late.
+        private const long FarDear = 40_000, FarCheap = 2_500, VeryLate = 45;
         private const long Jump = 2_000, LastHour = 23;
         private const int MessagesADay = 40, Most = 3_000;
         private static readonly Money LeastJump = Money.FromUnits(1_000), NearTheLargest = Money.FromUnits(40_000_000_000_000_000), LargeCompany = Money.FromUnits(50_000_000_000);
-        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things", "the hedge fund", "the asset manager" };
+        private static readonly string[] PartNames = { "cash, savings and debts", "the broker", "businesses", "banks", "stored goods", "property", "boats, cars and other things", "the hedge fund", "the asset manager", "coins in their own wallet", "options", "giant projects" };
 
         private readonly GameWorld _world;
         private readonly Dictionary<int, Money> _worths = new Dictionary<int, Money>();
         private readonly Dictionary<int, int> _quarters = new Dictionary<int, int>();
+        private readonly Dictionary<int, LoadSeen> _loads = new Dictionary<int, LoadSeen>();
         private readonly List<RunFact> _facts = new List<RunFact>();
         private readonly List<OddThing> _odd = new List<OddThing>();
         private readonly List<OwnMove> _jumps = new List<OwnMove>();
@@ -74,6 +80,10 @@ namespace Tycoon.Service
         private readonly Money[] _parts = new Money[PartNames.Length];
         private GameDate _day, _late, _nextWeekOff, _nextParty;
         private TradeRecord? _trade;
+        private OptionRecord? _option;
+
+        /// <summary>What one main coin cost a day ago, by its place on the exchange, and the units its price was for.</summary>
+        private readonly Dictionary<int, (long Price, int Power)> _coins = new Dictionary<int, (long, int)>();
         private Money _net;
         private long _index;
         private int _messages, _actions, _lastJob;
@@ -99,12 +109,24 @@ namespace Tycoon.Service
             public Money Paid;
         }
 
+        /// <summary>A load of the player's on its way from or to another country, as it was last seen.</summary>
+        private readonly struct LoadSeen
+        {
+            public readonly TradeLoad Load;
+            public readonly int Late;
+            public LoadSeen(TradeLoad load) => (Load, Late) = (load, load.Late);
+        }
+
         internal RunWatch(GameWorld world)
         {
             _world = world;
             _day = _late = world.Today;
             _trade = NewestTrade();
+            _option = NewestOption();
+            if (world.Trade != null) foreach (TradeLoad load in world.Trade.Loads) if (IsMine(load)) _loads[load.Number] = new LoadSeen(load);
             RememberThings();
+            RememberGiants();
+            RememberGiving();
             RememberHomes();
             RememberRound();
             Remember();
@@ -179,8 +201,12 @@ namespace Tycoon.Service
         internal void Look()
         {
             LookAtTrades();
+            LookAtOptions();
+            LookAtLoads();
             LookAtThings();
+            LookAtGiants();
             LookAtCasino();
+            if (_acted || _day != _world.Today) LookAtGiving();
             if (_acted || _day != _world.Today)
             {
                 LookAtPaint();
@@ -193,9 +219,12 @@ namespace Tycoon.Service
             LookAtWorth();
             LookAtEconomy();
             LookAtShares();
+            LookAtCoins();
             LookAtBusinesses();
             LookAtInvestors();
+            if (_world.Challenge != null) LookAtChallenge(_world.Challenge);
             if (_world.Today.Day == 2 && _world.HasEstate) LookAtHomes();
+            if (_world.Today.Day == 3) LookAbroad();
             if (_world.LedgerSum() != Money.Zero) Odd("the books do not add up to zero", Size(_world.LedgerSum()), "off by " + _world.LedgerSum());
             if (_messages > MessagesADay) Odd("more than " + Whole(MessagesADay) + " messages in one game day", _messages, Whole(_messages) + " messages");
             Add("messages", "most in one game day", FactKind.Most, FactUnit.Count, _messages);
@@ -215,6 +244,9 @@ namespace Tycoon.Service
             {
                 if (company.State == CompanyState.Listed) _worths[company.Listing] = WorthOf(company);
             }
+            _coins.Clear();
+            if (!_world.HasCoins) return;
+            foreach (Coin coin in _world.Coins.Coins) if (coin.Listing >= 0 && coin.State == CoinState.Trading) _coins[coin.Listing] = (_world.Exchange.Listings[coin.Listing].Last, coin.UnitPower);
         }
 
         /// <summary>What the player owns, minus debts, part by part. Together they are the net worth.</summary>
@@ -240,7 +272,11 @@ namespace Tycoon.Service
             parts[6] = world.ThingsWorth(person);
             parts[7] = world.FundOf(world.Player) is OwnFund fund ? world.StakeIn(fund) : Money.Zero;
             parts[8] = world.ManagerWorth(person);
-            parts[0] = world.NetWorthOf(person) - parts[1] - parts[2] - parts[3] - parts[4] - parts[5] - parts[6] - parts[7] - parts[8];
+            parts[9] = world.PlayerBroker is BrokerAccount own ? world.Broker.WalletValue(own) : Money.Zero;
+            parts[10] = world.PlayerBroker is BrokerAccount trader ? world.Broker.OptionValue(trader) : Money.Zero;
+            parts[11] = world.GiantsWorth(person);
+            parts[0] = world.NetWorthOf(person);
+            for (int i = 1; i < parts.Length; i++) parts[0] -= parts[i];
         }
 
         private static Money Sum(Money[] parts)
@@ -267,6 +303,25 @@ namespace Tycoon.Service
             long percent = Percent(change.Cents, Math.Max(100, Size(_net)));
             if (Size(change) < LeastJump.Cents || Math.Abs(percent) < Jump) return;
             _jumps.Add(new OwnMove((int)Math.Min(Math.Abs(percent), int.MaxValue), _world.Today.Words + ": " + _net.Said + " to " + net.Said + ", most of it " + PartNames[most] + " (" + (now[most] - _parts[most]).Said + "), " + Whole(_actions) + " things done that day"));
+        }
+
+        /// <summary>How far a challenge is, how it ends, and whether something turned up that it leaves out.</summary>
+        private void LookAtChallenge(ChallengeInfo challenge)
+        {
+            string name = challenge.Id + ", ";
+            GoalState goal = _world.Goal;
+            long days = _world.Today.DayNumber - _world.Started.DayNumber;
+            if (goal.IsDone)
+            {
+                if (goal.DoneOn != _world.Today) return;
+                Count("challenges", name + (goal.Medal != Medal.None ? "won, " + goal.Medal : "lost, " + goal.Loss));
+                Add("challenges", name + "days it took", FactKind.Most, FactUnit.Count, days);
+                return;
+            }
+            Count("challenges", name + "game days");
+            Add("challenges", name + "most done", FactKind.Most, FactUnit.Percent, Percent(_world.ChallengeProgress.Raw, Fix.Scale));
+            if (!challenge.Allows(PlayArea.Shares) && _world.PlayerBroker is BrokerAccount broker && broker.Lots.Count > 0) Odd("something a challenge leaves out", broker.Lots.Count, challenge.Id + ", shares");
+            if (!challenge.Allows(PlayArea.Businesses) && _world.HasFirms && _world.Firms.OwnersFirms(_world.Player).Count > 0) Odd("something a challenge leaves out", 1, challenge.Id + ", a business");
         }
 
         private void LookAtEconomy()
@@ -303,6 +358,29 @@ namespace Tycoon.Service
             }
         }
 
+        /// <summary>Coins trade day and night, so each of them should have traded since yesterday, and none should be free.</summary>
+        private void LookAtCoins()
+        {
+            if (!_world.HasCoins) return;
+            int small = 0;
+            foreach (Coin coin in _world.Coins.Coins)
+            {
+                if (coin.Listing < 0 || coin.State != CoinState.Trading) continue;
+                if (coin.IsSmall) small++;
+                long price = _world.Exchange.Listings[coin.Listing].Last;
+                if (price <= 0) Odd("a coin that costs nothing and is not dead", 1, coin.Settings.Name);
+
+                // After a day on which its units were split or joined the prices cannot be compared.
+                if (!_coins.TryGetValue(coin.Listing, out (long Price, int Power) before) || before.Price <= 0 || before.Power != coin.UnitPower) continue;
+                long move = Percent(price - before.Price, before.Price);
+                if (Math.Abs(move) >= 1_000) Count("world", coin.IsSmall ? "small coins that moved 10% or more in a day" : "main coins that moved 10% or more in a day");
+                if (!coin.IsSmall) Range("main coins in one day", move);
+                if (!coin.IsSmall && Math.Abs(move) >= CoinDay) Odd("a main coin that moved 60% or more in one day", Math.Abs(move), coin.Settings.Name + " " + Said(move));
+            }
+            Add("world", "small coins, most", FactKind.Most, FactUnit.Count, small);
+            Add("world", "small coins, least", FactKind.Least, FactUnit.Count, small);
+        }
+
         /// <summary>Just before midnight, when the day's trading is done.</summary>
         private void LookAtTheClose()
         {
@@ -335,6 +413,24 @@ namespace Tycoon.Service
             _trade = newest;
         }
 
+        private void LookAtOptions()
+        {
+            OptionRecord? newest = NewestOption();
+            if (newest == null || ReferenceEquals(newest, _option)) return;
+            List<OptionRecord> history = _world.PlayerBroker!.OptionHistory;
+            for (int i = history.Count - 1; i >= 0 && !ReferenceEquals(history[i], _option); i--)
+            {
+                OptionRecord item = history[i];
+                string kind = item.Series.Call ? "Call" : "Put";
+                Count("options", kind + ", " + item.Act);
+                if (item.Paid != Money.Zero) Dollars("options", item.Paid > Money.Zero ? "paid" : "received", Money.FromCents(Size(item.Paid)));
+                if (item.Gain != Money.Zero) Dollars("options", item.Gain > Money.Zero ? "gains" : "losses", item.Gain);
+            }
+            _option = newest;
+        }
+
+        private OptionRecord? NewestOption() => _world.PlayerBroker is BrokerAccount account && account.OptionHistory.Count > 0 ? account.OptionHistory[account.OptionHistory.Count - 1] : null;
+
         private TradeRecord? NewestTrade() => _world.PlayerBroker is BrokerAccount account && account.History.Count > 0 ? account.History[account.History.Count - 1] : null;
 
         /// <summary>What was bought and sold since the last look. A sale happens when the player does it, so today's prices are the ones it was sold for.</summary>
@@ -362,6 +458,61 @@ namespace Tycoon.Service
             RememberThings();
         }
 
+        /// <summary>How a giant project was at the last look.</summary>
+        private struct GiantLook
+        {
+            public string Kind, Trouble;
+            public int Parts, Titles;
+            public bool IsShort;
+            public Money Sells, Spent;
+        }
+
+        private readonly Dictionary<int, GiantLook> _giants = new Dictionary<int, GiantLook>();
+
+        /// <summary>Giant projects: what was begun, finished and sold, and where the work stood still.</summary>
+        private void LookAtGiants()
+        {
+            if (!_world.HasGiants || _world.Giants.Count == 0 && _giants.Count == 0) return;
+            foreach (KeyValuePair<int, GiantLook> old in _giants)
+            {
+                if (GiantNow(old.Key) != null) continue;
+                Count("giants", old.Value.Kind + ", sold");
+                Dollars("giants", "sold for", old.Value.Sells);
+            }
+            foreach (Giant giant in _world.Giants)
+            {
+                if (giant.Owner != _world.Player) continue;
+                if (!_giants.TryGetValue(giant.Number, out GiantLook was)) Count("giants", giant.Kind + ", begun");
+                for (int i = was.Parts; i < giant.Parts.Count; i++)
+                {
+                    GiantStep step = _world.KindOf(giant).Steps[i];
+                    Count("giants", giant.Kind + " " + step.Id + " " + step.Plans[giant.Parts[i].Plan].Id + ", finished");
+                }
+                if (giant.Spent > was.Spent) Dollars("giants", "paid for building", giant.Spent - was.Spent);
+                if (giant.Trouble.Length > 0 && giant.Trouble != was.Trouble) Count("giants", giant.Kind + ", trouble: " + giant.Trouble);
+                if (giant.IsShort && !was.IsShort) Count("giants", "work stood still without money");
+                if (giant.Team != null && giant.Team.Titles > was.Titles) Count("giants", "titles won", giant.Team.Titles - was.Titles);
+                if (giant.Done < Fix.Zero || giant.Done > Fix.One + Fix.Ratio(1, 100)) Odd("a giant project is done by less than nothing or more than all", 1, giant.Kind + " " + Whole(giant.Parts.Count));
+            }
+            RememberGiants();
+        }
+
+        private Giant? GiantNow(int number)
+        {
+            foreach (Giant giant in _world.Giants) if (giant.Number == number && giant.Owner == _world.Player) return giant;
+            return null;
+        }
+
+        private void RememberGiants()
+        {
+            _giants.Clear();
+            if (!_world.HasGiants) return;
+            foreach (Giant giant in _world.Giants)
+            {
+                if (giant.Owner == _world.Player) _giants[giant.Number] = new GiantLook { Kind = giant.Kind, Trouble = giant.Trouble, Parts = giant.Parts.Count, Titles = giant.Team?.Titles ?? 0, IsShort = giant.IsShort, Sells = _world.SalePriceOf(giant), Spent = giant.Spent };
+            }
+        }
+
         private static bool Has(IReadOnlyList<Thing> list, Thing wanted)
         {
             foreach (Thing thing in list) if (ReferenceEquals(thing, wanted)) return true;
@@ -375,6 +526,39 @@ namespace Tycoon.Service
             _things.AddRange(_world.Things);
             _nextWeekOff = _world.NextWeekOff;
             _nextParty = _world.NextParty;
+        }
+
+        private Money _given;
+        private int _times;
+        private Deed? _lastDeed;
+        private readonly List<int> _named = new List<int>();
+
+        /// <summary>What was given since the last look, and what people will remember.</summary>
+        private void LookAtGiving()
+        {
+            if (!_world.HasGiving || !(_world.FindName(_world.Player) is GoodName name)) return;
+            if (name.Times != _times) Count("giving", "gifts and parts of them", name.Times - _times);
+            if (name.Given != _given) Dollars("giving", "given", name.Given - _given);
+            foreach (NamedGift gift in _world.NamedGifts) if (gift.Giver == _world.Player && !_named.Contains(gift.Number)) Count("giving", gift.Cause + " " + gift.Gift + (gift.Owed > Money.Zero ? ", in parts" : ", at once"));
+            foreach (int number in _named) if (!Stands(number)) Count("giving", "names that came down");
+            for (int i = _lastDeed == null ? 0 : name.Deeds.IndexOf(_lastDeed) + 1; i < name.Deeds.Count; i++) Count("trust", name.Deeds[i].Kind.ToString());
+            RememberGiving();
+        }
+
+        private bool Stands(int number)
+        {
+            foreach (NamedGift gift in _world.NamedGifts) if (gift.Number == number) return true;
+            return false;
+        }
+
+        private void RememberGiving()
+        {
+            if (!_world.HasGiving) return;
+            _named.Clear();
+            foreach (NamedGift gift in _world.NamedGifts) if (gift.Giver == _world.Player) _named.Add(gift.Number);
+            if (!(_world.FindName(_world.Player) is GoodName name)) return;
+            (_given, _times) = (name.Given, name.Times);
+            if (name.Deeds.Count > 0) _lastDeed = name.Deeds[name.Deeds.Count - 1];
         }
 
         private int _herdMonth;
@@ -549,9 +733,98 @@ namespace Tycoon.Service
                 Count("businesses", firm.Kind.Id + (kept > Money.Zero ? ", quarters with a profit" : ", quarters with a loss"));
                 Dollars("businesses", firm.Kind.Id + ", sales", quarter.Sales);
                 Dollars("businesses", firm.Kind.Id + ", profit", kept);
+                if (firm.IsAbroad)
+                {
+                    string there = _world.Trade!.Settings.Countries[firm.Country].Name;
+                    Count("businesses abroad", there + (kept > Money.Zero ? ", quarters with a profit" : ", quarters with a loss"));
+                    Dollars("businesses abroad", there + ", profit", kept);
+                    Dollars("businesses abroad", "taxes paid there", quarter.Tax);
+                }
                 long margin = Percent(kept.Cents, quarter.Sales.Cents);
                 if (margin >= BusinessMargin) Odd("a business that keeps 60% or more of its sales", margin, firm.Kind.Id + " keeps " + Said(margin) + " of " + quarter.Sales.Said);
             }
+        }
+
+        // ---- Other countries --------------------------------------------------------------------------------
+
+        private bool IsMine(TradeLoad load) => load.Owner == _world.Player;
+        private string CountryOf(TradeLoad load) => _world.Trade!.Settings.Countries[load.Country].Name;
+
+        /// <summary>Loads from and to other countries: sent, arrived, late, and any that should have arrived but did not.</summary>
+        private void LookAtLoads()
+        {
+            if (!(_world.Trade is TradeEngine trade) || (trade.Loads.Count == 0 && _loads.Count == 0)) return;
+            var there = new HashSet<int>();
+            foreach (TradeLoad load in trade.Loads)
+            {
+                if (!IsMine(load)) continue;
+                there.Add(load.Number);
+                if (!_loads.TryGetValue(load.Number, out LoadSeen seen))
+                {
+                    string way = (load.IsExport ? "to " : "from ") + CountryOf(load) + " by " + trade.Settings.Ways[load.Way].Id;
+                    Count("goods abroad", "loads " + way);
+                    Dollars("goods abroad", load.IsExport ? "cost of goods sent" : load.Firm != 0 ? "paid for businesses' orders" : "paid for goods and their trip", load.Cost);
+                }
+                if (load.Late != seen.Late) Count("goods abroad", "delays on the way");
+                if (load.Late > seen.Late && load.Late >= VeryLate) Odd("a load " + Whole(VeryLate) + " days late or more", load.Late, CountryOf(load) + ", " + Whole(load.Late) + " days");
+                if (load.Arrives.DayNumber < _world.Today.DayNumber - 1) Odd("a load that should have arrived and did not", _world.Today.DayNumber - load.Arrives.DayNumber, CountryOf(load) + ", due " + load.Arrives.Words);
+                _loads[load.Number] = new LoadSeen(load);
+            }
+            if (_loads.Count == there.Count) return;
+            var gone = new List<int>();
+            foreach (KeyValuePair<int, LoadSeen> item in _loads) if (!there.Contains(item.Key)) gone.Add(item.Key);
+            gone.Sort();
+            foreach (int number in gone)
+            {
+                TradeLoad load = _loads[number].Load;
+                _loads.Remove(number);
+                Count("goods abroad", _world.Today.DayNumber < load.Arrives.DayNumber ? "loads given up on the way" : load.Late > 0 ? "loads arrived late" : "loads arrived on time");
+            }
+        }
+
+        /// <summary>Once a month: whether prices and money in other countries stay where they can be.</summary>
+        private void LookAbroad()
+        {
+            if (_world.HasEstate)
+            {
+                var costs = new Levels();
+                foreach (Nation nation in _world.Estate.Map.Nations)
+                {
+                    Economy economy = _world.Estate.Market.EconomyOf(_world.Estate.Map.States[nation.State].Cities[0]);
+                    LookAtLevel(ref costs, "a country that got far too dear or too cheap", Percent(economy.Level * economy.Rate / _world.Macro.PriceLevel), _world.Estate.Map.States[nation.State].Name);
+                }
+                Range("what a country costs against home, first day 100%", costs);
+            }
+            if (!(_world.Trade is TradeEngine trade)) return;
+            var prices = new Levels();
+            for (int good = 0; good < _world.Goods.Settings.Goods.Count; good++)
+            {
+                if (!trade.Moves(good)) continue;
+                Money home = _world.Goods.AveragePrice(good);
+                if (home <= Money.Zero) continue;
+                for (int country = 0; country < trade.Settings.Countries.Count; country++)
+                    LookAtLevel(ref prices, "a good that is far too dear or too cheap in another country", Percent(trade.PriceOf(country, good).Cents, home.Cents), _world.Goods.Settings.Goods[good].Name + ", " + trade.Settings.Countries[country].Name);
+            }
+            Range("goods in other countries against home", prices);
+        }
+
+        private struct Levels
+        {
+            public bool Any;
+            public long Least, Most;
+        }
+
+        private void Range(string name, Levels levels)
+        {
+            if (!levels.Any) return;
+            Add("world", name + ", least", FactKind.Least, FactUnit.Percent, levels.Least);
+            Add("world", name + ", most", FactKind.Most, FactUnit.Percent, levels.Most);
+        }
+
+        private void LookAtLevel(ref Levels levels, string wrong, long level, string where)
+        {
+            levels = new Levels { Any = true, Least = levels.Any ? Math.Min(levels.Least, level) : level, Most = levels.Any ? Math.Max(levels.Most, level) : level };
+            if (level >= FarDear || level <= FarCheap) Odd(wrong, level >= FarDear ? level : 100_000_000 / Math.Max(1, level), where + " " + Said(level));
         }
 
         /// <summary>Whether the private investors and hedge funds trade, live and stay a reasonable part of the market.</summary>

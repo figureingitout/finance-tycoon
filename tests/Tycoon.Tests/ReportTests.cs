@@ -139,6 +139,38 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task It_tells_what_happened_on_walks_without_any_names()
+    {
+        await Front();
+        await StartRun();
+        await Front();
+        Assert.DoesNotContain("ON WALKS", _book.SoFar(_session.Game));
+        var models = new WalkModels(File.ReadAllBytes(Path.Combine(WalkTests.Repository(), "app/Unity/Assets/Resources/Art/city-models.bytes")));
+        TownView town = EstateReader.Town(_session.Game!.World, 480)!;
+        var walk = new Walk(new WalkTown(town, models));
+        Assert.Equal("walk in ranch country", WalkNotes.Doing(walk));
+        walk.PushAhead = 1;
+        for (int i = 0; i < 300; i++) walk.Step(1 / 30f);
+        walk.PushAhead = 0;
+        LotQuote lot = town.Lots.First(WalkHomePlan.Has);
+        var home = new WalkHome(WalkHomePlan.Of(lot));
+        walk.GoIn(new WalkInside(home, new WalkGlow(home), lot, walk));
+        Assert.Equal("walk inside", WalkNotes.Doing(walk));
+        for (int i = 0; i < 90; i++) walk.Step(1 / 30f);
+        walk.Notes.Take(_app.Kit.Usage.Walked);
+        walk.Notes.Take(_app.Kit.Usage.Walked); // What was told is not told again.
+        string text = _book.SoFar(_session.Game), walks = text[text.IndexOf("\nON WALKS", StringComparison.Ordinal)..text.IndexOf("\nREFUSED", StringComparison.Ordinal)];
+        Assert.Matches("seconds on foot (9|10)\\b", walks);
+        Assert.Matches("seconds inside [23]\\b", walks);
+        Assert.Matches("seconds in ranch country 1[23]\\b", walks);
+        Assert.Matches("meters on foot [1-9]", walks);
+        Assert.Contains("went into a home 1", walks);
+        Assert.DoesNotContain("solid", walks);
+        Assert.DoesNotContain("stuck", walks);
+        Assert.DoesNotContain(lot.Address, walks);
+    }
+
+    [Fact]
     public async Task Every_part_of_the_run_is_watched_and_what_looks_wrong_stands_first()
     {
         await Front();
@@ -174,6 +206,37 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task Property_and_goods_in_other_countries_are_in_the_report()
+    {
+        await Front();
+        await StartRun();
+        await Front();
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        _book.SoFar(game); // From here on it is watched.
+        Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(50_000_000))).Accepted);
+        Assert.True((await game.SubmitAsync(new BuyGoods("grain", "south", 200_000))).Accepted);
+        Assert.True((await game.SubmitAsync(new BuyAbroad("motors", "west", "DEU", "plane", 5_000))).Accepted);
+        Assert.True((await game.SubmitAsync(new SendAbroad("grain", "south", "JPN", "ship", 100_000))).Accepted);
+        int city = world.Estate.Map.States[world.Estate.Map.Nations.First(n => world.Estate.Map.States[n.State].Name == "Germany").State].Cities[0];
+        var estate = world.Estate;
+        var lot = Enumerable.Range(estate.Map.Cities[city].First, Tycoon.Sim.Property.MapSettings.PerCity).SelectMany(estate.Lots.In).Select(estate.Of)
+            .First(item => item.Building >= 0 && item.Owner == null && estate.AuctionOf(item.Lot) == null && !world.IsWorkedOn(item.Lot) && estate.ListingOf(item).Asking < Money.FromUnits(20_000_000));
+        Assert.True((await game.SubmitAsync(new BuyLot(lot.Lot, estate.ListingOf(lot).Asking, Money.Zero, 0, false))).Accepted);
+        Assert.Contains("loads from other countries, to them, for businesses, late, what they cost: 1, 1, 0, ", _book.SoFar(game));
+        game.Pass(24 * 90);
+        string text = _book.SoFar(game);
+        _output.WriteLine(text);
+        Assert.Matches("  in Germany, buildings and lots, worth, last month's rent and costs: 1, \\$[1-9]", text);
+        Assert.Matches("\n  goods abroad: [^\n]*loads from Germany by plane 1", text);
+        Assert.Matches("\n  goods abroad: [^\n]*loads to Japan by ship 1", text);
+        Assert.Matches("loads arrived (on time|late) [12]", text);
+        Assert.Matches("goods in other countries against home, least [0-9.]+%", text);
+        foreach (string wrong in new[] { "too dear", "should have arrived", "days late" }) Assert.DoesNotContain(wrong, text);
+            Assert.True(text.Length < 16_000, text.Length + " letters");
+        }
+
+        [Fact]
     public async Task Fancy_things_and_dealerships_are_in_the_report_and_it_stays_short()
     {
         await Front();
@@ -312,6 +375,44 @@ public sealed class ReportTests : IDisposable
         }
         text = _book.SoFar(game);
         Assert.Contains("a casino game far from its rules", text);
+        Assert.True(text.Length < 16_000, text.Length + " letters");
+    }
+
+    [Fact]
+    public async Task Giant_projects_are_in_the_report_without_their_names()
+    {
+        await Front();
+        await StartRun();
+        await Front(); // The run opens on its first page.
+        LocalGameService game = _session.Game!;
+        GameWorld world = game.World;
+        _book.SoFar(game);
+        for (int i = 0; i < 2; i++) Assert.True(world.Submit(world.CentralBank, world.Actors.LastNumber(world.CentralBank) + 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(900_000_000_000))).Accepted);
+        async Task Do(Command command)
+        {
+            CommandResult result = await game.SubmitAsync(command);
+            Assert.True(result.Accepted, result.Message);
+        }
+        await Do(new BeginGiant("team", "Zebra", "new_yarrow", 0, "hockey", 1, 2));
+        await Do(new BeginGiant("island", "Zebra Key", "flamingrove", 0));
+        _book.SoFar(game);
+        Giant team = world.GiantOf(world.Player, "team")!, island = world.GiantOf(world.Player, "island")!;
+        await Do(new BuildGiant(team.Number, 0));
+        for (int day = 0; day < 65 && team.Parts.Count < 2; day++)
+        {
+            GiantScreenTests.Hurry(team, 0.999m);
+            game.Pass(24);
+            _book.SoFar(game);
+        }
+        typeof(Giant).GetProperty(nameof(Giant.Trouble))!.SetValue(island, world.KindOf(island).Troubles[0].Id);
+        game.Deliver();
+        string text = _book.SoFar(game);
+        foreach (string fact in new[] { "team, begun", "island, begun", "team stadium", "finished", "paid for building $", "island, trouble: " + world.KindOf(island).Troubles[0].Id, "giant project team in new_yarrow", "team hockey, pay and ticket levels" }) Assert.Contains(fact, text);
+        Assert.DoesNotContain("Zebra", text);
+        await Do(new SellGiant(team.Number));
+        text = _book.SoFar(game);
+        Assert.Contains("team, sold", text);
+        Assert.Contains("sold for $", text);
         Assert.True(text.Length < 16_000, text.Length + " letters");
     }
 

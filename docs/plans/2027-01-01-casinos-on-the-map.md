@@ -7,6 +7,7 @@ Casinos are buildings on the map of their city, before the App Store release.
 - A casino takes one whole block (29.2 by 29.2 meters, size 4) that was a park. Every normal neighborhood has one to three of them. So no lot, building or saved game ever changes.
 - The block nearest to the middle in the first neighborhood of the city that has a free one (`GameWorld.FreeIn`).
 - The three casinos of others: The Brass Magpie in Las Vegas, Marigold Court in New Orleans, The Midnight Orchard in New York (`city` in `casino.json`). Their places follow from the seed and the map, and are not saved.
+- The Midnight Orchard has no limit (`no_limit` in `casino.json`): a guest can bet all that is in the bank. Only a bet whose winnings could not be counted any more (an account above $10,000 trillion) is refused.
 - The player's casinos: a city is chosen when the business starts (`FoundFirm.City`). Each further place goes to another city of the region, the largest first, as long as there is one. At most 60 of one business are shown. Saved as `CasinoGround`.
 - Sold or public: the building stays. Closed or failed: the park comes back.
 

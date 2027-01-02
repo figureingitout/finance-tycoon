@@ -70,7 +70,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>What one tool says about the newest price.</summary>
-        public static string Says(ChartStudy study, ChartTool tool, ChartRange range)
+        public static string Says(ChartStudy study, ChartTool tool, ChartRange range, bool aroundTheClock = false)
         {
             if (!study.Tools.Shows(tool)) return About(tool);
             int now = study.Closes.Length - 1;
@@ -91,7 +91,7 @@ namespace Tycoon.Screens
                         : way >= 1 - AtBand ? "at the upper band." : way < 0.5 ? "in the lower half." : "in the upper half.");
                 }
                 case ChartTool.Vwap:
-                    return study.Vwap[now] is double paid ? Price(paid) + " is what everyone paid on average " + (range <= ChartRange.Week ? "since midnight" : range == ChartRange.TenDays ? "since the opening bell" : "since the start of this chart") + ". The price is " + Away(last, paid) + " that." : "Nothing has traded yet.";
+                    return study.Vwap[now] is double paid ? Price(paid) + " is what everyone paid on average " + (range <= ChartRange.Week || (aroundTheClock && range == ChartRange.TenDays) ? "since midnight" : range == ChartRange.TenDays ? "since the opening bell" : "since the start of this chart") + ". The price is " + Away(last, paid) + " that." : "Nothing has traded yet.";
                 case ChartTool.Channel:
                 {
                     if (study.Channel == null) return TooEarly;
@@ -120,7 +120,7 @@ namespace Tycoon.Screens
             }
         }
 
-        private static string Price(double value) => Words.Price((long)Math.Round(value * 10_000));
+        private static string Price(double value) => Math.Abs(value) > 0 && Math.Abs(value) < ChartBuilder.Tiny ? "$" + ChartBuilder.TinyWords(value) : Words.Price((long)Math.Round(value * 10_000));
 
         private static string Away(double last, double line)
         {

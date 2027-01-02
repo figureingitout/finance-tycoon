@@ -132,7 +132,7 @@ namespace Tycoon.Cli
                 double score = 0;
                 for (int i = 0; i < 8; i++)
                 {
-                    foreach (Lot ground in estate.Lots.In(choices.Next(estate.Map.CityPlaces)))
+                    foreach (Lot ground in estate.Lots.In(choices.Next(estate.Map.HomeNeighborhoods)))
                     {
                         Holding lot = estate.Of(ground);
                         if (lot.Owner != null || lot.Building < 0 || estate.AuctionOf(lot.Lot) != null) continue;
@@ -166,7 +166,7 @@ namespace Tycoon.Cli
         }
 
         /// <summary>The finish, the floors or the thing to add that brings the most above its cost and a good rent for it, or nothing.</summary>
-        private static (JobWork, int)? BestUpgrade(GameWorld world, Holding lot, Money free)
+        internal static (JobWork, int)? BestUpgrade(GameWorld world, Holding lot, Money free)
         {
             Estate estate = world.Estate;
             (JobWork, int)? best = null;

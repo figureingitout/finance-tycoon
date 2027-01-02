@@ -147,6 +147,23 @@ namespace Tycoon.Sim.Goods
             _goods[good].Kept -= amount;
         }
 
+        /// <summary>Goods that somebody brings from another country and keeps, or that a business uses.</summary>
+        public void BringIn(int good, long amount, bool toKeep)
+        {
+            if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            _goods[good].TotalImported += amount;
+            if (toKeep) _goods[good].Kept += amount;
+            else _goods[good].TotalUsed += amount;
+        }
+
+        /// <summary>Kept goods that leave for another country.</summary>
+        public void TakeOut(int good, long amount)
+        {
+            if (amount < 0 || amount > _goods[good].Kept) throw new ArgumentOutOfRangeException(nameof(amount));
+            _goods[good].Kept -= amount;
+            _goods[good].TotalExported += amount;
+        }
+
         /// <summary>Kept goods that went bad.</summary>
         public void Spoil(int good, long amount)
         {

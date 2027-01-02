@@ -47,8 +47,16 @@ namespace Tycoon.Screens
             if (house.CanExist) Link(page, "etf", house.Exists ? house.Name : "Your own asset manager", ManagerScreens.Summary(house), "assetmanager");
             ThingsView things = await _kit.Game.GetThingsAsync();
             if (things.Exist) Link(page, "things", "Boats, cars and art", ThingScreens.Summary(things));
+            GiantsView giants = await _kit.Game.GetGiantsAsync();
+            if (giants.Exist) Link(page, "giants", "Giant projects", GiantScreens.Summary(giants));
             CasinosView casinos = await _kit.Game.GetCasinosAsync();
             if (casinos.Exist) Link(page, "casino", "Casinos", CasinoScreens.Summary(casinos), "casinos");
+            GivingView giving = await _kit.Game.GetGivingAsync();
+            if (giving.Exist)
+            {
+                Link(page, "giving", "Giving", GivingScreens.Summary(giving));
+                Link(page, "handshake", "How people see you", GivingScreens.InShort(giving), "reputation");
+            }
             Link(page, "savings", "Savings and debts", life.Debts.Count == 0 ? "No debts" : Words.Count(life.Debts.Count, "debt"), "debts");
             CreditView credit = await _kit.Game.GetCreditAsync();
             Link(page, "score", "Credit report", "Your score is " + credit.Score + ", " + Words.BandName(credit.Band).ToLowerInvariant(), "credit");
@@ -286,6 +294,9 @@ namespace Tycoon.Screens
             page.Add("year", new FiguresItem().Add("Income", Words.Money(tax.Income)).Add("Withheld from pay", Words.Money(tax.Withheld), _kit.Term("withheld"))
                 .Add("Building up", Words.Money(tax.BuildingUp), _kit.Term("estimated_tax")).Add("Set aside", Words.Money(tax.SetAside)).Add("Sales tax paid", Words.Money(tax.SalesTax))
                 .Add("Retirement room", Words.Money(tax.RetirementRoom), _kit.Term("retirement")));
+
+            if (tax.Gifts > Money.Zero || tax.GiftsWaiting > Money.Zero)
+                page.Add("gifts", new FiguresItem().Add("Given to good causes", Words.Money(tax.Gifts), _kit.Term("gift_deduction")).Add("From earlier years", Words.Money(tax.GiftsWaiting), _kit.Term("gift_deduction")));
 
             page.Heading("Let it run by itself");
             page.Add("saving", new ToggleItem

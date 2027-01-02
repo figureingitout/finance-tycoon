@@ -25,9 +25,11 @@ namespace Tycoon.Service
             int[] mine = CountMine(world, map.Cities.Count, world.Estate.CityOf);
             for (int i = 0; i < map.Cities.Count; i++) view.Cities.Add(CityQuoteOf(world, i, mine[i]));
             for (int i = 0; i < map.States.Count; i++) view.States.Add(PlaceReader.State(world, i, view.Cities));
+            if (map.World != null) (view.HomeLand, view.PlainLand) = (map.World.HomeLand, map.World.PlainLand);
             Person person = world.PlayerPerson;
             view.Home = person.City;
             view.Now = world.CityNow(person);
+            if (world.HasGiants) foreach (Giant giant in world.Giants) if (giant.Owner == world.Player) view.Giants.Add(GiantReader.Read(world, giant));
             return view;
         }
 
@@ -60,7 +62,7 @@ namespace Tycoon.Service
             CityLife life = world.Life.LifeIn(index);
             return new CityQuote
             {
-                Index = index, Id = city.Id, Name = city.Name, State = city.State, StateId = state.Id, StateName = state.Name, Rent = life.Rent, Prices = life.Prices, Pay = life.Pay, Mine = mine, Sky = SkyOver(world, index), Region = world.Goods.Settings.Regions[city.Region].Name, About = city.About, X = city.X, Y = city.Y, Size = city.Size,
+                Index = index, Id = city.Id, Name = city.Name, State = city.State, StateId = state.Id, StateName = state.Name, Rent = life.Rent, Prices = life.Prices, Pay = life.Pay, Mine = mine, Sky = SkyOver(world, index), Region = city.Region < 0 ? "" : world.Goods.Settings.Regions[city.Region].Name, IsAbroad = map.IsAbroad(index), About = city.About, X = city.X, Y = city.Y, WorldX = city.WorldX, WorldY = city.WorldY, Size = city.Size,
                 HomePrice = PerFoot(price), HomeYield = rent / price, HomeEmpty = empty, YearChange = prices.Count < 4 ? Fix.Zero : now / Fix.FromInt(Math.Max(1, prices[prices.Count - 4])) - Fix.One,
             };
         }
@@ -73,12 +75,12 @@ namespace Tycoon.Service
             int all = 0;
             for (int n = city.First; n < city.First + MapSettings.PerCity; n++) all += mine[n];
             if (world.Estate.Map.RangeOf(index) is int range && range >= 0) all += mine[range];
-            var view = new CityView { Quote = CityQuoteOf(world, index, all), Life = PlaceReader.LifeIn(world, index), Today = world.Today, Started = world.Started };
+            var view = new CityView { Quote = CityQuoteOf(world, index, all), Life = PlaceReader.LifeIn(world, index), Abroad = NationReader.Of(world, world.Estate.Map.StateOf(index)), Today = world.Today, Started = world.Started };
             for (int n = city.First; n < city.First + MapSettings.PerCity; n++) 
             {
                 TownQuote town = TownQuoteOf(world, n, mine[n]);
                 GroundReader.AddTo(world, n, town.Casinos);
-                if (town.Casinos.Count > 0) (town.Row, town.Column) = (Math.Max(0, town.Casinos[0].Block / LotMaker.Side - 1), Math.Min(LotMaker.Side - 2, town.Casinos[0].Block % LotMaker.Side));
+                if ((town.Casinos.Find(lot => lot.Mine) ?? (town.Casinos.Count > 0 ? town.Casinos[0] : null)) is LotQuote shown) (town.Row, town.Column) = (Math.Max(0, shown.Block / LotMaker.Side - 1), Math.Min(LotMaker.Side - 2, shown.Block % LotMaker.Side));
                 foreach (Lot lot in world.Estate.Lots.In(n))
                 {
                     int row = lot.Block / LotMaker.Side, column = lot.Block % LotMaker.Side;
@@ -94,6 +96,7 @@ namespace Tycoon.Service
                 view.Outside = TownQuoteOf(world, outside, mine[outside]);
                 foreach (Lot lot in world.Estate.Lots.In(outside)) view.Outside.Middle.Add(Quote(world, lot, world.Estate.Of(lot)));
             }
+            view.Giants.AddRange(GiantReader.In(world, index));
             CityState state = world.Estate.Market.Cities[index];
             foreach (long price in state.HomePrices) view.Prices.Add(price / 100.0);
             foreach (long rent in state.HomeRents) view.Rents.Add(rent / 100.0);
@@ -103,7 +106,7 @@ namespace Tycoon.Service
         }
 
         private static SkyPlace SkyOver(GameWorld world, int city) =>
-            new SkyPlace { State = world.Estate.Map.States[world.Estate.Map.Cities[city].State].Id, City = city, North = world.Estate.Map.Cities[city].North, Seed = world.Seed };
+            new SkyPlace { State = world.Estate.Map.IsAbroad(city) ? world.Estate.Map.Cities[city].Id : world.Estate.Map.StateOf(city).Id, City = city, North = world.Estate.Map.Cities[city].North, Seed = world.Seed };
 
         private static TownQuote TownQuoteOf(GameWorld world, int town, int mine)
         {
@@ -125,13 +128,14 @@ namespace Tycoon.Service
             for (int u = 0; u < world.Estate.Map.Uses.Count; u++) view.Spaces.Add(Space(world, index, u));
             foreach (Lot lot in world.Estate.Lots.In(index)) view.Lots.Add(Quote(world, lot, world.Estate.Of(lot)));
             GroundReader.AddTo(world, index, view.Casinos);
+            GroundReader.AddDealers(world, index, view.Dealers);
             return view;
         }
 
-        /// <summary>All lots on the grand streets and country roads that can be bought now, the cheapest first.</summary>
+        /// <summary>All lots on the grand streets and country roads at home that can be bought now, the cheapest first.</summary>
         public static IReadOnlyList<LotQuote> Grand(GameWorld world) => Offered(world, lot => lot.IsGrand || world.Estate.IsRange(lot));
 
-        /// <summary>All lots along the beaches that can be bought now, the cheapest first.</summary>
+        /// <summary>All lots along the beaches at home that can be bought now, the cheapest first.</summary>
         public static IReadOnlyList<LotQuote> Shore(GameWorld world) => Offered(world, lot => lot.IsShore);
 
         /// <summary>All lots of a city that can be bought now, the cheapest first.</summary>
@@ -143,7 +147,8 @@ namespace Tycoon.Service
             var found = new List<LotQuote>();
             if (!world.HasEstate) return found;
             Estate estate = world.Estate;
-            for (int n = first; n < estate.Map.Neighborhoods.Count && n - first < places; n++)
+            int end = places == int.MaxValue ? estate.Map.FirstAbroad : first + places;
+            for (int n = first; n < end; n++)
             {
                 foreach (Lot lot in estate.Lots.In(n))
                 {
@@ -210,7 +215,8 @@ namespace Tycoon.Service
                 quote.IsOneHome = lot.Planned >= 0 && estate.Map.Buildings[lot.Planned].Units == 1;
             }
             if (estate.IsRange(lot)) (quote.FieldsWide, quote.FieldsDeep, quote.IsCountry, quote.IsOneHome) = (lot.Wide, lot.Deep, true, true);
-            if (quote.IsCountry && quote.Building.Length == 0 && estate.Map.Country != null) quote.Pasture = estate.Map.LandOf(estate.Map.Neighborhoods[lot.Neighborhood].City).Look.ToString().ToLowerInvariant();
+            int city = estate.Map.Neighborhoods[lot.Neighborhood].City;
+            if (quote.IsCountry && quote.Building.Length == 0 && estate.Map.Country != null && !estate.Map.IsAbroad(city)) quote.Pasture = estate.Map.LandOf(city).Look.ToString().ToLowerInvariant();
             RanchReader.AddGrazing(world, lot, holding, quote.Grazing);
             if (mine && world.HasAnimals) quote.Animals = world.AnimalsWorth(holding);
             if (estate.AuctionOf(lot.Number) is Auction auction)
@@ -310,7 +316,7 @@ namespace Tycoon.Service
                 Quote = Quote(world, lot, holding), Today = world.Today, Cash = world.GetAccount(world.PlayerCash).Balance, TownIndex = lot.Neighborhood, TownAbout = map.Characters[map.Neighborhoods[lot.Neighborhood].Character].About, Owner = holding.OwnerName,
                 Area = holding.Area, Units = kind == null ? 0 : Estate.UnitsIn(kind, holding), Floors = kind == null ? 0 : kind.Floors + holding.ExtraFloors, Finish = Estate.FinishOf(holding), YearBuilt = holding.YearBuilt, Quality = holding.Quality,
                 FullRent = estate.FullRent(holding), Empty = estate.EmptyAt(holding, Fix.One), Keep = estate.MonthlyKeep(holding), Tax = estate.MonthlyTax(holding),
-                BuyingFee = map.BuyingFee, SellingFee = map.SellingFee, LoanFee = map.Mortgages.Fee, MoveCost = world.MoveCostTo(person, estate.CityOf(number)), CityIndex = estate.CityOf(number), IsOtherCity = estate.CityOf(number) != person.City, CanBid = world.IsInStateOf(person, estate.CityOf(number)) || (world.OfficeIn(person, map.Cities[estate.CityOf(number)].State)?.DealMaker ?? 0) > 0, IsNear = world.IsInStateOf(person, estate.CityOf(number)), PropertyTax = estate.Market.PropertyTaxIn(estate.CityOf(number)), CanLive = kind != null && kind.Use == Homes, Comfort = kind != null && kind.Use == Homes ? world.ComfortOf(holding) : Fix.Zero,
+                BuyingFee = map.BuyingFeeIn(estate.CityOf(number)), Abroad = NationReader.Of(world, map.StateOf(estate.CityOf(number))), SellingFee = map.SellingFee, LoanFee = map.Mortgages.Fee, MoveCost = world.MoveCostTo(person, estate.CityOf(number)), CityIndex = estate.CityOf(number), IsOtherCity = estate.CityOf(number) != person.City, CanBid = world.IsInStateOf(person, estate.CityOf(number)) || (world.OfficeIn(person, map.Cities[estate.CityOf(number)].State)?.DealMaker ?? 0) > 0, IsNear = world.IsInStateOf(person, estate.CityOf(number)), PropertyTax = estate.Market.PropertyTaxIn(estate.CityOf(number)), CanLive = kind != null && kind.Use == Homes, Comfort = kind != null && kind.Use == Homes ? world.ComfortOf(holding) : Fix.Zero,
             };
             if (map.SeaOf(lot) is SeaView sea) (view.SeaPrice, view.SeaRent, view.SeaComfort, view.Insurance, view.InlandInsurance) = (sea.Price - Fix.One, sea.Rent - Fix.One, sea.Comfort, estate.ValueOf(holding) * (estate.InsuranceOn(number) * Fix.Ratio(1, 12)), estate.ValueOf(holding) * (map.Insurance * Fix.Ratio(1, 12)));
             if (lot.IsShore && kind == null) view.SeaPlan = string.Join(", ", map.Buildings.FindAll(one => estate.MayBuild(lot, map.Buildings.IndexOf(one))).ConvertAll(one => one.Name.ToLowerInvariant()));
@@ -350,6 +356,7 @@ namespace Tycoon.Service
                 view.VisitGets = world.VisitGets(person, view.CityIndex);
                 view.PriceNow = estate.PriceNow(estate.ListingOf(holding), view.VisitGets);
                 view.IsTalking = estate.IsTalking(number);
+                if (estate.CallOf(number) is OwnersCall call) (view.Called, view.CalledUntil) = (true, call.Until);
                 return view;
             }
             if (!view.Quote.Mine) return view;
@@ -383,10 +390,10 @@ namespace Tycoon.Service
             if (kind != null)
             {
                 string space = map.Uses[kind.Use].Id;
-                view.CanStore = space == "industry";
+                view.CanStore = space == "industry" && view.Abroad == null;
                 foreach (Firm firm in world.Firms.Firms)
                 {
-                    if (firm.Owner == world.Player && firm.Kind.Space == space && firm.Region == world.RegionOf(number)) view.Users.Add((firm.Number, firm.Name));
+                    if (firm.Owner == world.Player && firm.Kind.Space == space && world.IsNear(firm, number)) view.Users.Add((firm.Number, firm.Name));
                 }
             }
             view.HasOffice = holding.HasOffice;

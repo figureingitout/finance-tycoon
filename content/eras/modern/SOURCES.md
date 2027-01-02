@@ -20,7 +20,9 @@ Real 2027 US rules for a single person, simplified.
 | Income brackets, standard deduction and long-term gain brackets for 2027 | [IRS Revenue Procedure 2026-35](https://www.irs.gov/pub/irs-drop/rp-26-35.pdf) |
 | Workplace retirement limit ($25,500), Social Security limit ($192,300), Social Security, Medicare and extra Medicare rates | [2027 limits, quoting IRS Notice 2026-66 and the Social Security Administration](https://www.financewonk.com/references/annual-limits-2027) |
 
-Design choices: the 4.5% local income rate, 7% sales tax and 1% property tax are single stand-ins for state and city taxes that really vary by place. The late fee (0.5% a month) has no upper limit in the game. Late interest is 3 points above the base rate. All dollar limits rise with prices, though in real life a few never do. Marriage, tax credits, itemized deductions, the extra tax on investment income and the penalty for early retirement withdrawals are left out. The property rate is not used until buildings arrive. Interest on a broker loan cannot be deducted, and there is no rule against selling at a loss and buying straight back.
+Design choices: the 4.5% local income rate, 7% sales tax and 1% property tax are single stand-ins for state and city taxes that really vary by place. The late fee (0.5% a month) has no upper limit in the game. Late interest is 3 points above the base rate. All dollar limits rise with prices, though in real life a few never do. Marriage, tax credits, itemized deductions other than gifts, the extra tax on investment income and the penalty for early retirement withdrawals are left out. The property rate is not used until buildings arrive. Interest on a broker loan cannot be deducted, and there is no rule against selling at a loss and buying straight back.
+
+Gifts lower the tax as they do in real life for money given to public charities, by the rules that began in 2026: up to 60% of the income counts, only what is above 0.5% of the income counts, it saves at most 35 cents per dollar, the rest waits for up to five years, and who takes the standard deduction may still take off $1,000 ([Regions](https://www.regions.com/insights/wealth/article/2026-charitable-deduction-rules), [Holland & Knight](https://www.hklaw.com/en/insights/publications/2025/11/year-end-charitable-planning-big-changes-coming-for-2026)).
 
 ## Pay, in `life.json`
 
@@ -54,7 +56,7 @@ Routes between the made-up regions, their days and prices, how often they are bl
 
 ## Futures and currencies, in `contracts.json` and `forecasts.json`
 
-The eight countries and their currencies are made up. Their interest rates, inflation, trade and price swings are design choices that cover the usual kinds: large and steady, low interest, living from goods, and high interest with crashes. Contract sizes are small, so that a new player can trade one. Deposits, end dates in the third month of each quarter, daily settling in cash, the limit on one player's position and the 60/40 tax split follow how US futures usually work, much simplified. The starting price of gold is a round number.
+The currencies and their countries are real since version 28 of the saves; before that there were eight made-up ones. Their first prices in dollars, interest rates and inflation are rounded from late 2026 (central banks' published rates, after the November 2026 overview by KPMG: https://kpmg.com/us/en/articles/2026/november-2026-central-bank-scanner.html ). How much they swing, what moves them and whether they can crash are design choices, and what happens to them in the game is made up. Contract sizes are small, so that a new player can trade one. Deposits, end dates in the third month of each quarter, daily settling in cash, the limit on one player's position and the 60/40 tax split follow how US futures usually work, much simplified. The starting price of gold is a round number.
 
 `forecasts.json` is never edited by hand. `tycoon forecasts` plays 800 years of games and works out what public facts say about later prices and interest rates, so that futures cost what an informed trader would pay. Run it again after changes to goods, freight, shares or the economy, and then `tycoon futures`, which checks that simple trading tricks are not free money. The `swing` values in `contracts.json` were measured in the same games.
 
@@ -75,6 +77,12 @@ What a business may own, how trusts hold one, and which income is free of tax in
 - The amount that passes on without estate tax ($15,480,000 a person in 2027), the yearly gift allowance ($20,000) and the child tax credit ($2,300) are from the US Internal Revenue Service, release IR-2026-133 of November 5, 2026: https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts . The estate and gift tax rate above that is 40%.
 - The chance to die at each age is rounded from the 2023 period life table of the US Social Security Administration, the average of men and women, up to age 90: https://www.ssa.gov/oact/STATS/table4c6.html . Below 65 nobody dies in the game, and the values above 90 are design choices.
 - What children, schools, weddings, adoption, trusts and court cases cost, how closeness grows and fades, the first names and the plans of the trusts are design choices. The rules for estates and trusts follow how US ones usually work, much simplified: gifts to a trust are final, a living trust avoids court, and shares count as bought on the day of death.
+
+## Giving, in `giving.json`
+
+What a name costs was set between public price lists of American hospitals, libraries and universities, and rounded: [Children's Nebraska](https://childrensnebraska.org/how-to-donate/named-endowments-facilities) ($2,500 for a small station, $60,000 for a room for two, $3 million for a cancer center, $5 million for a unit for newborns), [University of Georgia Libraries](https://library.uga.edu/node/470) ($250,000 to $500,000 for study rooms and a wing, paid over five years), [University at Buffalo](https://www.buffalo.edu/administrative-services/policy-compliance-and-internal-controls/policy/ub-policy-lib/naming/naming-opportunities-guidelines.html) (half of what a new building costs, $1.5 million for a professor's chair) and [St. Lawrence University](https://www.stlawu.edu/offices/advancement/donor-relations/naming-opportunities) ($150,000 to $500,000 for classrooms and labs, up to $1 million for a hall).
+
+The gifts to the whole country, what people think of a gift, and how long they remember are design choices. So is everything about trust: people only remember what somebody did to them, never how rich somebody is.
 
 ## Ranch country, in `country.json`
 
@@ -97,3 +105,16 @@ The outlines of the states come from us-atlas (https://github.com/topojson/us-at
 - **Living costs, the level of home prices, growth and swings:** rounded by judgment from what is widely known about each city. They are game settings and not statistics.
 
 The names and places of states and cities are real. All neighborhoods, their homes and their owners are made up, and what happens to a city in the game says nothing about the real one.
+
+## Other countries, in `world.json`
+
+The outlines come from world-atlas (https://github.com/topojson/world-atlas, ISC license), which is made from the public domain files of Natural Earth. `tools/world_map/make.mjs` simplifies them and writes the file from `tools/world_map/places.json`. Land that two countries claim (Crimea, Kashmir, the southern Kurils) is drawn as land where nothing can be bought.
+
+- **Which countries:** the largest by the size of their economy after the International Monetary Fund's figures for 2026, and the ones that trade the most after the World Trade Organization's ranking for 2025. More follow later.
+- **Taxes and fees:** one rate each for rent, for a gain, for owning and for buying, rounded from what an owner from abroad usually pays, after the Global Property Guide's comparisons: https://www.globalpropertyguide.com/transaction-costs . Real rules have many steps and exceptions. Bans and extra charges for buyers from abroad (such as in Singapore, Canada and Australia) are left out on purpose.
+- **Tax on a business:** one rate for each country, rounded from the Tax Foundation's list for 2025: https://taxfoundation.org/data/all/global/corporate-tax-rates-by-country-2025/ . France is without its surcharge for one year, and India has the lower rate that most firms there may choose.
+- **Prices, rents, pay, building costs, growth and extra yield:** rounded by judgment from what is widely known about each city. They are game settings and not statistics.
+
+**Trade, in `trade.json`.** What each country makes and needs, how large its market is, customs, the days a ship takes and what a ton by plane costs are rounded estimates for the game, set so that a usual trip about breaks even. They are not official rates, and no list of a country's customs was copied. Ports stand near the country's largest harbor. The lines of the ships are worked out by `tools/world_map/lanes.py` over open water on the map and are not real shipping routes.
+
+The names and places of countries and cities are real. All neighborhoods, streets as they are used here, homes, owners and builders are made up, and what happens to a country in the game says nothing about the real one.

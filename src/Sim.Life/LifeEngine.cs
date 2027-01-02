@@ -398,6 +398,7 @@ namespace Tycoon.Sim.Life
             person.ShiftHours = person.DaysAway = 0;
 
             Fix standing = person.Overdue.Count > 0 ? Fix.Zero : person.Job.Length > 0 || person.BusinessHours >= 20 ? Fix.FromInt(85) : Fix.FromInt(50);
+            if (TownAdds != null) standing = Fix.Clamp(standing + TownAdds(person), Fix.Zero, Hundred);
             person.Reputation += (standing - person.Reputation) * Fix.Ratio(1, 200);
 
             for (int i = 0; i < _settings.Living.Count; i++)

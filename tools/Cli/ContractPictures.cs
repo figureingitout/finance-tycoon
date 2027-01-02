@@ -62,8 +62,8 @@ namespace Tycoon.Cli
             await shoot("order-index", null);
             app.Show("company:crude_oil_future_1");
             await Press("1Y");
-            await Show("company:florin", "currency-florin");
-            await Show("company:mirra", "currency-mirra");
+            await Show("company:euro", "currency-euro");
+            await Show("company:turkish_lira", "currency-turkish_lira");
             await Show("good:crude_oil", "good-expected");
             await Show("economy", "economy-expected");
             app.Show("company:crude_oil_future_1");
@@ -77,8 +77,8 @@ namespace Tycoon.Cli
             await shoot("contract-warning", null);
             app.Show("market");
             await Buy("crude_oil_future_1", TradeSide.Buy, 10);
-            await Buy("mirra", TradeSide.Buy, 100);
-            await Buy("ryn", TradeSide.Short, 60);
+            await Buy("turkish_lira", TradeSide.Buy, 100);
+            await Buy("yen", TradeSide.Short, 60);
             await Buy("base_rate_future_2", TradeSide.Buy, 5);
             app.Show("company:crude_oil_future_1");
             app.ShowSheet("order:crude_oil_future_1:sell");
@@ -91,16 +91,16 @@ namespace Tycoon.Cli
             Open();
             await Show("portfolio", "portfolio-contracts");
             await shoot("portfolio-contracts-tall", new LayoutOptions { Width = 440, Height = 2600, Safe = new Edges(59, 0, 34, 0) });
-            await Show("company:mirra", "currency-held");
+            await Show("company:turkish_lira", "currency-held");
             await Show("coming", "coming-contracts");
-            app.Show("chart:mirra");
-            await shoot("chart-mirra", null);
+            app.Show("chart:turkish_lira");
+            await shoot("chart-turkish_lira", null);
 
             // As much as the broker allows, until it calls.
             for (int week = 0; week < 200 && world.PlayerBroker!.State < MarginState.Called; week++)
             {
                 Open();
-                foreach (string id in new[] { "crude_oil_future_2", "mirra" })
+                foreach (string id in new[] { "crude_oil_future_2", "turkish_lira" })
                 {
                     CompanyView view = (await game.GetCompanyAsync(id))!;
                     long most = Math.Min(view.Contract!.Most - view.Quote.Held, (view.BuyingPower * Fix.Ratio(45, 100)).Cents / Math.Max(1, view.Contract.Full.Cents));

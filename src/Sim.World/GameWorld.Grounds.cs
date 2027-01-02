@@ -68,17 +68,22 @@ namespace Tycoon.Sim.World
 
         /// <summary>The free block nearest to the middle, in the first neighborhood of the city that has one. Neighborhoods begin with the busiest.</summary>
         /// <param name="others">False for the houses of others. They were there first, so they give way to nothing.</param>
-        private bool FreeIn(int city, List<(int Neighborhood, int Block)> houses, bool others, out int town, out int block)
+        /// <param name="near">The kind of neighborhood to look in first, or empty. After those it looks from the quietest on, so that a gift is not lost between towers.</param>
+        private bool FreeIn(int city, List<(int Neighborhood, int Block)> houses, bool others, out int town, out int block, string near = "")
         {
             int first = Map.Cities[city].First;
-            for (town = first; town < first + MapSettings.PerCity; town++)
+            for (int turn = near.Length > 0 ? -MapSettings.PerCity : 0; turn < MapSettings.PerCity; turn++)
             {
+                town = turn < 0 ? first + MapSettings.PerCity + turn : near.Length > 0 ? first + MapSettings.PerCity - 1 - turn : first + turn;
+                if (turn < 0 && Map.Characters[Map.Neighborhoods[town].Character].Id != near) continue;
                 block = -1;
                 int here = town, nearest = int.MaxValue;
                 var taken = new bool[LotMaker.Blocks];
                 foreach (Lot lot in Estate.Lots.In(town)) if (lot.Block < taken.Length) taken[lot.Block] = true;
                 foreach ((int at, int house) in houses) if (at == here) taken[house] = true;
                 if (others) foreach (CasinoGround ground in _grounds) if (ground.Neighborhood == here) taken[ground.Block] = true;
+                if (others) foreach (StadiumGround ground in _stadiums) if (ground.Neighborhood == here) taken[ground.Block] = true;
+                if (others) foreach (NamedGift gift in _gifts) if (gift.Neighborhood == here && gift.IsOnMap) taken[gift.Block] = true;
                 for (int i = 0; i < taken.Length; i++)
                 {
                     int far = Math.Abs(i / LotMaker.Side - Middle) + Math.Abs(i % LotMaker.Side - Middle);
@@ -122,7 +127,7 @@ namespace Tycoon.Sim.World
         private bool Break(Firm firm, List<CasinoGround> own, int city)
         {
             var cities = new List<int>();
-            for (int i = 0; i < Map.Cities.Count; i++) if (i != city && Map.Cities[i].Region == firm.Region) cities.Add(i);
+            for (int i = 0; i < Map.Cities.Count; i++) if (i != city && !Map.IsAbroad(i) && Map.Cities[i].Region == firm.Region) cities.Add(i);
             cities.Sort((a, b) => Map.Cities[a].Size != Map.Cities[b].Size ? Map.Cities[b].Size.CompareTo(Map.Cities[a].Size) : a.CompareTo(b));
             if (city >= 0) cities.Insert(0, city);
             for (int round = 0; round < 2; round++)
@@ -151,7 +156,7 @@ namespace Tycoon.Sim.World
             if (!s.Loading) return;
             foreach (CasinoGround ground in _grounds)
             {
-                if (!HasEstate || ground.Neighborhood < 0 || ground.Neighborhood >= Map.Neighborhoods.Count || Map.IsRange(ground.Neighborhood) || ground.Block < 0 || ground.Block >= LotMaker.Blocks || _firms?.Settings.Find(ground.Kind) == null)
+                if (!HasEstate || ground.Neighborhood < 0 || ground.Neighborhood >= Map.Neighborhoods.Count || Map.IsRange(ground.Neighborhood) || ground.Neighborhood >= Map.FirstAbroad || ground.Block < 0 || ground.Block >= LotMaker.Blocks || _firms?.Settings.Find(ground.Kind) == null)
                     throw new ArgumentException("This save has a casino in a place that does not exist.");
             }
             if (!placed) PlaceCasinos();

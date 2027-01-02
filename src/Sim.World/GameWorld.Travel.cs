@@ -40,7 +40,8 @@ namespace Tycoon.Sim.World
         private void SetUpPlaces() => _life.LifeOf = city =>
         {
             City place = Map.Cities[city];
-            return new CityLife(place.Rent * Estate.Market.HomeRentIn(city), place.Prices, place.Pay);
+            Fix times = CostsAgainstHome(city);
+            return new CityLife(place.Rent * Estate.Market.HomeRentIn(city) * times, place.Prices * times, place.Pay * times);
         };
 
         /// <summary>A new person begins at home. The first year is taxed as if they had always lived there.</summary>
@@ -82,7 +83,7 @@ namespace Tycoon.Sim.World
             int cities = Map.Cities.Count;
             foreach (Person person in _life.People)
             {
-                if (person.City < 0 || person.City >= cities || person.Trip.City >= cities) throw new ArgumentException("This save has a person in a city that is not on the map.");
+                if (person.City < 0 || person.City >= Map.HomeCities || person.Trip.City >= cities) throw new ArgumentException("This save has a person in a city that is not on the map.");
             }
             foreach (Office office in _offices)
             {
@@ -135,7 +136,7 @@ namespace Tycoon.Sim.World
         private Money AtPrices(Fix dollars) => Money.FromCents(WideMath.MulDiv(dollars.Raw, 100, Fix.Scale)) * _macro.PriceLevel;
 
         /// <summary>What a night in a city costs this person: nothing where they own an empty home.</summary>
-        public Money NightIn(Person person, int city) => HasBedIn(person, city) ? Money.Zero : AtPrices(Hotel) * Map.Cities[city].Prices;
+        public Money NightIn(Person person, int city) => HasBedIn(person, city) ? Money.Zero : AtPrices(Hotel) * (Map.Cities[city].Prices * CostsAgainstHome(city));
 
         private bool HasBedIn(Person person, int city)
         {
@@ -207,6 +208,7 @@ namespace Tycoon.Sim.World
         private LifeOutcome Move(Person person, int city, out string message)
         {
             if (city == person.City) return No("You already live there.", out message);
+            if (Map.IsAbroad(city)) return No(HomeOnly, out message);
             Money cost = MoveCostTo(person, city);
             if (_ledger.Get(person.Cash).Balance < cost) return TooPoor(person, cost, out message);
             bool owned = person.OwnsHome;

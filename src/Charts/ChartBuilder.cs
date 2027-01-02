@@ -420,6 +420,53 @@ namespace Tycoon.Charts
             });
         }
 
+        /// <summary>What a trade brings at each price a share could have: green above nothing, red below, with today's price marked.</summary>
+        /// <param name="line">The results, and for each one the price it is for.</param>
+        /// <param name="now">Where today's price lies, from 0 at the first price to 1 at the last.</param>
+        public static Drawing Results(string title, ReadableLine line, double now, float width, float height, float textSize)
+        {
+            RequireSize(width, height, textSize);
+            IReadOnlyList<double> values = line.Values;
+            int count = values.Count;
+            if (count < 2) return Empty(title, width, height, textSize);
+            (double low, double high) = Range(values);
+            low = Math.Min(low, 0);
+            high = Math.Max(high, 0);
+            var drawing = new Drawing(width, height, title + ". " + line.Say(values[0]) + " at " + line.When[0] + ", " + line.Say(values[count - 1]) + " at " + line.When[count - 1] + ".");
+            float right = width - AxisWidth(textSize, low, high), step = right / (count - 1);
+            var scale = new Scale(low, high, textSize * 0.6f, height - textSize * 2f);
+            float zero = scale.Y(0);
+            foreach (double mark in Marks(scale))
+            {
+                drawing.Lines.Add(new LineShape(0, scale.Y(mark), right, scale.Y(mark), 1, Ink.Grid));
+                if (Math.Abs(scale.Y(mark) - zero) > textSize * 1.2f) drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, scale.Y(mark), textSize * 0.85f, Short(mark), Ink.QuietText, TextAlign.Left));
+            }
+            drawing.Lines.Add(new LineShape(0, zero, right, zero, 1.5f, Ink.QuietText));
+            drawing.Labels.Add(new LabelShape(right + textSize * 0.5f, zero, textSize * 0.85f, "$0", Ink.Text, TextAlign.Left));
+            for (int i = 1; i < count; i++)
+            {
+                float fromX = step * (i - 1), toX = step * i, fromY = scale.Y(values[i - 1]), toY = scale.Y(values[i]);
+                bool up = values[i - 1] > 0, stays = up == values[i] > 0;
+                if (stays)
+                {
+                    drawing.Lines.Add(new LineShape(fromX, fromY, toX, toY, 2.5f, up ? Ink.Up : Ink.Down));
+                    continue;
+                }
+                float meets = fromX + step * (float)(values[i - 1] / (values[i - 1] - values[i]));
+                drawing.Lines.Add(new LineShape(fromX, fromY, meets, zero, 2.5f, up ? Ink.Up : Ink.Down));
+                drawing.Lines.Add(new LineShape(meets, zero, toX, toY, 2.5f, up ? Ink.Down : Ink.Up));
+            }
+            float today = right * (float)Math.Max(0, Math.Min(1, now)), edge = textSize * 2.5f;
+            drawing.Lines.Add(new LineShape(today, scale.Top, today, scale.Bottom, 1.25f, Ink.Level));
+            float words = height - textSize * 0.6f;
+            drawing.Labels.Add(new LabelShape(Math.Max(edge, Math.Min(right - edge, today)), words, textSize * 0.85f, "Now", Ink.Text, TextAlign.Center));
+            if (today > textSize * 8) drawing.Labels.Add(new LabelShape(0, words, textSize * 0.85f, line.When[0], Ink.QuietText, TextAlign.Left));
+            if (today < right - textSize * 8) drawing.Labels.Add(new LabelShape(right, words, textSize * 0.85f, line.When[count - 1], Ink.QuietText, TextAlign.Right));
+            drawing.Moments = new Moments(count, 0, step, scale.Top, scale.Bottom, textSize, i =>
+                new Reading("At " + line.When[i], "", ChartReader.InkOf(values[i]), new ReadingLine(scale.Y(values[i]), line.Say(values[i]), values[i] >= 0 ? Ink.Up : Ink.Down)));
+            return drawing;
+        }
+
         /// <summary>A small line with no marks, shown under a big figure that already gives the numbers.</summary>
         /// <param name="textSize">How large the words are when a finger reads it.</param>
         public static Drawing Spark(string summary, ReadableLine line, float width, float height, float textSize)
@@ -454,9 +501,20 @@ namespace Tycoon.Charts
                 drawing.Lines.Add(new LineShape(step * (i - 1), scale.Y(values[i - 1]), step * i, scale.Y(values[i]), 2f, Ink.LineA));
         }
 
+        /// <summary>Below this, a price is written with the four figures that count instead of hundredths of a cent.</summary>
+        public const double Tiny = 0.1;
+
+        /// <summary>A tiny price with the four figures that count, such as 0.00002145.</summary>
+        public static string TinyWords(double value)
+        {
+            int digits = 4;
+            for (double part = Math.Abs(value); part > 0 && part < 0.1 && digits < 16; part *= 10) digits++;
+            return value.ToString("0." + new string('0', 2) + new string('#', digits - 2), CultureInfo.InvariantCulture);
+        }
+
         // Room for the longest price label. A letter is a little over half as wide as it is tall.
         private static float AxisWidth(float textSize, double low, double high) =>
-            textSize * (1f + 0.52f * Math.Max(low < 1 ? "$0.0532".Length : 0, Math.Max(Short(low).Length, Short(high).Length)));
+            textSize * (1f + 0.52f * Math.Max(low > 0 && low < Tiny ? 1 + TinyWords(low * 1.0001).Length : low < 1 ? "$0.0532".Length : 0, Math.Max(Short(low).Length, Short(high).Length)));
 
         /// <summary>Dollars in as few letters as stay exact enough for a chart, such as $187.42 or $1.28M. Prices below a dollar move in hundredths of a cent.</summary>
         private static string Short(double value)
@@ -465,7 +523,7 @@ namespace Tycoon.Charts
             string text = size >= 1e12 ? (size / 1e12).ToString("0.00", CultureInfo.InvariantCulture) + "T"
                 : size >= 1e9 ? (size / 1e9).ToString("0.00", CultureInfo.InvariantCulture) + "B"
                 : size >= 1e6 ? (size / 1e6).ToString("0.00", CultureInfo.InvariantCulture) + "M"
-                : size >= 1000 ? size.ToString("N0", CultureInfo.InvariantCulture) : size.ToString(size < 1 ? "0.00##" : "0.00", CultureInfo.InvariantCulture);
+                : size > 0 && size < Tiny ? TinyWords(size) : size >= 1000 ? size.ToString("N0", CultureInfo.InvariantCulture) : size.ToString(size < 1 ? "0.00##" : "0.00", CultureInfo.InvariantCulture);
             return (value < 0 ? "-$" : "$") + text;
         }
 
@@ -541,7 +599,7 @@ namespace Tycoon.Charts
             double start = candles[first].Open, last = candles[candles.Count - 1].Close;
             double change = last - start;
             string sign = change >= 0 ? "\u25B2 +" : "\u25BC -";
-            string text = sign + Math.Abs(change).ToString(start > 0 && start < 1 ? "0.00##" : "N2", CultureInfo.InvariantCulture) + " (" + Percent(Math.Abs(change) / start) + ") " + period;
+            string text = sign + (start > 0 && start < Tiny ? TinyWords(Math.Abs(change)) : Math.Abs(change).ToString(start > 0 && start < 1 ? "0.00##" : "N2", CultureInfo.InvariantCulture)) + " (" + Percent(Math.Abs(change) / start) + ") " + period;
             Header(drawing, title, Price(last), text, change >= 0 ? Ink.Up : Ink.Down, left, top, textSize);
         }
 
@@ -709,7 +767,7 @@ namespace Tycoon.Charts
             for (double mark = Math.Ceiling(scale.Low / step) * step; mark <= scale.High + step * 1e-6; mark += step) yield return mark;
         }
 
-        private static string Price(double value) => "$" + value.ToString(value > 0 && value < 1 ? "0.00##" : "#,##0.00", CultureInfo.InvariantCulture);
+        private static string Price(double value) => "$" + (value > 0 && value < Tiny ? TinyWords(value) : value.ToString(value > 0 && value < 1 ? "0.00##" : "#,##0.00", CultureInfo.InvariantCulture));
 
         private static string Percent(double fraction)
         {
@@ -731,7 +789,7 @@ namespace Tycoon.Charts
             public Scale(double low, double high, float top, float bottom, bool exact = false)
             {
                 // A flat line still needs some height to be drawn in.
-                double pad = exact ? 0 : Math.Max((high - low) * 0.05, Math.Max(Math.Abs(high) * 0.0005, 0.001));
+                double pad = exact ? 0 : Math.Max((high - low) * 0.05, Math.Max(Math.Abs(high) * 0.0005, high > 0 && high < 0.01 && low >= 0 ? high * 0.01 : 0.001));
                 Low = low - pad;
                 High = high + pad;
                 Top = top;

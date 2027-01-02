@@ -68,18 +68,18 @@ namespace Tycoon.Screens
             page.Title = _firm == 0 ? "Your desk" : "Desk of " + fund.Name;
             var desk = page.Add("desk", new DeskItem
             {
-                IsDark = clock.Hour < 7 || clock.Hour >= 18, Name = quote.Name, Ticker = quote.Ticker, Price = Words.Price(quote.Price), Change = Words.Move(quote.Change), Tone = Words.ToneOf(quote.Change),
+                IsDark = clock.Hour < 7 || clock.Hour >= 18, Name = quote.Name, Ticker = quote.Ticker, Price = Words.Price(quote.Price, quote), Change = Words.Move(quote.Change), Tone = Words.ToneOf(quote.Change),
                 OpenList = _kit.Sheet("Your list", "Open your list, and choose what the chart shows", "yourlist:" + id),
                 OpenNews = _kit.Sheet("News", "Open the news", "news"),
                 OpenChart = _kit.Go("Chart", "Open the large chart of " + quote.Name, "chart:" + id),
                 OpenOrders = _kit.Sheet("Buyers and sellers", "Show waiting orders of other traders", "book:" + id),
             });
             foreach (QuoteView item in await ListAsync(await _kit.Game.GetMarketAsync(), id, ListShown))
-                desk.List.Add(new DeskQuote { Name = item.Name, Ticker = item.Ticker, Price = Words.Price(item.Price).Replace("$", ""), Change = Words.Move(item.Change), Tone = Words.ToneOf(item.Change), IsShown = item.Id == id });
+                desk.List.Add(new DeskQuote { Name = item.Name, Ticker = item.Ticker, Price = Words.Price(item.Price, item).Replace("$", ""), Change = Words.Move(item.Change), Tone = Words.ToneOf(item.Change), IsShown = item.Id == id });
             await AddNewsAsync(desk, id);
             AddOrders(desk, company);
 
-            _market.AddRanges(desk.Ranges);
+            _market.AddRanges(desk.Ranges, quote.IsCoin);
             ChartRange range = _market.Range;
             ChartTools tools = _kit.Settings.Tools;
             PortfolioView mine = await _kit.Game.GetPortfolioAsync(_firm);
@@ -124,14 +124,14 @@ namespace Tycoon.Screens
                 long whole = chooses ? quote.Full : 1, able = AbleToBuy(company, mine);
                 _micro = chooses && (position != null ? position.Shares % whole != 0 : able < whole);
                 _amounts = AmountsFor(able / (_micro ? 1 : whole));
-                _amount = _amounts[Math.Max(0, _amounts.Length - 2)].ToString(CultureInfo.InvariantCulture);
+                _amount = Typed(_amounts[Math.Max(0, _amounts.Length - 2)], quote);
             }
             int unit = chooses && !_micro ? quote.Full : 1;
             var pad = new DeskPad
             {
-                Held = position == null ? (_firm == 0 ? "You have none" : "It has none") : (position.Shares < 0 ? "Short " : quote.IsContract ? (_firm == 0 ? "You hold " : "It holds ") : _firm == 0 ? "You own " : "It owns ") + (quote.IsContract ? Words.Units(position.Shares, quote) : Words.Number(Math.Abs(position.Shares))) + " at " + Words.Price(position.AveragePrice),
+                Held = position == null ? (_firm == 0 ? "You have none" : "It has none") : (position.Shares < 0 ? "Short " : quote.IsContract ? (_firm == 0 ? "You hold " : "It holds ") : _firm == 0 ? "You own " : "It owns ") + (quote.IsContract ? Words.Units(position.Shares, quote) : Words.Amount(Math.Abs(position.Shares), quote)) + " at " + Words.Price(position.AveragePrice, quote),
                 Unit = chooses ? _micro ? "Micros" : "Contracts" : char.ToUpperInvariant(Words.UnitName(quote.Kind)[0]) + Words.UnitName(quote.Kind).Substring(1) + "s",
-                Amount = new FieldItem { Label = "How many", Value = _amount, Hint = "0", Numeric = true, MostLetters = 11, Typed = text => _amount = text, Refreshes = true },
+                Amount = new FieldItem { Label = "How many", Value = _amount, Hint = "0", Numeric = true, MostLetters = quote.IsCoin ? 24 : 11, Typed = text => _amount = text, Refreshes = true },
             };
             (Money Gain, bool Any) today = TodayIn(mine, quote.Id);
             Money gain = position?.GainNow ?? today.Gain;
@@ -159,26 +159,27 @@ namespace Tycoon.Screens
                 pad.ChangeUnit = PageButton.Do(pad.Unit, _micro ? "Count in whole contracts instead of micro ones" : "Count in micro contracts instead of whole ones", () => { _micro = !_micro; return ""; });
             foreach (long number in _amounts)
             {
-                string typed = number.ToString(CultureInfo.InvariantCulture);
-                PageButton chip = PageButton.Do(Tight(number), Words.Number(number) + " " + pad.Unit.ToLowerInvariant(), () => { _amount = typed; return ""; });
+                string typed = Typed(number, quote);
+                PageButton chip = PageButton.Do(Tight(number, quote), Words.Amount(number, quote) + " " + pad.Unit.ToLowerInvariant(), () => { _amount = typed; return ""; });
                 chip.Selected = _amount == typed;
                 pad.Amounts.Add(chip);
             }
             pad.Amounts.Add(new PageButton("Max", "As many as your money allows", async () =>
             {
                 TradeSide side = quote.Held < 0 ? TradeSide.Short : TradeSide.Buy;
-                long most = OrderScreens.Most(company, side);
+                long most = OrderScreens.Most(company, side, _firm);
                 if (most > 0) most = Math.Min(most, (await EstimateAsync(quote, side, most))?.Shares ?? most);
                 if (most / unit <= 0) return "There is not enough money for one.";
-                _amount = (most / unit).ToString(CultureInfo.InvariantCulture);
+                _amount = Typed(most / unit, quote);
                 return "";
             }));
             pad.More = _kit.Sheet("More", "Trade at your own price, or with a stop-loss and a target", "order:" + quote.Id + (quote.Held > 0 ? ":sell" : quote.Held < 0 ? ":cover" : ":buy") + (_firm == 0 ? "" : ":" + _firm.ToString(CultureInfo.InvariantCulture)));
 
-            bool counted = long.TryParse(_amount.Replace(",", "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out long number2) && number2 > 0 && number2 <= Exchange.MostShares / unit;
-            long shares = counted ? number2 * unit : 0, held = Math.Abs(quote.Held);
+            long number2;
+            bool counted = quote.IsCoin ? Words.TryCoins(_amount, quote.Power, out number2) : long.TryParse(_amount.Replace(",", "").Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out number2) && number2 > 0 && number2 <= Exchange.MostShares / unit;
+            long shares = counted ? number2 * unit : 0, held = OrderScreens.Held(company, _firm);
             if (quote.Held <= 0 && (quote.Held < 0 || quote.IsContract || mine.Margin || company.SharesToBorrow > 0)) await Add(TradeSide.Short, shares, "Sell short", ButtonStyle.Second);
-            if (quote.Held != 0)
+            if (held != 0)
             {
                 TradeSide side = quote.Held > 0 ? TradeSide.Sell : TradeSide.Cover;
                 string name = Words.SideName(side);
@@ -204,7 +205,7 @@ namespace Tycoon.Screens
         /// <summary>No page and no question comes between the finger and the trade, so what it means is said right after it.</summary>
         private async Task<string> TradeAsync(PlaceOrder order, QuoteView quote)
         {
-            if (order.Shares <= 0) return "Enter a whole number above zero.";
+            if (order.Shares <= 0) return quote.IsCoin ? "Enter how many coins, such as 0.25." : "Enter a whole number above zero.";
             CommandResult result = await _kit.SubmitAsync(order);
             return result.Accepted && order.Side == TradeSide.Short && quote.Held == 0 ? result.Message + " You gain if the price falls, and lose without a limit if it rises." : result.Message;
         }
@@ -216,7 +217,7 @@ namespace Tycoon.Screens
             if (quote.Halt.Length > 0) return ("Trading stopped", Tone.Warning);
             EstimateView? estimate = await EstimateAsync(quote, side, shares);
             if (estimate == null) return ("", Tone.Quiet);
-            if (estimate.Shares < shares) return (estimate.Shares <= 0 ? (side == TradeSide.Buy || side == TradeSide.Short ? "Too much" : "No buyers") : "Only " + Tight(quote.IsContract && quote.Full > 1 && !_micro ? estimate.Shares / quote.Full : estimate.Shares), Tone.Warning);
+            if (estimate.Shares < shares) return (estimate.Shares <= 0 ? (side == TradeSide.Buy || side == TradeSide.Short ? "Too much" : "No buyers") : "Only " + Tight(quote.IsContract && quote.Full > 1 && !_micro ? estimate.Shares / quote.Full : estimate.Shares, quote), Tone.Warning);
             Fix move = estimate.Move < Fix.Zero ? -estimate.Move : estimate.Move;
             if (move >= OrderScreens.Large) return ("Moves it " + Words.Move(move), Tone.Warning);
             if (company.Contract != null && (side == TradeSide.Buy || side == TradeSide.Short)) return (Words.Tight(estimate.Value * company.Contract.ToOpenPart) + " down", Tone.Quiet);
@@ -250,6 +251,18 @@ namespace Tycoon.Screens
             return (Money.Zero, false);
         }
 
+        private static string Typed(long number, QuoteView quote) => quote.IsCoin ? Words.TypedCoins(number, quote.Power) : number.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>Like <see cref="Tight(long)"/>, and for coins in coins, which can be parts of one or more than a long number holds.</summary>
+        private static string Tight(long number, QuoteView quote)
+        {
+            if (!quote.IsCoin) return Tight(number);
+            decimal coins = number;
+            for (int i = 0; i < quote.Power; i++) coins *= 10;
+            for (int i = quote.Power; i < 0; i++) coins /= 10;
+            return coins >= 1_000_000_000_000m ? Words.Number((long)Math.Min(long.MaxValue, coins / 1_000_000_000_000m)) + "T" : coins >= 1_000 ? Tight((long)coins) : Words.Amount(number, quote);
+        }
+
         /// <summary>A round number in as few letters as fit on a small button, such as 10K.</summary>
         private static string Tight(long number) => number >= 1_000_000_000 ? Words.Number(number / 1_000_000_000) + "B" : number >= 1_000_000 ? Words.Number(number / 1_000_000) + "M" : number >= 10_000 || (number >= 1_000 && number % 1_000 == 0) ? Words.Number(number / 1_000) + "K" : Words.Number(number);
 
@@ -277,10 +290,10 @@ namespace Tycoon.Screens
             long most = 1;
             for (int i = 0; i < sells; i++) most = Math.Max(most, company.Sells[i].Shares);
             for (int i = 0; i < buys; i++) most = Math.Max(most, company.Buys[i].Shares);
-            DeskOrder Read(BookLevel level) => new DeskOrder { Price = Words.Price(level.Price).Replace("$", ""), Shares = Words.Number(level.Shares), Part = (float)level.Shares / most };
+            DeskOrder Read(BookLevel level) => new DeskOrder { Price = Words.Price(level.Price, company.Quote).Replace("$", ""), Shares = Words.Amount(level.Shares, company.Quote), Part = (float)level.Shares / most };
             for (int i = 0; i < sells; i++) desk.Sellers.Add(Read(company.Sells[i]));
             for (int i = 0; i < buys; i++) desk.Buyers.Add(Read(company.Buys[i]));
-            if (sells > 0 && buys > 0) desk.Apart = Words.Price(company.Sells[0].Price - company.Buys[0].Price, true) + " apart";
+            if (sells > 0 && buys > 0) desk.Apart = (company.Quote.IsCoin ? Words.Price(company.Sells[0].Price - company.Buys[0].Price, company.Quote) : Words.Price(company.Sells[0].Price - company.Buys[0].Price, true)) + " apart";
         }
 
         // ---- The list ---------------------------------------------------------------------------------------
@@ -351,7 +364,7 @@ namespace Tycoon.Screens
                     listed.Add(quote.Id);
                     page.Add("list " + quote.Id, new RowItem
                     {
-                        Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.NotOpenYet ? "Not trading yet" : quote.Halt.Length > 0 ? "Trading stopped" : Words.KindName(quote)), Value = Words.Price(quote.Price), Note = Words.Move(quote.Change), NoteTone = Words.ToneOf(quote.Change),
+                        Title = quote.Name, Detail = quote.Ticker + " \u00B7 " + (quote.NotOpenYet ? "Not trading yet" : quote.Halt.Length > 0 ? "Trading stopped" : Words.KindName(quote)), Value = Words.Price(quote.Price, quote), Note = Words.Move(quote.Change), NoteTone = Words.ToneOf(quote.Change),
                         Chosen = quote.Id == shown, Tap = PageButton.Do("Show", "Show " + quote.Name + " on the chart", () => { _kit.Nav.Swap("desk:" + quote.Id); return ""; }),
                     });
                 }

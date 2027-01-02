@@ -101,7 +101,9 @@ public class FirmTests
             {
                 double part = (double)firm.Asking.Cents / Math.Max(1, Firms.ValueOf(firm).Cents);
                 if (firm.Asking <= Money.FromUnits(2_000) * _world.Macro.PriceLevel * Fix.Ratio(101, 100)) continue;
-                Assert.InRange(part, 0.97, 1.19);
+
+                // They ask at least 98%. Rounding takes off up to 1%, and the value can still move a little on that day.
+                Assert.InRange(part, 0.965, 1.19);
                 seen++;
             }
         }

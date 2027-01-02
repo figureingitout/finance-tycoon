@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tycoon.Sim.Core;
+using Tycoon.Sim.Firms;
 using Tycoon.Sim.Life;
 using Tycoon.Sim.Property;
 using Tycoon.Sim.World;
@@ -12,13 +13,13 @@ namespace Tycoon.Service
         public static CountryView Country(MapSettings map, int home)
         {
             var view = new CountryView { Exists = true, Home = home, Now = home };
-            for (int i = 0; i < map.Cities.Count; i++)
+            for (int i = 0; i < map.HomeCities; i++)
             {
                 City city = map.Cities[i];
                 State state = map.States[city.State];
                 view.Cities.Add(new CityQuote { Index = i, Id = city.Id, Name = city.Name, State = city.State, StateId = state.Id, StateName = state.Name, About = city.About, X = city.X, Y = city.Y, Size = city.Size, Rent = city.Rent, Prices = city.Prices, Pay = city.Pay });
             }
-            for (int i = 0; i < map.States.Count; i++)
+            for (int i = 0; i < map.HomeStates; i++)
             {
                 State state = map.States[i];
                 view.States.Add(new StateView { Index = i, Id = state.Id, Name = state.Name, IncomeTax = state.IncomeTax, PropertyTax = state.PropertyTax, ByRoad = state.ByRoad, Land = state.Land, Cities = state.Cities });
@@ -35,10 +36,13 @@ namespace Tycoon.Service
             State state = world.Estate.Map.States[index];
             var view = new StateView
             {
-                Index = index, Id = state.Id, Name = state.Name, ByRoad = state.ByRoad, Land = state.Land, Cities = state.Cities, HasOffice = world.OfficeIn(world.PlayerPerson, index) != null,
+                Index = index, Id = state.Id, Name = state.Name, Abroad = NationReader.Of(world, state), ByRoad = state.ByRoad, Land = state.Land, Cities = state.Cities, HasOffice = world.OfficeIn(world.PlayerPerson, index) != null,
                 IncomeTax = world.IncomeTaxIn(state.Cities[0]), PropertyTax = world.Estate.Market.PropertyTaxIn(state.Cities[0]),
             };
             foreach (int city in state.Cities) view.Mine += cities[city].Mine;
+            if (view.Abroad != null && world.HasFirms)
+                foreach (Firm firm in world.Firms.Firms)
+                    if (firm.IsAbroad && firm.Owner == world.Player && world.NationOfTrade(firm.Country).State == index) view.Firms++;
             return view;
         }
 

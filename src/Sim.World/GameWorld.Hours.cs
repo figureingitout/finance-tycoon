@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tycoon.Sim.Actors;
 using Tycoon.Sim.Assets;
+using Tycoon.Sim.Coins;
 using Tycoon.Sim.Companies;
 using Tycoon.Sim.Contracts;
 using Tycoon.Sim.Core;
@@ -75,6 +76,7 @@ namespace Tycoon.Sim.World
         private void FinishHour()
         {
             if (_exchange == null) return;
+            for (int minute = CoinPartMinutes; minute < 60; minute += CoinPartMinutes) TradeCoinsUntil(minute);
             if (IsOpeningBell(59))
             {
                 _clock.SetMinute(MarketHours.OpenMinute);
@@ -90,21 +92,30 @@ namespace Tycoon.Sim.World
                 for (int minute = _allReached / PartMinutes * PartMinutes + PartMinutes; minute < 60; minute += PartMinutes) TradeUntil(minute);
             }
             TradeUntil(60);
+            TradeCoinsUntil(60);
+            Exchange.SetMinute(59);
+            if (_coins != null)
+            {
+                Broker.StepWallets(_clock.Tick + 1);
+                Broker.StepHour(false);
+            }
             EndHalts(Today.DayNumber * (long)MinutesPerDay + (Hour + 1) * 60, false, true);
             _ahead.Clear();
-            _allReached = _moodReached = 0;
+            _allReached = _moodReached = _coinsMoved = _coinsTraded = 0;
         }
 
         /// <summary>What counted as the usual price before an auction is forgotten when it lies further from the new one than this.</summary>
         private static readonly Fix FarFromAuction = Fix.Ratio(3, 100);
 
-        private int ReachedBy(int listing)
+        private int ReachedBy(int listing) => Math.Max(IsCoin(listing) ? _coinsTraded : _allReached, AheadOf(listing));
+
+        private int AheadOf(int listing)
         {
             for (int i = 0; i < _ahead.Count; i += 2)
             {
-                if (_ahead[i] == listing) return Math.Max(_allReached, (int)_ahead[i + 1]);
+                if (_ahead[i] == listing) return (int)_ahead[i + 1];
             }
-            return _allReached;
+            return 0;
         }
 
         private void SetReached(int listing, int minute)
@@ -236,6 +247,7 @@ namespace Tycoon.Sim.World
                 _watched.Add(listing);
                 if (!before.Contains(listing)) CatchUp((int)listing);
             }
+            RequoteCoins();
             HandleBrokerEvents();
             AnnounceNotices();
             return CommandCode.Accepted;
@@ -246,6 +258,13 @@ namespace Tycoon.Sim.World
         {
             int minute = _clock.Minute;
             if (ReachedBy(listing) >= minute) return;
+            if (_coins?.At(listing) is Coin coin)
+            {
+                MoveCoins(minute);
+                TradeCoin(coin, minute);
+                SetReached(listing, minute);
+                return;
+            }
             TradingStretch stretch = StretchAt(minute - 1);
             MoveMoods(stretch, minute, true);
             TradeFunds(stretch, minute, new long[] { listing });
@@ -260,6 +279,14 @@ namespace Tycoon.Sim.World
         {
             int minute = _clock.Minute;
             if (!IsListed(listing) || ReachedBy(listing) > minute) return;
+            if (_coins?.At(listing) is Coin coin)
+            {
+                MoveCoins(minute + 1);
+                SetCoinPace(minute);
+                _coinTraders!.Trade(minute, coin, CoinEngine.Bustle(Hour, Today.IsWeekend), Fix.Ratio(1, 60));
+                SetReached(listing, minute + 1);
+                return;
+            }
             TradingStretch stretch = StretchAt(minute);
             Fix part = Fix.Ratio(1, stretch.Minutes);
             MoveMoods(stretch, minute + 1, true);
@@ -281,6 +308,7 @@ namespace Tycoon.Sim.World
 
         private void AfterMinute()
         {
+            RequoteCoins();
             Broker.StepHour(Session == MarketSession.Main);
             CheckMoves();
             AnnounceCompanies();
@@ -294,6 +322,8 @@ namespace Tycoon.Sim.World
         /// <summary>9:30 on workdays. What is left of the early trading comes first, then everything opens at one price.</summary>
         private void RingOpeningBell()
         {
+            // Coins look at what shares did, so they always go first, whether the bell rings on time or with the rest of the hour.
+            TradeCoinsUntil(MarketHours.OpenMinute / CoinPartMinutes * CoinPartMinutes);
             TradeUntil(MarketHours.OpenMinute);
             _crowd!.StartDay();
             Exchange.SetMinute(MarketHours.OpenMinute);

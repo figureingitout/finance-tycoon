@@ -30,8 +30,13 @@ namespace Tycoon.Screens
 
         public CasinoScreens(ScreenKit kit) { _kit = kit; }
 
+        internal static string BetsAt(CasinoView place) => "Bets from " + Words.Money(place.Lowest) + (place.NoLimit ? " with no limit" : " to " + Words.Money(place.Highest));
+
         /// <summary>A button that shows the lot with this number on the map.</summary>
         public Func<int, string, string, PageButton>? ToMap { private get; set; }
+
+        /// <summary>A button that goes in through the door, to walk around between the tables.</summary>
+        public Func<CasinoView, PageButton>? WalkIn { private get; set; }
 
         /// <summary>The movement at the table the player sits at.</summary>
         public CasinoShow Show { get; } = new CasinoShow();
@@ -74,7 +79,7 @@ namespace Tycoon.Screens
             {
                 page.Add("casino " + place.Id, new ListingItem
                 {
-                    Photo = PhotoOf(place.Picture), IsTall = true, Tag = place.Firm > 0 ? "Yours" : "", Price = place.Name, Facts = place.Kind + "\nBets from " + Words.Money(place.Lowest) + " to " + Words.Money(place.Highest),
+                    Photo = PhotoOf(place.Picture), IsTall = true, Tag = place.Firm > 0 ? "Yours" : "", Price = place.Name, Facts = place.Kind + "\n" + BetsAt(place),
                     Place = place.Worth > Money.Zero ? "For guests who own at least " + Words.Money(place.Worth) : place.About, Tap = _kit.Go("Open", "Open " + place.Name, "casino:" + place.Id),
                 });
             }
@@ -116,6 +121,7 @@ namespace Tycoon.Screens
                 if (all.Blinds.Count > 0) Game(page, "holdem", "Texas hold 'em", "Poker against five others. Play better than they do, and you can win. The casino takes a small part of each pot.");
                 Game(page, "roulette", "Roulette", "Red, black or a number. It costs you about " + Keeps(all.RouletteEdge) + ".");
                 Game(page, "slots", "Slot machines", "Three reels and big prizes. They cost you about " + Keeps(all.SlotEdge) + ".");
+                if (place.Lot >= 0 && WalkIn != null) page.Actions("walk", WalkIn(place));
                 if (!all.IsPlaying) page.Footer.Add(new PageButton("Leave", "Leave " + place.Name, async () =>
                 {
                     CommandResult result = await _kit.SubmitAsync(new LeaveCasino());
@@ -127,7 +133,8 @@ namespace Tycoon.Screens
             page.Add("photo", new PhotoItem { Name = PhotoOf(place.Picture), Shows = "A picture of " + place.Name });
             page.Text("about", place.About, Tone.Normal);
             if (place.Lot >= 0 && ToMap != null) page.Add("place", new RowItem { Icon = "property", Title = place.City, Detail = place.Town, Tap = ToMap(place.Lot, place.Name, "Map") });
-            page.Add("bets", new FiguresItem().Add("Lowest bet", Words.Money(place.Lowest)).Add("Highest bet", Words.Money(place.Highest)));
+            page.Add("bets", new FiguresItem().Add("Lowest bet", Words.Money(place.Lowest)).Add("Highest bet", place.NoLimit ? "No limit" : Words.Money(place.Highest)));
+            if (place.NoLimit) page.Text("no limit", "You can bet all that is in your bank account at once.");
             page.Heading("What the house keeps");
             page.Row("blackjack", "Blackjack", "If you make no mistakes", Words.Percent(all.BlackjackEdge, "0.0"));
             page.Row("roulette", "Roulette", "Whatever you bet on", Words.Percent(all.RouletteEdge, "0.0"));
@@ -138,6 +145,7 @@ namespace Tycoon.Screens
                 page.Text("why not", place.WhyNot, Tone.Warning);
                 return;
             }
+            if (place.Lot >= 0 && WalkIn != null) page.Footer.Add(WalkIn(place));
             page.Footer.Add(_kit.Act("Go in", "Go into " + place.Name, new VisitCasino(place.Firm > 0 ? "" : place.Id, place.Firm), ButtonStyle.Main));
         }
 
@@ -200,17 +208,19 @@ namespace Tycoon.Screens
             bool good = Words.TryMoney(_stake, out Money stake) && stake.Cents % 100 == 0 && stake >= lowest && stake <= highest;
             var chips = page.Add("chips", new ChipsItem { Title = title });
             var amounts = new List<Money>();
+            bool isEverything = all.Here.NoLimit && highest == Money.FromUnits(Math.Max(0, all.Cash.Cents) / 100);
             foreach (int step in Steps) if (lowest * Fix.FromInt(step) < highest) amounts.Add(lowest * Fix.FromInt(step));
             amounts.Add(highest);
             foreach (Money amount in amounts)
             {
                 string words = Words.Money(amount);
-                chips.Choices.Add(PageButton.Do(words, "Bet " + words, () => { _stake = Words.Typed(amount); return ""; }));
+                bool isAll = isEverything && amount == highest;
+                chips.Choices.Add(PageButton.Do(isAll ? "Everything" : words, isAll ? "Bet all you have, " + words : "Bet " + words, () => { _stake = Words.Typed(amount); return ""; }));
                 chips.Choices[chips.Choices.Count - 1].Selected = good && stake == amount;
             }
             page.Add("stake", new FieldItem { Label = "Your bet", Value = _stake, Hint = Words.Typed(lowest), Numeric = true, MostLetters = 15, Typed = text => _stake = text, Refreshes = true });
             if (good) return stake;
-            page.Text("bad bet", "Bets here are whole dollars from " + Words.Money(lowest) + " to " + Words.Money(highest) + ".", Tone.Warning);
+            page.Text("bad bet", "Bets here are whole dollars from " + Words.Money(lowest) + " to " + (all.Here.NoLimit && isEverything ? "all you have in the bank, " : "") + Words.Money(highest) + "." + (all.Here.NoLimit && !isEverything && highest > lowest ? " If you won with more, nobody could pay it out." : ""), Tone.Warning);
             return null;
         }
 

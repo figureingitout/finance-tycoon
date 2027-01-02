@@ -109,7 +109,15 @@ namespace Tycoon.Sim.Firms
 
         public int Number { get; internal set; }
         public FirmKind Kind { get; internal set; } = new FirmKind();
+        /// <summary>The region at home, or -1 in another country.</summary>
         public int Region { get; internal set; }
+
+        /// <summary>The country of the trade list it works in, or -1 at home.</summary>
+        public int Country { get; internal set; } = -1;
+        public bool IsAbroad => Country >= 0;
+
+        /// <summary>How many hands the work takes there against home. Found again after loading.</summary>
+        internal Fix Hands = Fix.One;
         public string Name { get; internal set; } = "";
 
         /// <summary>The business as a holder of money, and its bank account.</summary>
@@ -145,7 +153,9 @@ namespace Tycoon.Sim.Firms
 
         /// <summary>The staff that the jobs figure already counts, or -1 for a business that a player has just taken over.</summary>
         internal int StaffCounted = -1;
-        public int Staff => (int)(WideMath.MulDiv(Kind.Staff * Sites, Plan.Staff.Raw, Fix.Scale));
+        /// <summary>The usual number of people for its places of work.</summary>
+        public int UsualStaff => (int)WideMath.MulDiv(Kind.Staff * Sites, Hands.Raw, Fix.Scale);
+        public int Staff => (int)(WideMath.MulDiv(Kind.Staff * Sites, (Plan.Staff * Hands).Raw, Fix.Scale));
 
         /// <summary>The days on which ordered sites open.</summary>
         public List<GameDate> Opening { get; } = new List<GameDate>();

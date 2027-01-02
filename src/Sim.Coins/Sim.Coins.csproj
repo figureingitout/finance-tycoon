@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Tycoon.Sim.Coins</AssemblyName>
+    <RootNamespace>Tycoon.Sim.Coins</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Sim.Core/Sim.Core.csproj" />
+    <ProjectReference Include="../Sim.Macro/Sim.Macro.csproj" />
+    <ProjectReference Include="../Sim.Markets/Sim.Markets.csproj" />
+  </ItemGroup>
+</Project>

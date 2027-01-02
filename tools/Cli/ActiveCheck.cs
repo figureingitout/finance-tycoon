@@ -196,7 +196,7 @@ namespace Tycoon.Cli
             int[] places =
             {
                 Future("market_future"), Future("growth_20_future"), Future("crude_oil_future"), Future("gold_future"), shares[0].Listing, shares[shares.Count / 2].Listing,
-                shares.OrderByDescending(c => c.Settings.Risk).First().Listing, world.Assets.Funds[0].Listing, Future("florin"),
+                shares.OrderByDescending(c => c.Settings.Risk).First().Listing, world.Assets.Funds[0].Listing, Future("euro"),
             };
             int[] watched = { places[first], places[first + 1], places[first + 2] };
             var bars = watched.Select(_ => new List<Bar>()).ToArray();

@@ -98,6 +98,9 @@ namespace Tycoon.Sim.Goods
         public List<GoodSettings> Goods { get; } = new List<GoodSettings>();
         public FreightSettings Freight { get; set; } = new FreightSettings();
 
+        /// <summary>Trade with other countries, or null in a world without them.</summary>
+        public TradeSettings? Trade { get; set; }
+
         public int Find(string id) => Goods.FindIndex(good => good.Id == id);
         public int FindRegion(string id) => Regions.FindIndex(region => region.Id == id);
     }

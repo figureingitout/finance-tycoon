@@ -8,6 +8,17 @@ namespace Tycoon.Tests;
 
 public class ContentTests
 {
+    [Fact]
+    public void An_era_without_coins_works_and_bad_coins_are_refused()
+    {
+        Assert.Null(EraPack.Load(new TestPack().Replace("pack.json", "    \"coins\": \"coins.json\",\n", "")).Settings.Coins);
+        Assert.NotNull(TestPack.Modern.Settings.Coins);
+        Assert.Contains(Problems(new TestPack().Replace("coins.json", "\"ticker\": \"VPLM\"", "\"ticker\": \"BYTN\"")), problem => problem.Contains("already used", StringComparison.Ordinal));
+        Assert.Contains(Problems(new TestPack().Replace("coins.json", "\"ticker\": \"SOGGY\"", "\"ticker\": \"WBGS\"")), problem => problem.Contains("already used", StringComparison.Ordinal));
+        Assert.Contains(Problems(new TestPack().Replace("coins.json", "\"swing\": 0.75", "\"swing\": 7.5")), problem => problem.Contains("swing", StringComparison.Ordinal));
+        Assert.NotEmpty(Problems(new TestPack().Remove("coins.json")));
+    }
+
     private static string[] Problems(TestPack pack) => EraPack.Validate(pack).Select(p => p.ToString()).ToArray();
 
     [Fact]

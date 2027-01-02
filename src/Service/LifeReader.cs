@@ -28,7 +28,7 @@ namespace Tycoon.Service
                     : world.PlayerBroker == null ? world.GetAccount(person.Brokerage).Balance : world.Broker.Equity(world.PlayerBroker),
                 BrokerageMinimum = life.Settings.BrokerageMinimum,
                 NetWorth = world.NetWorthOf(person),
-                Businesses = world.BusinessWorth(person), Banks = world.BankWorth(person), Property = world.EstateWorth(person), Things = world.ThingsWorth(person), HedgeFund = world.FundOf(person.Actor) is OwnFund fund ? world.StakeIn(fund) : Money.Zero, AssetManager = world.ManagerWorth(person),
+                Businesses = world.BusinessWorth(person), Banks = world.BankWorth(person), Property = world.EstateWorth(person), Things = world.ThingsWorth(person), Giants = world.GiantsWorth(person), HedgeFund = world.FundOf(person.Actor) is OwnFund fund ? world.StakeIn(fund) : Money.Zero, AssetManager = world.ManagerWorth(person),
                 Goods = world.GoodsWorth(person), Deposits = person.RentDeposit + person.Credit.Deposits(), TaxDue = life.TaxDue(person, world.Today),
                 MonthlySpending = life.MonthlySpending(person),
                 RetirementShare = person.RetirementShare,
@@ -174,6 +174,13 @@ namespace Tycoon.Service
             return views;
         }
 
+        private static Money Sum(Money[] parts)
+        {
+            Money all = Money.Zero;
+            foreach (Money part in parts) all += part;
+            return all;
+        }
+
         public static TaxView Taxes(GameWorld world)
         {
             TaxFile file = world.Taxes.FileOf(world.Player);
@@ -189,6 +196,7 @@ namespace Tycoon.Service
                 SettingAside = file.SetAside,
                 RefundComing = file.Refund,
                 NextDeadline = NextDeadline(today),
+                Gifts = file.Year.Gifts, GiftsWaiting = Sum(file.Year.GiftsCarriedIn),
                 RetirementRoom = Money.Max(Money.Zero, world.Taxes.Rules.RetirementLimit - file.Year.RetirementPaidIn),
             };
             foreach (TaxBill bill in file.Bills)
@@ -215,8 +223,8 @@ namespace Tycoon.Service
         public static RunView Run(GameWorld world, string eraName, long playMilliseconds)
         {
             RunRules rules = world.Rules;
-            string mode = rules.Mode == GameMode.TimeBased ? "Time-based" : rules.Mode == GameMode.WealthTarget ? "Wealth target" : "Sandbox";
-            string goal = rules.Mode == GameMode.TimeBased ? "Highest net worth after " + rules.Years + " years"
+            string mode = rules.Mode == GameMode.TimeBased ? "Time-based" : rules.Mode == GameMode.WealthTarget ? "Wealth target" : rules.Mode == GameMode.Challenge ? "Challenge" : "Sandbox";
+            string goal = world.Challenge != null ? world.Challenge.Name :  rules.Mode == GameMode.TimeBased ? "Highest net worth after " + rules.Years + " years"
                 : rules.Mode == GameMode.Sandbox ? "No goal"
                 : rules.Target > Money.Zero ? "Reach " + rules.Target : "Become the richest person in the world";
             return new RunView { Mode = mode, Goal = goal, EraName = eraName, PlayMilliseconds = playMilliseconds, OwnerActed = world.Reserve.OwnerActed };

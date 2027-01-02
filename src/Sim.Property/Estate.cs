@@ -30,21 +30,23 @@ namespace Tycoon.Sim.Property
 
         private readonly MapSettings _map;
         private readonly MacroEngine _macro;
-        private readonly Rng _rng;
+        private readonly Rng _rng, _abroad;
         private readonly ulong _seed;
         private readonly List<Holding> _holdings = new List<Holding>();
         private readonly List<Auction> _auctions = new List<Auction>();
         private readonly List<Refusal> _refusals = new List<Refusal>();
         private GameDate _today;
 
-        public Estate(MapSettings map, MacroEngine macro, ulong seed, GameDate start, GameDate today)
+        /// <param name="outlookOf">What the economy of another country does today, by its place in the list of nations. Countries stand still without it.</param>
+        public Estate(MapSettings map, MacroEngine macro, ulong seed, GameDate start, GameDate today, Func<int, Outlook>? outlookOf = null)
         {
             _map = map;
             _macro = macro;
             _seed = seed;
             _today = today;
             _rng = Rng.ForStream(seed, "estate");
-            Market = new CityMarket(map, macro, Rng.ForStream(seed, "cities"));
+            _abroad = Rng.ForStream(seed, "estate abroad");
+            Market = new CityMarket(map, macro, Rng.ForStream(seed, "cities"), Rng.ForStream(seed, "cities abroad"), outlookOf ?? (nation => Outlook.Still));
             Lots = new LotMaker(map, seed, start.Year);
             DrawAuctions();
         }
@@ -188,13 +190,16 @@ namespace Tycoon.Sim.Property
         {
             if (IsRange(lot)) return RangeValue(lot);
             Money best = Money.Zero;
+            int city = _map.Neighborhoods[lot.Neighborhood].City;
             for (int i = 0; i < _map.Buildings.Count; i++)
             {
                 BuildingKind kind = _map.Buildings[i];
                 if (!MayBuild(lot, i)) continue;
-                Fix price = PriceOn(lot.Number, kind), left = price - Market.BuildCostOf(kind) * Fix.Ratio(119, 100);
+                Fix price = PriceOn(lot.Number, kind), left = price - Market.BuildCostOf(kind, city) * Fix.Ratio(119, 100);
                 Fix part = left / price;
-                Fix share = left <= Fix.Zero ? Fix.Zero : Fix.Min(Fix.Ratio(75, 100), Fix.Ratio(35, 100) + part * Fix.Ratio(4, 10));
+                
+                // The cities abroad are the largest of their countries. Ground is scarce there, and its owners keep more of what a new building would bring.
+                Fix share = left <= Fix.Zero ? Fix.Zero : _map.IsAbroad(city) ? Fix.Min(Fix.Ratio(88, 100), Fix.Ratio(35, 100) + part * Fix.Ratio(7, 10)) : Fix.Min(Fix.Ratio(75, 100), Fix.Ratio(35, 100) + part * Fix.Ratio(4, 10));
                 Money worth = Total(Fix.Max(price * Fix.Ratio(6, 100), left * share), kind.Area);
                 best = Money.Max(best, worth);
             }
@@ -227,6 +232,9 @@ namespace Tycoon.Sim.Property
         /// <summary>Units that may be let. A person who lives there, or has an office there, needs one.</summary>
         public int UnitsOf(Holding holding) => KindOf(holding) is BuildingKind kind ? UnitsIn(kind, holding) - (holding.IsHome || holding.HasOffice ? 1 : 0) : 0;
 
+        /// <summary>What the money of the country where a lot lies costs in dollars, against the first day. Tenants pay in it, so what they agreed to pay is kept in it.</summary>
+        public Fix RateAt(Holding holding) => Market.EconomyOf(CityOf(holding.Lot)).Rate;
+
         /// <summary>A month's rent from the tenants there are.</summary>
         public Money RentNow(Holding holding)
         {
@@ -234,7 +242,7 @@ namespace Tycoon.Sim.Property
             if (holding.UsedBy != 0) return Money.Zero;
             BuildingKind? kind = KindOf(holding);
             if (kind == null || holding.Let == 0) return Money.Zero;
-            Money rent = Total(holding.LetRent * Twelfth, holding.Area) * Fix.Ratio(holding.Let, UnitsIn(kind, holding));
+            Money rent = Total(holding.LetRent * RateAt(holding) * Twelfth, holding.Area) * Fix.Ratio(holding.Let, UnitsIn(kind, holding));
             return GetsTaller(holding.Lot) ? rent * RentUnderCrane : rent;
         }
 
@@ -265,7 +273,7 @@ namespace Tycoon.Sim.Property
         {
             BuildingKind? kind = KindOf(holding);
             if (kind == null || holding.Condition >= AfterRepair) return Money.Zero;
-            return Total(Market.BuildCostOf(kind) * ((AfterRepair - holding.Condition) * RepairShare), holding.Area);
+            return Total(Market.BuildCostOf(kind, CityOf(holding.Lot)) * ((AfterRepair - holding.Condition) * RepairShare), holding.Area);
         }
 
         /// <summary>Hours a week the owner spends on tenants without an agent.</summary>
@@ -284,6 +292,7 @@ namespace Tycoon.Sim.Property
         public void StepDay(GameDate today)
         {
             _today = today;
+            Market.Follow();
             if (today.Day == 1)
             {
                 Market.StepMonth(today);
@@ -350,13 +359,14 @@ namespace Tycoon.Sim.Property
             if (kind == null) return Fix.One;
             Fix usual = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use).Empty;
             Fix dear = FixMath.Exp((rentLevel - Fix.One) * Fix.FromInt(10));
+            if (holding.Owner is ActorId owner) dear *= TenantsStay(owner);
             return Fix.Clamp(usual * dear, Fix.Ratio(1, 100), Fix.Ratio(95, 100));
         }
 
         private void StepTenants(Holding holding, ActorId owner, BuildingKind kind)
         {
             int units = UnitsOf(holding), before = holding.Let;
-            Fix leave = Fix.Ratio(1, MonthsOfStay(kind.Use)), ask = MarketRent(holding) * holding.RentLevel;
+            Fix leave = Fix.Ratio(1, MonthsOfStay(kind.Use)), ask = MarketRent(holding) / RateAt(holding) * holding.RentLevel;
             bool taller = GetsTaller(holding.Lot);
             int left = Count(before, taller ? leave * LeaveUnderCrane : leave), stay = before - left, came = 0;
             if (holding.Letting && !holding.Repairing && !holding.Renovating && !taller)
@@ -395,6 +405,7 @@ namespace Tycoon.Sim.Property
         {
             holding = Keep(holding);
             bool wasAnybodys = holding.Owner == null;
+            _calls.RemoveAll(item => item.Lot == holding.Lot);
             BuildingKind? kind = KindOf(holding);
             if (wasAnybodys && to != null && kind != null)
             {
@@ -402,7 +413,7 @@ namespace Tycoon.Sim.Property
                 Space space = Market.Of(LotMaker.PlaceOf(holding.Lot), kind.Use);
                 int units = UnitsIn(kind, holding);
                 holding.Let = units == 1 ? 0 : Math.Min(units, Count(units, Fix.One - space.Empty));
-                holding.LetRent = MarketRent(holding);
+                holding.LetRent = MarketRent(holding) / RateAt(holding);
             }
             holding.Owner = to;
             holding.Since = _today;
@@ -421,7 +432,8 @@ namespace Tycoon.Sim.Property
             holding.DaysLived = 0;
             if (to == null)
             {
-                holding.OwnerName = _map.Owners[(int)_rng.NextBelow(_map.Owners.Count)] + " Partners";
+                List<string> owners = _map.NationOf(CityOf(holding.Lot))?.Owners ?? _map.Owners;
+                holding.OwnerName = owners[(int)_rng.NextBelow(owners.Count)] + " Partners";
                 holding.Let = 0;
             }
             holding.OfferBy = 0;
@@ -443,11 +455,13 @@ namespace Tycoon.Sim.Property
         public void Sync(StateSync s)
         {
             s.Group("random", _rng.Sync);
+            s.Group("random_abroad", _abroad.Sync);
             _today = s.Value("today", _today);
             s.Group("market", Market.Sync);
             s.List("holdings", _holdings, Holding.Sync);
             s.List("auctions", _auctions, Auction.Sync);
             s.List("leasebacks", _leasebacks, Leaseback.Sync);
+            s.List("calls", _calls, OwnersCall.Sync);
             s.List("refusals", _refusals, (x, item) => new Refusal(x.Value("lot", item.Lot), x.Value("until", item.Until), x.Value("wants", item.Wants)));
             if (!s.Loading) return;
             int last = -1;

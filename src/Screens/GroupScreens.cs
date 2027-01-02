@@ -110,7 +110,7 @@ namespace Tycoon.Screens
 
         public static void AddFirm(Page page, ScreenKit kit, string key, FirmQuote firm) => page.Add(key, new RowItem
         {
-            Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : "", Title = firm.Name, Detail = firm.Kind + " in the " + firm.Region, Value = Words.Money(firm.Worth),
+            Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : "", Title = firm.Name, Detail = firm.Kind + " " + firm.Where, Value = Words.Money(firm.Worth),
             Note = Words.Money(Words.Size(firm.LastProfit)) + (firm.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", NoteTone = Words.ToneOf(firm.LastProfit), Tap = kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
         });
 
@@ -141,7 +141,7 @@ namespace Tycoon.Screens
                 QuoteView quote = position.Quote;
                 page.Add("position " + quote.Id, new RowItem
                 {
-                    Title = quote.Name, Detail = Words.Units(position.Shares, quote.Kind) + " at " + Words.Price(quote.Price), Value = Words.Money(position.Value), Note = Words.Money(Words.Size(position.Gain)) + (position.Gain < Money.Zero ? " loss" : " gain"), NoteTone = Words.ToneOf(position.Gain),
+                    Title = quote.Name, Detail = Words.Units(position.Shares, quote) + " at " + Words.Price(quote.Price, quote), Value = Words.Money(position.Value), Note = Words.Money(Words.Size(position.Gain)) + (position.Gain < Money.Zero ? " loss" : " gain"), NoteTone = Words.ToneOf(position.Gain),
                     Tap = _kit.Go("Open", "Open " + quote.Name, "company:" + quote.Id),
                 });
             }

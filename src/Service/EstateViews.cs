@@ -36,16 +36,19 @@ namespace Tycoon.Service
         public string StateId = "";
         public string StateName = "";
 
-        /// <summary>The city with its state, such as "Dallas, TX".</summary>
-        public string Place => Name + ", " + StateId;
+        /// <summary>True for a city in another country. Its state is the country.</summary>
+        public bool IsAbroad;
+
+        /// <summary>The city with its state or country, such as "Dallas, TX".</summary>
+        public string Place => !IsAbroad ? Name + ", " + StateId : Name == StateName ? Name : Name + ", " + StateName;
         public string Region = "";
         public string About = "";
 
         /// <summary>Where it lies, for the weather and the hours of the day.</summary>
         public SkyPlace Sky = new SkyPlace();
 
-        /// <summary>Where it lies on the map of the country.</summary>
-        public int X, Y;
+        /// <summary>Where it lies on the map of the country, and for a city abroad on the map of the world.</summary>
+        public int X, Y, WorldX, WorldY;
 
         /// <summary>Its part of all buildings in the country.</summary>
         public Fix Size;
@@ -69,17 +72,28 @@ namespace Tycoon.Service
     {
         public bool Exists;
         public List<CityQuote> Cities { get; } = new List<CityQuote>();
+
+        /// <summary>The states, and behind them the other countries.</summary>
         public List<StateView> States { get; } = new List<StateView>();
+        public List<StateView> AtHome => States.FindAll(state => state.Abroad == null);
+        public List<StateView> Abroad => States.FindAll(state => state.Abroad != null);
+
+        /// <summary>For the map of the world: the player's country, and the land where nothing is for sale yet.</summary>
+        public IReadOnlyList<List<int>> HomeLand = new List<List<int>>();
+        public IReadOnlyList<List<int>> PlainLand = new List<List<int>>();
 
         /// <summary>The cities where the player lives and is now. The second is -1 on the way somewhere.</summary>
         public int Home;
         public int Now;
+
+        /// <summary>The player's giant projects, each in its city.</summary>
+        public List<GiantView> Giants { get; } = new List<GiantView>();
     }
 
     /// <summary>What decides how light it is over a city and what the weather is like there.</summary>
     public sealed class SkyPlace
     {
-        /// <summary>The two letters of the state.</summary>
+        /// <summary>The two letters of the state, or the city abroad.</summary>
         public string State = "";
         public int City;
 
@@ -117,9 +131,11 @@ namespace Tycoon.Service
         /// <summary>For the ranch land outside a city: how it looks and what it costs. Null in the city.</summary>
         public RangeView? Range;
 
-        /// <summary>The lots of four of its blocks, for the picture of the city, and the row and column of the first of them. They are in the middle, or where its casino stands.</summary>
+        /// <summary>The lots of four of its blocks, for the picture of the city, and the row and column of the first of them. They are in the middle, or where its casino or stadium stands.</summary>
         public List<LotQuote> Middle { get; } = new List<LotQuote>();
         public int Row = 2, Column = 2;
+
+        /// <summary>Casinos and stadiums. They fill whole blocks that were parks.</summary>
         public List<LotQuote> Casinos { get; } = new List<LotQuote>();
     }
 
@@ -127,10 +143,16 @@ namespace Tycoon.Service
     {
         public CityQuote Quote = new CityQuote();
         public CityLifeView Life = new CityLifeView();
+
+        /// <summary>The country, for a city abroad.</summary>
+        public NationView? Abroad;
         public List<TownQuote> Towns { get; } = new List<TownQuote>();
 
         /// <summary>The ranch land outside, or null.</summary>
         public TownQuote? Outside;
+
+        /// <summary>The player's giant projects here.</summary>
+        public List<GiantView> Giants { get; } = new List<GiantView>();
         public GameDate Today;
         public GameDate Started;
 
@@ -170,7 +192,24 @@ namespace Tycoon.Service
         /// <summary>What to open for the casino that stands here, such as "brass_magpie" or "own-12", or empty. Nobody can buy such a lot.</summary>
         public string Casino = "";
 
-        /// <summary>For a casino of the player that is being built: the day it opens.</summary>
+        /// <summary>The sport that is played in the stadium that stands here, or empty, and the number of the player's project it belongs to, or 0.</summary>
+        public string Stadium = "";
+        public int Giant;
+
+        /// <summary>True on the evenings when its teams play at home. Then its lights are on.</summary>
+        public bool HasGame;
+
+        /// <summary>True for a casino or a stadium on a whole block, which is not a lot like the others.</summary>
+        public bool IsLandmark => Casino.Length > 0 || Stadium.Length > 0;
+
+        /// <summary>True for a building that the player gave, such as a hospital. Then <see cref="Casino"/> says which, such as "gift-3".</summary>
+        public bool IsGift => Casino.StartsWith(GivingReader.Gift, System.StringComparison.Ordinal);
+        public string GiftNumber => IsGift ? Casino.Substring(GivingReader.Gift.Length) : "";
+
+        /// <summary>The dealer that stands here, such as "cardealer", or empty. Nobody can buy such a lot either.</summary>
+        public string Dealer = "";
+
+        /// <summary>For a casino or a gift of the player that is being built: the day it opens.</summary>
         public GameDate Ready;
 
         /// <summary>The ID of the building, or empty for land.</summary>
@@ -262,7 +301,12 @@ namespace Tycoon.Service
         public List<LotQuote> Lots { get; } = new List<LotQuote>();
 
         /// <summary>The casinos, each on a whole block that was a park.</summary>
+
+        /// <summary>Casinos and stadiums. They fill whole blocks that were parks.</summary>
         public List<LotQuote> Casinos { get; } = new List<LotQuote>();
+
+        /// <summary>The dealers of cars, motorcycles and jewelry, who share what was a park in one neighborhood of each city. So far only the walk shows them.</summary>
+        public List<LotQuote> Dealers { get; } = new List<LotQuote>();
         public List<SpaceView> Spaces { get; } = new List<SpaceView>();
         public GameDate Today;
     }
@@ -475,6 +519,10 @@ namespace Tycoon.Service
         public Money PriceNow;
         public bool IsTalking;
 
+        /// <summary>True if the owner called the player before anybody else heard that it is for sale, and until when that is so.</summary>
+        public bool Called;
+        public GameDate CalledUntil;
+
         /// <summary>What the player's visit or a deal maker gets off the price, or zero.</summary>
         public Fix VisitGets;
 
@@ -482,6 +530,9 @@ namespace Tycoon.Service
         public bool IsNear;
         public bool CanBid;
         public int CityIndex;
+
+        /// <summary>The country, for a lot abroad.</summary>
+        public NationView? Abroad;
 
         /// <summary>True if living there means living in another city.</summary>
         public bool IsOtherCity;

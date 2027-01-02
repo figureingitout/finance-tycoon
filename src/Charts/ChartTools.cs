@@ -186,6 +186,9 @@ namespace Tycoon.Charts
         private static readonly double?[] Nothing = Array.Empty<double?>();
         private readonly double?[][] _averages = { Nothing, Nothing, Nothing };
 
+        /// <summary>True for something that trades day and night, every day.</summary>
+        public bool AroundTheClock { get; set; }
+
         /// <param name="first">The first candle that is shown. Earlier ones only feed the tools.</param>
         public ChartStudy(IReadOnlyList<ChartCandle> candles, int first, ChartTools tools)
         {

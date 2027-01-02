@@ -43,6 +43,36 @@ public class ContractTests
     private static void Near(decimal wanted, decimal found, decimal most) => Assert.True(Math.Abs(wanted - found) <= most, found + " is not near " + wanted);
 
     [Fact]
+    public void Money_costs_what_its_contract_says()
+    {
+        foreach (ContractSettings item in _world.Contracts.Settings.Contracts.Where(item => item.Kind == ContractKind.Currency))
+        {
+            string[] words = item.PricedPer.Split(' ', item.PricedPer.Contains("million") ? 3 : 2);
+            decimal amount = decimal.Parse(words[0].Replace(",", "")) * (words.Length == 3 ? 1_000_000 : 1);
+            MoneySettings money = _world.Contracts.Settings.Countries[item.Of].Money;
+            Near(item.Price / 10_000m, amount * money.Dollars.ToDecimal(), 0.01m * item.Price / 10_000m);
+            Assert.EndsWith(words[^1], money.Many);
+        }
+    }
+
+    [Fact]
+    public void Money_with_a_fixed_price_keeps_it_and_its_prices_follow()
+    {
+        ForeignEngine foreign = _world.Contracts.Foreign;
+        Country fixedPrice = foreign.Countries.First(country => country.Settings.FollowsDollar);
+        for (int day = 0; day < 365 * 6; day++) RunDay();
+        Assert.Equal(Fix.One, foreign.Level(fixedPrice.Index));
+        Near(_world.Macro.BaseRate.ToDecimal(), fixedPrice.BaseRate.ToDecimal(), 0.02m);
+        Near(0, foreign.Dearness(fixedPrice).ToDecimal(), 0.15m);
+
+        void RunDay()
+        {
+            for (int hour = 0; hour < 24; hour++) _world.Tick();
+            _world.TakeEvents();
+        }
+    }
+
+    [Fact]
     public void Everything_ends_on_a_workday_of_the_right_month_and_quarters_take_turns()
     {
         for (GameDate day = GameDate.Of(2026, 1, 1); day.Year < 2032; day = day.AddDays(1))
@@ -63,7 +93,7 @@ public class ContractTests
     [Fact]
     public void Prices_follow_what_they_stand_for_and_meet_it_on_the_last_day()
     {
-        Assert.Equal(44, _world.Contracts.Contracts.Count);
+        Assert.Equal(53, _world.Contracts.Contracts.Count);
         int ended = 0;
         for (int day = 0; day < 200; day++)
         {
@@ -88,9 +118,9 @@ public class ContractTests
     {
         Fund(50_000);
         Money before = Broker.Equity(Mine);
-        Assert.True(Trade(TradeSide.Buy, "florin", 100).Accepted);
+        Assert.True(Trade(TradeSide.Buy, "euro", 100).Accepted);
         Assert.True(Trade(TradeSide.Short, "gold_future_1", 5).Accepted);
-        Assert.Equal((100L, -5L), (Held("florin"), Held("gold_future_1")));
+        Assert.Equal((100L, -5L), (Held("euro"), Held("gold_future_1")));
         Assert.True(Broker.ContractValue(Mine) > Money.FromUnits(100_000));
         Assert.Equal(Money.Zero, Mine.Loan);
         Assert.True(before - Broker.Equity(Mine) < Money.FromUnits(400));
@@ -103,15 +133,15 @@ public class ContractTests
 
         // Every cent is explained by the two positions and the interest.
         Money made = Money.Zero;
-        foreach (string id in new[] { "florin", "gold_future_1" })
+        foreach (string id in new[] { "euro", "gold_future_1" })
         {
             ContractPosition item = Broker.ContractOf(Mine, At(id))!;
             made += Broker.ValueOf(At(id), Held(id)) - item.Entry + item.Interest;
         }
         Assert.Equal(before + made, Broker.Equity(Mine));
-        Assert.True(Broker.ContractOf(Mine, At("florin"))!.Interest < Money.Zero, "The florin pays less than money at home.");
+        Assert.True(Broker.ContractOf(Mine, At("euro"))!.Interest < Money.Zero, "The euro pays less than money at home.");
         RunTo(11);
-        Assert.True(Trade(TradeSide.Sell, "florin", 100).Accepted);
+        Assert.True(Trade(TradeSide.Sell, "euro", 100).Accepted);
         Assert.True(Trade(TradeSide.Cover, "gold_future_1", 5).Accepted);
         Assert.Empty(Mine.Contracts);
         Assert.Equal(Broker.Cash(Mine), Broker.Equity(Mine));
@@ -180,13 +210,13 @@ public class ContractTests
     public void Nobody_can_trade_more_than_the_deposit_allows_or_hold_too_much_of_one()
     {
         Fund(10_000);
-        Money power = Broker.BuyingPower(Mine, At("mirra"));
+        Money power = Broker.BuyingPower(Mine, At("turkish_lira"));
         Near(10_000 / 0.15m, power.Cents / 100m, 5);
-        long full = Broker.ValueOf(At("mirra"), 1).Cents;
-        Assert.Contains("buying power", Trade(TradeSide.Buy, "mirra", power.Cents / full + 1).Message);
-        Assert.True(Trade(TradeSide.Buy, "mirra", power.Cents * 95 / 100 / full).Accepted);
-        Assert.Equal(CommandCode.NotAvailable, Trade(TradeSide.Short, "mirra", 1).Code);
-        Assert.False(Trade(TradeSide.Buy, "florin", 200).Accepted);
+        long full = Broker.ValueOf(At("turkish_lira"), 1).Cents;
+        Assert.Contains("buying power", Trade(TradeSide.Buy, "turkish_lira", power.Cents / full + 1).Message);
+        Assert.True(Trade(TradeSide.Buy, "turkish_lira", power.Cents * 95 / 100 / full).Accepted);
+        Assert.Equal(CommandCode.NotAvailable, Trade(TradeSide.Short, "turkish_lira", 1).Code);
+        Assert.False(Trade(TradeSide.Buy, "euro", 200).Accepted);
         Assert.True(Broker.FreeCash(Mine) < Money.FromUnits(800));
         Fund2(900_000_000_000);
         Assert.StartsWith("Nobody may hold more than", Trade(TradeSide.Buy, "lithium_future_1", Broker.MostOf(At("lithium_future_1")) + 1).Message);
@@ -203,7 +233,7 @@ public class ContractTests
     public async Task The_price_shown_before_an_order_is_where_the_broker_steps_in()
     {
         Fund(20_000);
-        foreach ((string id, TradeSide side, int count) in new[] { ("mirra", TradeSide.Buy, 50), ("crude_oil_future_1", TradeSide.Short, 10) })
+        foreach ((string id, TradeSide side, int count) in new[] { ("turkish_lira", TradeSide.Buy, 50), ("crude_oil_future_1", TradeSide.Short, 10) })
         {
             int listing = At(id);
             long price = _world.Exchange.Listings[listing].Terms!.Mark, size = _world.Exchange.Listings[listing].Terms!.Size;
@@ -231,21 +261,21 @@ public class ContractTests
     public void Losses_lead_to_a_call_and_then_to_forced_sales_and_what_is_missing_becomes_a_debt()
     {
         Fund(20_000);
-        long most = Broker.BuyingPower(Mine, At("mirra")).Cents * 95 / 100 / Broker.ValueOf(At("mirra"), 1).Cents;
-        Assert.True(Trade(TradeSide.Buy, "mirra", most).Accepted);
+        long most = Broker.BuyingPower(Mine, At("turkish_lira")).Cents * 95 / 100 / Broker.ValueOf(At("turkish_lira"), 1).Cents;
+        Assert.True(Trade(TradeSide.Buy, "turkish_lira", most).Accepted);
         var seen = new HashSet<MarginState>();
         bool forced = false;
         for (int hour = 0; hour < 24 * 365 * 3 && !forced; hour++)
         {
-            long before = Held("mirra");
+            long before = Held("turkish_lira");
             _world.Tick();
             seen.Add(Mine.State);
-            forced = Held("mirra") < before;
+            forced = Held("turkish_lira") < before;
             if (Mine.State == MarginState.Fine && _world.IsStockMarketOpen && _world.Hour == 12)
             {
                 // Always as much as the broker allows, so that some fall comes too soon.
-                long more = Broker.BuyingPower(Mine, At("mirra")).Cents * 95 / 100 / Broker.ValueOf(At("mirra"), 1).Cents;
-                if (more > 0) Trade(TradeSide.Buy, "mirra", more);
+                long more = Broker.BuyingPower(Mine, At("turkish_lira")).Cents * 95 / 100 / Broker.ValueOf(At("turkish_lira"), 1).Cents;
+                if (more > 0) Trade(TradeSide.Buy, "turkish_lira", more);
             }
         }
         Assert.True(forced);
@@ -264,7 +294,7 @@ public class ContractTests
         string first = _world.Contracts.At(At("crude_oil_future_1"))!.Ends < _world.Contracts.At(At("crude_oil_future_2"))!.Ends ? "crude_oil_future_1" : "crude_oil_future_2";
         string next = first == "crude_oil_future_1" ? "crude_oil_future_2" : "crude_oil_future_1";
         Assert.Equal("You have none of these.", Do(new RollFuture(first, RollChoice.Now)).Message);
-        Assert.Equal("Only futures have a last day.", Do(new RollFuture("florin", RollChoice.Now)).Message);
+        Assert.Equal("Only futures have a last day.", Do(new RollFuture("euro", RollChoice.Now)).Message);
         last = _world.Exchange.Listings[At(first)].Last;
         long stop = Exchange.RoundTo(100, last - way * last / 5), target = Exchange.RoundTo(100, last + way * last / 5);
         Assert.True(Do(new PlaceOrder(first, side, TradeType.Market, 40, 0, false, 0, stop, target)).Accepted);
@@ -472,7 +502,7 @@ public class ContractTests
     [InlineData("market_future_1", 11)]
     [InlineData("market_future_1", 2)]
     [InlineData("crude_oil_future_1", 11)]
-    [InlineData("florin", 2)]
+    [InlineData("euro", 2)]
     public void Even_the_largest_order_moves_a_price_only_a_few_days_worth(string id, int hour)
     {
         // Before, the largest one moved the index by a quarter in the day and nearly tripled it at night.
@@ -543,7 +573,7 @@ public class ContractTests
         await game.SubmitAsync(new OpenBrokerage(Money.FromUnits(50_000)));
         do game.Step();
         while (!world.IsStockMarketOpen || world.Hour != 11);
-        foreach (string id in new[] { "ryn", "grain_future_2", "base_rate_future_3" }) Assert.True((await game.SubmitAsync(new PlaceOrder(id, TradeSide.Buy, TradeType.Market, 2, 0, false))).Accepted);
+        foreach (string id in new[] { "yen", "grain_future_2", "base_rate_future_3" }) Assert.True((await game.SubmitAsync(new PlaceOrder(id, TradeSide.Buy, TradeType.Market, 2, 0, false))).Accepted);
         LocalGameService copy = LocalGameService.Open(SaveFile.FromBytes(game.Save("phone", 1).ToBytes()), TestPack.Modern);
         Assert.Equal(world.StateHash(), copy.World.StateHash());
         for (int hour = 0; hour < 24 * 100; hour++)
@@ -552,7 +582,7 @@ public class ContractTests
             copy.Step();
         }
         Assert.Equal(world.StateHash(), copy.World.StateHash());
-        Assert.Equal(8, (await copy.GetCountriesAsync()).Count);
+        Assert.Equal(19, (await copy.GetCountriesAsync()).Count);
     }
 
     [Fact]
@@ -570,7 +600,7 @@ public class ContractTests
     [Fact]
     public void A_pack_with_mistakes_says_where()
     {
-        Says(new TestPack().Replace("contracts.json", "\"country\": \"merovane\"", "\"country\": \"nowhere\""), "is not one of the countries");
+        Says(new TestPack().Replace("contracts.json", "\"country\": \"euro_area\"", "\"country\": \"nowhere\""), "is not one of the countries");
         Says(new TestPack().Replace("contracts.json", "\"good\": \"crude_oil\"", "\"good\": \"moon_dust\""), "is not one of the goods");
         static void Says(TestPack files, string word) => Assert.Contains(word, Assert.ThrowsAny<Exception>(() => EraPack.Load(files)).Message);
     }

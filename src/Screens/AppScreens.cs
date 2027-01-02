@@ -109,9 +109,12 @@ namespace Tycoon.Screens
         private readonly ToolScreens _chartTools;
         private readonly GoodsScreens _goods;
         private readonly ContractScreens _contracts;
+        private readonly CoinScreens _coins;
+        private readonly OptionScreens _options;
         private readonly FirmScreens _firms;
         private readonly GroupScreens _groups;
         private readonly FreightScreens _freight;
+        private readonly TradeScreens _abroad;
         private readonly DealScreens _deals;
         private readonly SheetScreens _sheets;
         private readonly OrderScreens _orders;
@@ -126,6 +129,7 @@ namespace Tycoon.Screens
         private readonly EstateScreens _estate;
         private readonly RanchScreens _ranches;
         private readonly StateScreens _states;
+        private readonly WorldScreens _world;
         private readonly ReserveScreens _reserve;
         private readonly BankScreens _banks;
         private readonly BankGuideScreens _bankGuide;
@@ -136,6 +140,8 @@ namespace Tycoon.Screens
         private readonly RivalScreens _rivals;
         private readonly ChoiceScreens _choices;
         private readonly ThingScreens _things;
+        private readonly GiantScreens _giants;
+        private readonly GivingScreens _giving;
         private readonly CasinoScreens _casinos;
         private readonly ManagerScreens _managers;
         private readonly WeeklyScreens _weekly;
@@ -165,15 +171,18 @@ namespace Tycoon.Screens
             _groups = new GroupScreens(_kit);
             _firms = new FirmScreens(_kit, _groups);
             _freight = new FreightScreens(_kit);
+            _abroad = new TradeScreens(_kit);
             _deals = new DealScreens(_kit);
             _contracts = new ContractScreens(_kit);
+            _coins = new CoinScreens(_kit);
+            _options = new OptionScreens(_kit);
             _stories = new StoryScreens(_kit);
             _events = new EventScreens(_kit);
             _chartTools = new ToolScreens(_kit);
-            _market = new MarketScreens(_kit, _goods, _deals, _contracts, _stories, _events);
+            _market = new MarketScreens(_kit, _goods, _deals, _contracts, _coins, _options, _stories, _events);
             _sheets = new SheetScreens(_kit);
             _orders = new OrderScreens(_kit);
-            _portfolio = new PortfolioScreens(_kit);
+            _portfolio = new PortfolioScreens(_kit, _options);
             _journal = new JournalScreens(_kit);
             _life = new LifeScreens(_kit);
             _credit = new CreditScreens(_kit);
@@ -182,8 +191,9 @@ namespace Tycoon.Screens
             _banks = new BankScreens(_kit, _bankGuide);
             _places = new PlaceScreens(_kit, _firms, _banks, _events);
             _states = new StateScreens(_kit);
+            _world = new WorldScreens(_kit);
             _ranches = new RanchScreens(_kit);
-            _estate = new EstateScreens(_kit, _states, _ranches);
+            _estate = new EstateScreens(_kit, _states, _world, _ranches);
             _reserve = new ReserveScreens(_kit);
             _help = new HelpScreens(_kit, tools);
             _away = new AwayScreens(_kit);
@@ -191,8 +201,10 @@ namespace Tycoon.Screens
             _years = new YearScreens(_kit, tools.Share);
             _rivals = new RivalScreens(_kit);
             _choices = new ChoiceScreens(_kit);
-            _things = new ThingScreens(_kit);
-            _casinos = new CasinoScreens(_kit) { ToMap = _estate.ToCasino };
+            _things = new ThingScreens(_kit) { WalkThere = _estate.ToStreet };
+            _giants = new GiantScreens(_kit);
+            _giving = new GivingScreens(_kit, (number, name) => _estate.ToCasino(number, name, "Show it on the map"));
+            _casinos = new CasinoScreens(_kit) { ToMap = _estate.ToCasino, WalkIn = _estate.ToCasinoFloor };
             _managers = new ManagerScreens(_kit);
             _weekly = new WeeklyScreens(_kit);
             _alerts = new AlertScreens(_kit);
@@ -309,6 +321,8 @@ namespace Tycoon.Screens
                 _kit.Lessons.Reset();
                 _orders.Reset();
                 _alerts.Reset();
+                _coins.Reset();
+                _options.Reset();
                 _sheets.Reset();
                 _credit.Reset();
                 _family.Reset();
@@ -319,9 +333,12 @@ namespace Tycoon.Screens
                 _firms.Reset();
                 _deals.Reset();
                 _estate.Reset();
+                _giants.Reset();
                 _ranches.Reset();
                 _states.Reset();
+                _world.Reset();
                 _freight.Reset();
+                _abroad.Reset();
                 _reserve.Reset();
                 _banks.Reset();
                 _bankGuide.Reset();
@@ -422,7 +439,7 @@ namespace Tycoon.Screens
         }
 
         /// <summary>Pages about one thing on the exchange. Time runs slowly there, and prices move every minute.</summary>
-        private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "change", "alert", "statement", "sheet", "tools" };
+        private static readonly string[] StockPages = { "company", "chart", "desk", "yourlist", "book", "order", "change", "options", "option", "optionown", "wallet", "alert", "statement", "sheet", "tools" };
 
         /// <summary>Tables where a round is played. Its movement ends when the player leaves them.</summary>
         private static readonly string[] CasinoPages = { "blackjack", "roulette", "slots", "holdem" };
@@ -474,6 +491,7 @@ namespace Tycoon.Screens
             switch (name)
             {
                 case "company": return await game.GetCompanyAsync(about) != null;
+                case "options": return await game.GetOptionsAsync(about, true, default) != null;
                 case "good": return await game.GetGoodAsync(about) != null;
                 case "route": return await game.GetRouteAsync(about) != null;
                 case "lot": return await game.GetLotAsync(number) != null;
@@ -504,6 +522,7 @@ namespace Tycoon.Screens
                 if (_kit.Session.Game is { IsOver: true })
                     page.Add("over", new CardItem { Kind = CardKind.Alert, Title = "This run is over", Detail = "The last of the family has died. You can look around, but time stands still." }).Actions.Add(PageButton.Do("All runs", "Save and go to the list of runs", () => { _kit.Session.Close(); return ""; }));
             }
+            await ChallengeScreens.AddNoteAsync(page, _kit, name, about);
             AddTip(page, name);
             switch (name)
             {
@@ -552,6 +571,11 @@ namespace Tycoon.Screens
                 case "banksell": await _banks.AddSellAsync(page, about); break;
                 case "bankbooks": await _banks.AddReportAsync(page, about); break;
                 case "bankfailure": await _banks.AddFailureAsync(page, about); break;
+                case "options": await _options.AddChainAsync(page, about); break;
+                case "option": await _options.AddOrderAsync(page, about); break;
+                case "optionown": await _options.AddOwnAsync(page, about); break;
+                case "optionpast": await _options.AddPastAsync(page); break;
+                case "wallet": await _coins.AddWalletAsync(page, about); break;
                 case "alert": await _alerts.AddSheetAsync(page, about); break;
                 case "alerts": await _alerts.AddListAsync(page); break;
                 case "notifications": await _notes.AddAsync(page); break;
@@ -583,8 +607,10 @@ namespace Tycoon.Screens
                 case "city": await _estate.AddCityAsync(page, about); break;
                 case "beginnings": _start.AddBeginnings(page); break;
                 case "howtoplay": _start.AddRules(page); break;
+                case "challenges": _start.AddChallenges(page); break;
                 case "copies": _start.AddCopies(page); break;
                 case "homecity": _start.AddHomeCity(page, about); break;
+                case "nations": await _world.AddNationsAsync(page); break;
                 case "states": await _states.AddStatesAsync(page); break;
                 case "state": await _states.AddStateAsync(page, about); break;
                 case "travel": await _states.AddTravelAsync(page); break;
@@ -595,9 +621,11 @@ namespace Tycoon.Screens
                 case "town": await _estate.AddTownAsync(page, about); break;
                 case "layers": await _estate.AddLayersAsync(page, about); break;
                 case "townmap": await _estate.AddTownMapAsync(page, about); break;
+                case "walk": await _estate.AddWalkAsync(page, about); break;
                 case "citylots": await _estate.AddCityLotsAsync(page, about); break;
                 case "savedlots": await _estate.AddSavedAsync(page); break;
                 case "sign": await _estate.AddSignAsync(page, about); break;
+                case "giantcity": await _giants.AddCitiesAsync(page, about); break;
                 case "sortlots": _estate.AddSortSheet(page, about); break;
                 case "auctions": await _estate.AddAuctionsAsync(page); break;
                 case "leasebacks": await _estate.AddLeasebacksAsync(page); break;
@@ -621,16 +649,21 @@ namespace Tycoon.Screens
                 case "route": await _freight.AddRouteAsync(page, about); break;
                 case "keep": await _freight.AddKeepAsync(page, about); break;
                 case "kept": await _freight.AddKeptAsync(page, about); break;
+                case "shipping": await _abroad.AddTradeAsync(page); break;
+                case "goodabroad": await _abroad.AddGoodAsync(page, about); break;
+                case "import": await _abroad.AddImportAsync(page, about); break;
                 case "firmorder": await _freight.AddOrderAsync(page, about); break;
                 case "launches": await _deals.AddLaunchesAsync(page); break;
                 case "soon": await _deals.AddSoonAsync(page, about); break;
                 case "launch": await _deals.AddLaunchAsync(page, about); break;
                 case "launchpack": _deals.AddPack(page, about); break;
-                case "founding": await (about.Length == 0 ? _deals.AddStartsAsync(page) : _deals.AddStartAsync(page, about)); break;
+                case "founding": await _deals.AddFoundingAsync(page, about); break;
                 case "gopublic": await _deals.AddGoPublicAsync(page, about); break;
                 case "offer": await _deals.AddOfferAsync(page, about); break;
                 case "boss": await _deals.AddBossAsync(page, about); break;
                 case "firms": await _firms.AddForSaleAsync(page); break;
+                case "firmnations": await _firms.AddNationsAsync(page); break;
+                case "firmnation": await _firms.AddNationAsync(page, about); break;
                 case "firm": await _firms.AddFirmAsync(page, about); break;
                 case "firmplan": await _firms.AddPlanAsync(page, about); break;
                 case "firmboss": await _firms.AddBossAsync(page, about); break;
@@ -653,6 +686,18 @@ namespace Tycoon.Screens
                 case "things": await _things.AddThingsAsync(page); break;
                 case "dealer": await _things.AddDealerAsync(page, about); break;
                 case "thing": await _things.AddThingAsync(page, about); break;
+                case "giants": await _giants.AddGiantsAsync(page); break;
+                case "giantstart": await _giants.AddStartAsync(page, about); break;
+                case "giant": await _giants.AddGiantAsync(page, about); break;
+                case "giantteam": await _giants.AddTeamAsync(page, about); break;
+                case "stadium": await _estate.AddStadiumAsync(page, about); break;
+                case "giving": await _giving.AddGivingAsync(page); break;
+                case "cause": await _giving.AddCauseAsync(page, about); break;
+                case "gift": await _giving.AddGiftAsync(page, about); break;
+                case "give": await _giving.AddGiveAsync(page, about); break;
+                case "givecity": await _giving.AddCitiesAsync(page); break;
+                case "named": await _giving.AddNamedAsync(page, about); break;
+                case "reputation": await _giving.AddReputationAsync(page); break;
                 case "casinos": await _casinos.AddCasinosAsync(page); break;
                 case "casino": await _casinos.AddCasinoAsync(page, about); break;
                 case "casinolot": await _estate.AddCasinoLotAsync(page, about); break;

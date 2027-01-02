@@ -1093,6 +1093,12 @@ lights0/gallery_tall-0 19.6 -236 414 402
 lights0/gallery_tall-1 15.6 -248 420 414
 lights0/gallery_worn-0 40.2 -79.1 370 246
 lights0/gallery_worn-1 40.2 -79.1 392 246
+lights0/giving_college-0 59.4 -327.3 506 438
+lights0/giving_hospital-0 103.4 -400.3 486 514
+lights0/giving_library-0 109.8 -272.3 464 346
+lights0/giving_museum-0 99.4 -326 462 414
+lights0/giving_school-0 131.4 -180 440 320
+lights0/giving_shelter-0 175.5 -109.9 354 180
 lights0/grand_hotel-0 65.4 -472.7 518 610
 lights0/grand_hotel-1 67.4 -472.7 514 608
 lights0/grand_hotel_tall-0 65.4 -669.6 518 808
@@ -1147,6 +1153,7 @@ lights0/house_wide_pool-2 61.9 -99.6 200 166
 lights0/house_worn-0 117.9 -77.6 98 144
 lights0/house_worn-1 95.9 -37.6 90 104
 lights0/house_worn-2 117.9 -87.6 124 154
+lights0/landmark-0 53.4 -2314.1 520 2454
 lights0/logistics_hall-0 241.9 -156.2 286 274
 lights0/logistics_hall-1 241.9 -156.2 304 274
 lights0/logistics_hall_worn-0 241.9 -156.2 242 274
@@ -1319,6 +1326,9 @@ lights0/skyscraper_tall-0 17.4 -2165.6 576 2332
 lights0/skyscraper_tall-1 -0.6 -2159.6 610 2326
 lights0/skyscraper_worn-0 35.4 -1621.9 538 1788
 lights0/skyscraper_worn-1 15.4 -1613.9 594 1780
+lights0/stadium_arena-0 95.5 -199.9 410 322
+lights0/stadium_ballpark-0 52.7 -300 506 444
+lights0/stadium_bowl-0 95.5 -184.8 412 316
 lights0/street-0 31.3 55.7 502 136
 lights0/street-1 -36.7 15.7 202 138
 lights0/street-2 31.3 55.7 596 76
@@ -1512,6 +1522,12 @@ lights1/gallery_tall-0 15.6 -292.6 396 370
 lights1/gallery_tall-1 19.6 -338.6 414 416
 lights1/gallery_worn-0 42.2 -167.7 370 246
 lights1/gallery_worn-1 42.2 -175.7 372 254
+lights1/giving_college-0 41.4 -327.3 476 438
+lights1/giving_hospital-0 29.4 -446.3 482 562
+lights1/giving_library-0 29.8 -272.3 462 350
+lights1/giving_museum-0 79.4 -252 384 352
+lights1/giving_school-0 53.4 -226 492 310
+lights1/giving_shelter-0 73.5 -109.9 364 174
 lights1/grand_hotel-0 21.4 -472.7 514 610
 lights1/grand_hotel-1 21.4 -472.7 512 610
 lights1/grand_hotel_tall-0 19.4 -667.6 516 806
@@ -1738,6 +1754,9 @@ lights1/skyscraper_tall-0 13.4 -2165.6 576 2332
 lights1/skyscraper_tall-1 -0.6 -2159.6 594 2322
 lights1/skyscraper_worn-0 37.4 -1621.9 548 1788
 lights1/skyscraper_worn-1 13.4 -1613.9 578 1776
+lights1/stadium_arena-0 95.5 -199.9 410 322
+lights1/stadium_ballpark-0 62.7 -298 492 432
+lights1/stadium_bowl-0 95.5 -184.8 412 318
 lights1/townhouse-0 15.5 -115.3 264 188
 lights1/townhouse-1 15.5 -115.3 262 158
 lights1/townhouse-2 17.5 -115.3 262 188
@@ -1923,6 +1942,12 @@ lights2/gallery_tall-0 15.6 -156 420 322
 lights2/gallery_tall-1 15.6 -248 418 414
 lights2/gallery_worn-0 40.2 -101.1 370 268
 lights2/gallery_worn-1 40.2 -79.1 370 246
+lights2/giving_college-0 37.4 -139.3 500 284
+lights2/giving_hospital-0 17.4 -382.3 494 534
+lights2/giving_library-0 23.8 -222.3 458 350
+lights2/giving_museum-0 45.4 -88 432 226
+lights2/giving_school-0 33.4 -144 436 266
+lights2/giving_shelter-0 85.5 -65.9 342 186
 lights2/grand_hotel-0 23.4 -376.7 512 530
 lights2/grand_hotel-1 21.4 -390.7 514 544
 lights2/grand_hotel_tall-0 21.4 -571.6 514 720
@@ -2148,6 +2173,9 @@ lights2/skyscraper_tall-0 11.4 -2165.6 566 2332
 lights2/skyscraper_tall-1 -6.6 -2159.6 612 2326
 lights2/skyscraper_worn-0 17.4 -1621.9 568 1788
 lights2/skyscraper_worn-1 -6.6 -1613.9 612 1780
+lights2/stadium_arena-0 95.5 -199.9 410 322
+lights2/stadium_ballpark-0 64.7 -140 476 252
+lights2/stadium_bowl-0 95.5 -184.8 412 320
 lights2/townhouse-0 23.5 -99.3 260 172
 lights2/townhouse-1 25.5 -115.3 258 188
 lights2/townhouse-2 25.5 -115.3 258 182
@@ -2330,6 +2358,12 @@ lights3/gallery_tall-0 17.6 -244.6 418 322
 lights3/gallery_tall-1 15.6 -336.6 420 414
 lights3/gallery_worn-0 42.2 -189.7 370 268
 lights3/gallery_worn-1 20.2 -203.7 412 282
+lights3/giving_college-0 93.4 -259.3 470 404
+lights3/giving_hospital-0 95.4 -334.3 478 496
+lights3/giving_library-0 123.8 -222.3 454 358
+lights3/giving_museum-0 145.4 -80 410 226
+lights3/giving_school-0 101.4 -172 452 316
+lights3/giving_shelter-0 153.5 -61.9 364 188
 lights3/grand_hotel-0 67.4 -392.7 514 548
 lights3/grand_hotel-1 67.4 -392.7 514 542
 lights3/grand_hotel_tall-0 67.4 -587.6 514 736
@@ -2556,6 +2590,9 @@ lights3/skyscraper_tall-0 13.4 -2165.6 580 2332
 lights3/skyscraper_tall-1 -4.6 -2159.6 598 2326
 lights3/skyscraper_worn-0 39.4 -1621.9 534 1788
 lights3/skyscraper_worn-1 -2.6 -1613.9 592 1768
+lights3/stadium_arena-0 95.5 -199.9 410 322
+lights3/stadium_ballpark-0 42.7 -300 498 442
+lights3/stadium_bowl-0 95.5 -184.8 412 320
 lights3/townhouse-0 19.5 -133.3 266 196
 lights3/townhouse-1 17.5 -133.3 270 160
 lights3/townhouse-2 43.5 -121.3 244 166
@@ -2746,6 +2783,12 @@ snow0/gallery_tall-0 5.6 -252 440 424
 snow0/gallery_tall-1 5.6 -252 440 424
 snow0/gallery_worn-0 6.2 -211.1 440 382
 snow0/gallery_worn-1 6.2 -211.1 440 384
+snow0/giving_college-0 7.4 -477.3 590 648
+snow0/giving_hospital-0 7.4 -490.3 590 662
+snow0/giving_library-0 5.8 -274.3 590 446
+snow0/giving_museum-0 7.4 -404 590 576
+snow0/giving_school-0 7.4 -272 590 444
+snow0/giving_shelter-0 5.5 -237.9 598 410
 snow0/grand_hotel-0 5.4 -592.7 592 764
 snow0/grand_hotel-1 5.4 -592.7 592 764
 snow0/grand_hotel_tall-0 7.4 -815.6 590 988
@@ -2803,6 +2846,7 @@ snow0/house_worn-2 5.9 -171.6 290 254
 snow0/land-1 7.1 -96.8 288 182
 snow0/land-2 5.1 -98.8 440 272
 snow0/land-4 5.1 -187.4 592 360
+snow0/landmark-0 -0.6 -2306.1 598 2478
 snow0/logistics_hall-0 37.9 -276.2 540 378
 snow0/logistics_hall-1 37.9 -276.2 540 378
 snow0/logistics_hall_worn-0 11.9 -276.2 580 438
@@ -2984,6 +3028,9 @@ snow0/skyscraper_tall-0 7.4 -2325.6 590 2498
 snow0/skyscraper_tall-1 7.4 -2317.6 590 2490
 snow0/skyscraper_worn-0 7.4 -1779.9 590 1952
 snow0/skyscraper_worn-1 7.4 -1771.9 590 1944
+snow0/stadium_arena-0 5.5 -227.9 590 400
+snow0/stadium_ballpark-0 6.7 -276 590 448
+snow0/stadium_bowl-0 5.5 -216.8 592 388
 snow0/street-0 -44.7 -206.3 694 408
 snow0/street-1 -44.7 -206.3 694 408
 snow0/street-2 -44.7 -206.3 694 408
@@ -3182,6 +3229,12 @@ snow1/gallery_tall-0 5.6 -338.6 442 422
 snow1/gallery_tall-1 5.6 -338.6 442 422
 snow1/gallery_worn-0 6.2 -299.7 440 382
 snow1/gallery_worn-1 6.2 -299.7 440 382
+snow1/giving_college-0 7.4 -477.3 600 648
+snow1/giving_hospital-0 7.4 -474.3 590 646
+snow1/giving_library-0 5.8 -274.3 590 446
+snow1/giving_museum-0 7.4 -374 590 546
+snow1/giving_school-0 7.4 -282 590 454
+snow1/giving_shelter-0 5.5 -249.9 590 422
 snow1/grand_hotel-0 5.4 -592.7 592 764
 snow1/grand_hotel-1 5.4 -592.7 592 764
 snow1/grand_hotel_tall-0 7.4 -815.6 590 988
@@ -3418,6 +3471,9 @@ snow1/skyscraper_tall-0 7.4 -2325.6 590 2498
 snow1/skyscraper_tall-1 7.4 -2317.6 590 2490
 snow1/skyscraper_worn-0 9.4 -1779.9 588 1952
 snow1/skyscraper_worn-1 7.4 -1771.9 590 1944
+snow1/stadium_arena-0 5.5 -227.9 590 400
+snow1/stadium_ballpark-0 6.7 -274 590 446
+snow1/stadium_bowl-0 -4.5 -214.8 600 386
 snow1/townhouse-0 7.5 -209.3 288 292
 snow1/townhouse-1 7.5 -209.3 288 292
 snow1/townhouse-2 7.5 -209.3 288 292
@@ -3610,6 +3666,12 @@ snow2/gallery_tall-0 5.6 -252 440 424
 snow2/gallery_tall-1 5.6 -252 440 424
 snow2/gallery_worn-0 6.2 -211.1 440 384
 snow2/gallery_worn-1 6.2 -211.1 440 384
+snow2/giving_college-0 7.4 -409.3 590 580
+snow2/giving_hospital-0 7.4 -408.3 590 580
+snow2/giving_library-0 5.8 -244.3 590 416
+snow2/giving_museum-0 7.4 -300 590 472
+snow2/giving_school-0 7.4 -248 590 420
+snow2/giving_shelter-0 -2.5 -215.9 598 388
 snow2/grand_hotel-0 5.4 -510.7 592 682
 snow2/grand_hotel-1 5.4 -510.7 592 682
 snow2/grand_hotel_tall-0 7.4 -705.6 590 878
@@ -3846,6 +3908,9 @@ snow2/skyscraper_tall-0 7.4 -2325.6 590 2498
 snow2/skyscraper_tall-1 7.4 -2317.6 590 2490
 snow2/skyscraper_worn-0 7.4 -1779.9 590 1950
 snow2/skyscraper_worn-1 7.4 -1771.9 590 1944
+snow2/stadium_arena-0 5.5 -227.9 590 400
+snow2/stadium_ballpark-0 6.7 -224 590 396
+snow2/stadium_bowl-0 5.5 -206.8 590 378
 snow2/townhouse-0 7.5 -209.3 288 292
 snow2/townhouse-1 7.5 -209.3 288 292
 snow2/townhouse-2 7.5 -209.3 288 292
@@ -4038,6 +4103,12 @@ snow3/gallery_tall-0 5.6 -338.6 442 422
 snow3/gallery_tall-1 5.6 -338.6 442 422
 snow3/gallery_worn-0 8.2 -299.7 438 382
 snow3/gallery_worn-1 6.2 -299.7 440 382
+snow3/giving_college-0 -2.6 -409.3 600 580
+snow3/giving_hospital-0 7.4 -448.3 590 620
+snow3/giving_library-0 5.8 -244.3 590 416
+snow3/giving_museum-0 7.4 -324 590 496
+snow3/giving_school-0 7.4 -248 590 420
+snow3/giving_shelter-0 5.5 -179.9 590 352
 snow3/grand_hotel-0 5.4 -510.7 592 682
 snow3/grand_hotel-1 5.4 -510.7 592 682
 snow3/grand_hotel_tall-0 7.4 -731.6 590 904
@@ -4274,6 +4345,9 @@ snow3/skyscraper_tall-0 7.4 -2325.6 590 2498
 snow3/skyscraper_tall-1 7.4 -2317.6 590 2490
 snow3/skyscraper_worn-0 7.4 -1779.9 590 1952
 snow3/skyscraper_worn-1 5.4 -1771.9 592 1944
+snow3/stadium_arena-0 5.5 -227.9 590 400
+snow3/stadium_ballpark-0 6.7 -276 590 448
+snow3/stadium_bowl-0 5.5 -206.8 602 378
 snow3/townhouse-0 7.5 -211.3 288 294
 snow3/townhouse-1 7.5 -211.3 288 294
 snow3/townhouse-2 7.5 -211.3 288 294
@@ -4450,6 +4524,12 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 0/gallery_tall-1 1.2 1.2 28 1.2 13.2 28 1.2 28 13.4 13.2
 0/gallery_worn-0 1.2 1.2 28 1.2 9.9 28 1.2 28 13.4 9.9
 0/gallery_worn-1 1.2 1.2 28 1.2 9.9 28 1.2 28 13.4 9.9
+0/giving_college-0 1.2 1.2 28 1.2 0.3 28 1.2 28 28 0.3
+0/giving_hospital-0 1.4 9 27.8 9 7.8 27.8 9 27.8 27.8 7.8
+0/giving_library-0 2.4 7.6 27.2 7.6 10.3 27.2 7.6 27.2 27.2 10.3
+0/giving_museum-0 1.6 8.4 27.8 8.4 11.9 27.8 8.4 27.8 27.6 11.9
+0/giving_school-0 21.2 12 27.6 12 9.6 27.6 12 27.6 27 9.6
+0/giving_shelter-0 10.4 11.8 18.8 11.8 2.9 18.8 11.8 18.8 24.8 2.9
 0/grand_hotel-0 9.4 15 19.8 15 36.5 19.8 15 19.8 27.8 36.5
 0/grand_hotel-1 9.4 15 19.8 15 36.5 19.8 15 19.8 27.8 36.5
 0/grand_hotel_tall-0 9.4 15 19.8 15 53 19.8 15 19.8 27.8 53
@@ -4504,6 +4584,7 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 0/house_worn-0 1.6 4.8 10.4 4.8 6.8 10.4 4.8 10.4 13 6.8
 0/house_worn-1 1.6 4.8 10.4 4.8 6.8 10.4 4.8 10.4 13 6.8
 0/house_worn-2 1.6 4.8 10.4 4.8 6.8 10.4 4.8 10.4 13 6.8
+0/landmark-0 15.1 10.4 17.2 11.2 168.9 19.1 15.4 18.2 17.6 168.9
 0/luxury_tower-0 12.4 12.4 22.5 12.4 102.7 22.5 12.4 22.5 22.5 102.7
 0/luxury_tower-1 12.6 12.6 22.3 12.6 106.5 22.3 12.6 22.3 22.3 106.5
 0/luxury_tower_tall-0 12.4 12.4 22.5 12.4 138.9 22.5 12.4 22.5 22.5 138.9
@@ -4664,6 +4745,9 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 0/skyscraper_tall-1 5.8 5.8 23.4 5.8 178.8 23.4 5.8 23.4 23.4 178.8
 0/skyscraper_worn-0 9.8 9.8 19.4 9.8 133.2 19.4 9.8 19.4 19.4 133.2
 0/skyscraper_worn-1 5.8 5.8 23.4 5.8 132.6 23.4 5.8 23.4 23.4 132.6
+0/stadium_arena-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
+0/stadium_ballpark-0 9 0.5 20.2 0.5 3.3 28.7 9 28.7 20.2 3.3
+0/stadium_bowl-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
 0/townhouse-0 0.9 1.4 7.2 1.4 9.9 13.4 1.4 13.4 13.2 9.9
 0/townhouse-1 0.9 1.4 7.2 1.4 9.9 13.4 1.4 13.4 13.2 9.9
 0/townhouse-2 0.9 1.4 7.2 1.4 9.9 13.4 1.4 13.4 13.2 9.9
@@ -4824,6 +4908,12 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 1/gallery_tall-1 1.2 1.2 13.4 1.2 13.2 13.4 1.2 13.4 28 13.2
 1/gallery_worn-0 1.2 1.2 13.4 1.2 9.9 13.4 1.2 13.4 28 9.9
 1/gallery_worn-1 1.2 1.2 13.4 1.2 9.9 13.4 1.2 13.4 28 9.9
+1/giving_college-0 1.2 1.2 28 1.2 0.3 28 1.2 28 28 0.3
+1/giving_hospital-0 1.4 1.4 20.2 1.4 7.8 20.2 1.4 20.2 27.8 7.8
+1/giving_library-0 2 2.4 21.6 2.4 10.3 21.6 2.4 21.6 27.2 10.3
+1/giving_museum-0 1.6 1.6 20.8 1.6 11.9 20.8 1.6 20.8 27.8 11.9
+1/giving_school-0 2.2 2 17.2 2 9.6 17.2 2 17.2 8 9.6
+1/giving_shelter-0 4.4 10.4 17.4 10.4 2.9 17.4 10.4 17.4 18.8 2.9
 1/grand_hotel-0 1.4 9.4 14.2 9.4 36.5 14.2 9.4 14.2 19.8 36.5
 1/grand_hotel-1 1.4 9.4 14.2 9.4 36.5 14.2 9.4 14.2 19.8 36.5
 1/grand_hotel_tall-0 1.4 9.4 14.2 9.4 53 14.2 9.4 14.2 19.8 53
@@ -5038,6 +5128,9 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 1/skyscraper_tall-1 5.8 5.8 23.4 5.8 178.8 23.4 5.8 23.4 23.4 178.8
 1/skyscraper_worn-0 9.8 9.8 19.4 9.8 133.2 19.4 9.8 19.4 19.4 133.2
 1/skyscraper_worn-1 5.8 5.8 23.4 5.8 132.6 23.4 5.8 23.4 23.4 132.6
+1/stadium_arena-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
+1/stadium_ballpark-0 9 0.5 20.2 0.5 3.3 28.7 9 28.7 20.2 3.3
+1/stadium_bowl-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
 1/townhouse-0 1.4 0.9 13.2 0.9 9.9 13.2 0.9 13.2 7.2 9.9
 1/townhouse-1 1.4 0.9 13.2 0.9 9.9 13.2 0.9 13.2 7.2 9.9
 1/townhouse-2 1.4 0.9 13.2 0.9 9.9 13.2 0.9 13.2 7.2 9.9
@@ -5198,6 +5291,12 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 2/gallery_tall-1 1.2 1.2 28 1.2 13.2 28 1.2 28 13.4 13.2
 2/gallery_worn-0 1.2 1.2 28 1.2 9.9 28 1.2 28 13.4 9.9
 2/gallery_worn-1 1.2 1.2 28 1.2 9.9 28 1.2 28 13.4 9.9
+2/giving_college-0 1.2 1.2 28 1.2 0.3 28 1.2 28 28 0.3
+2/giving_hospital-0 1.4 1.4 27.8 1.4 7.8 27.8 1.4 27.8 20.2 7.8
+2/giving_library-0 2 2 26.8 2 10.3 26.8 2 26.8 21.6 10.3
+2/giving_museum-0 1.4 1.6 27.6 1.6 11.9 27.6 1.6 27.6 20.8 11.9
+2/giving_school-0 2.4 2.4 26.8 2.4 9.6 26.8 2.4 26.8 17.2 9.6
+2/giving_shelter-0 10.4 4.4 18.8 4.4 2.9 18.8 4.4 18.8 17.4 2.9
 2/grand_hotel-0 9.4 1.4 19.8 1.4 36.5 19.8 1.4 19.8 14.2 36.5
 2/grand_hotel-1 9.4 1.4 19.8 1.4 36.5 19.8 1.4 19.8 14.2 36.5
 2/grand_hotel_tall-0 9.4 1.4 19.8 1.4 53 19.8 1.4 19.8 14.2 53
@@ -5412,6 +5511,9 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 2/skyscraper_tall-1 5.8 5.8 23.4 5.8 178.8 23.4 5.8 23.4 23.4 178.8
 2/skyscraper_worn-0 9.8 9.8 19.4 9.8 133.2 19.4 9.8 19.4 19.4 133.2
 2/skyscraper_worn-1 5.8 5.8 23.4 5.8 132.6 23.4 5.8 23.4 23.4 132.6
+2/stadium_arena-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
+2/stadium_ballpark-0 9 0.5 20.2 0.5 3.3 28.7 9 28.7 20.2 3.3
+2/stadium_bowl-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
 2/townhouse-0 7.4 1.4 13.7 1.4 9.9 13.7 1.4 13.7 13.2 9.9
 2/townhouse-1 7.4 1.4 13.7 1.4 9.9 13.7 1.4 13.7 13.2 9.9
 2/townhouse-2 7.4 1.4 13.7 1.4 9.9 13.7 1.4 13.7 13.2 9.9
@@ -5572,6 +5674,12 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 3/gallery_tall-1 1.2 1.2 13.4 1.2 13.2 13.4 1.2 13.4 28 13.2
 3/gallery_worn-0 1.2 1.2 13.4 1.2 9.9 13.4 1.2 13.4 28 9.9
 3/gallery_worn-1 1.2 1.2 13.4 1.2 9.9 13.4 1.2 13.4 28 9.9
+3/giving_college-0 1.2 1.2 28 1.2 0.3 28 1.2 28 28 0.3
+3/giving_hospital-0 9 1.4 27.8 1.4 7.8 27.8 1.4 27.8 27.8 7.8
+3/giving_library-0 7.6 2 27.2 2 10.3 27.2 2 27.2 26.8 10.3
+3/giving_museum-0 8.4 1.4 27.6 1.4 11.9 27.6 1.4 27.6 27.6 11.9
+3/giving_school-0 12 1.6 25.4 1.6 9.6 25.4 1.6 25.4 8 9.6
+3/giving_shelter-0 11.8 10.4 24.8 10.4 2.9 24.8 10.4 24.8 18.8 2.9
 3/grand_hotel-0 15 9.4 27.8 9.4 36.5 27.8 9.4 27.8 19.8 36.5
 3/grand_hotel-1 15 9.4 27.8 9.4 36.5 27.8 9.4 27.8 19.8 36.5
 3/grand_hotel_tall-0 15 9.4 27.8 9.4 53 27.8 9.4 27.8 19.8 53
@@ -5786,6 +5894,9 @@ snow3/warehouse_worn-1 18.3 -230.6 420 302";
 3/skyscraper_tall-1 5.8 5.8 23.4 5.8 178.8 23.4 5.8 23.4 23.4 178.8
 3/skyscraper_worn-0 9.8 9.8 19.4 9.8 133.2 19.4 9.8 19.4 19.4 133.2
 3/skyscraper_worn-1 5.8 5.8 23.4 5.8 132.6 23.4 5.8 23.4 23.4 132.6
+3/stadium_arena-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
+3/stadium_ballpark-0 9 0.5 20.2 0.5 3.3 28.7 9 28.7 20.2 3.3
+3/stadium_bowl-0 9 0.9 20.2 0.9 3.3 28.3 9 28.3 20.2 3.3
 3/townhouse-0 1.4 1.2 13.2 1.2 9.9 13.2 7.4 13.2 13.7 9.9
 3/townhouse-1 1.4 1.2 13.2 1.2 9.9 13.2 7.4 13.2 13.7 9.9
 3/townhouse-2 1.4 1.2 13.2 1.2 9.9 13.2 7.4 13.2 13.7 9.9

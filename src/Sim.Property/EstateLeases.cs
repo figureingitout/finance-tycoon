@@ -56,7 +56,7 @@ namespace Tycoon.Sim.Property
         private Money LeasedValue(Holding holding, Money empty, BuildingKind kind)
         {
             Fix part = Fix.Clamp(Fix.FromInt(Math.Max(0, holding.LeaseUntil.DayNumber - _today.DayNumber)) * Fix.Ratio(1, 365) * YearsThatCount, Fix.Zero, Fix.One);
-            Money lasting = holding.LeaseRent * (Fix.One / (Market.WantedYield(kind.Use) + Fix.Ratio(5, 1_000)));
+            Money lasting = holding.LeaseRent * (Fix.One / (Market.WantedYield(kind.Use, CityOf(holding.Lot)) + Fix.Ratio(5, 1_000)));
             return lasting * part + empty * (Fix.One - part);
         }
 
@@ -128,7 +128,7 @@ namespace Tycoon.Sim.Property
             return total;
         }
 
-        /// <summary>A company looks for a buyer. Weak companies offer more rent for the same money.</summary>
+        /// <summary>A company looks for a buyer for a building at home. Weak companies offer more rent for the same money.</summary>
         /// <param name="extra">What buyers want above the usual yield for the risk that this company fails.</param>
         public Leaseback? OfferLeaseback(int tenant, string name, Fix extra, Money most, Func<int, bool> isTaken)
         {
@@ -136,14 +136,14 @@ namespace Tycoon.Sim.Property
             if (_leasebacks.Count >= MostLeasebacks) return null;
             for (int left = SiteTries; left > 0; left--)
             {
-                IReadOnlyList<Lot> lots = Lots.In((int)_rng.NextBelow(_map.CityPlaces));
+                IReadOnlyList<Lot> lots = Lots.In((int)_rng.NextBelow(_map.HomeNeighborhoods));
                 Holding holding = Of(lots[(int)_rng.NextBelow(lots.Count)]);
                 BuildingKind? kind = KindOf(holding);
-                if (kind == null || holding.Owner != null || kind.Use == 0 || !(kind.Units == 1 || kind.Area >= 50_000) || isTaken(holding.Lot) || AuctionOf(holding.Lot) != null || LeasebackOf(holding.Lot) != null) continue;
+                if (kind == null || holding.Owner != null || kind.Use == 0 || !(kind.Units == 1 || kind.Area >= 50_000) || isTaken(holding.Lot) || AuctionOf(holding.Lot) != null || IsFixed(holding.Lot)) continue;
                 Money value = ValueOf(holding);
                 if (value > most) continue;
                 Money price = Rounded(value * Fix.Ratio(96 + _rng.NextBelow(9), 100));
-                Fix yield = Market.WantedYield(kind.Use) + Fix.Ratio(5, 1_000) + extra + Fix.Ratio(_rng.NextBelow(9), 1_000);
+                Fix yield = Market.WantedYield(kind.Use, CityOf(holding.Lot)) + Fix.Ratio(5, 1_000) + extra + Fix.Ratio(_rng.NextBelow(9), 1_000);
                 var deal = new Leaseback { Lot = holding.Lot, Tenant = tenant, Name = name, Price = price, Rent = Rounded(price * yield), Years = 8 + (int)_rng.NextBelow(9), Until = _today.AddDays(LeasebackDays) };
                 _leasebacks.Add(deal);
                 return deal;

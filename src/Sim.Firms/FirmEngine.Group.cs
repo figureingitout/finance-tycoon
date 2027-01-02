@@ -87,7 +87,10 @@ namespace Tycoon.Sim.Firms
             return (firm.PassesThrough ? income : income - q.Untaxed, losses);
         }
 
-        private Money TaxOn(Firm firm, Money income) => Money.Max(Money.Zero, income - firm.TaxLosses) * _profitTax();
+        private Money TaxOn(Firm firm, Money income) => Money.Max(Money.Zero, income - firm.TaxLosses) * TaxRateOf(firm);
+
+        /// <summary>What is taken of the profit of a business that pays its own tax.</summary>
+        public Fix TaxRateOf(Firm firm) => firm.IsAbroad ? Around!(firm.Country).Tax : _profitTax();
 
         /// <summary>The tax that a quarter costs so far, for a business that pays its own.</summary>
         public Money TaxSoFar(Firm firm) => firm.PassesThrough || firm.Owner == null ? Money.Zero : TaxOn(firm, Taxable(firm, firm.Current).Income);

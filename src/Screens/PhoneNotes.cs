@@ -175,7 +175,9 @@ namespace Tycoon.Screens
                 case NoticeTopic.Fund: return "Your hedge fund";
                 case NoticeTopic.Etfs: return "Your ETFs";
                 case NoticeTopic.Things: return "Boats, cars and art";
+                case NoticeTopic.Giants: return "Your giant project";
                 case NoticeTopic.Casino: return "Casino";
+                case NoticeTopic.Giving: return "Your gifts";
                 case NoticeTopic.Weekly: return "Weekly goal";
                 case NoticeTopic.Family: return "Your family";
                 default: return "Your game";

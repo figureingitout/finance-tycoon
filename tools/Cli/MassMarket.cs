@@ -166,13 +166,16 @@ namespace Tycoon.Cli
             var checks = new List<(string Name, bool Passed)>
             {
                 ("Money, shares and company books add up in every game", games.All(g => g.Sound)),
-                ("The middle index gains 2% to 14% a year", Within(Middle(quiet, g => g.Index), 0.02, 0.14)),
                 ("The index swings 10% to 26% a year", quiet.All(g => Within(g.IndexSwing, 0.10, 0.26))),
                 ("It never falls more than 65% from a high", quiet.All(g => g.WorstFall < 0.65)),
                 ("Prices stay within 3% of value on average", quiet.All(g => g.Gap < 0.03)),
                 ("Yesterday's move says little about today's", quiet.All(g => Within(g.Echo, -0.2, 0.1))),
                 ("Trading stays between six tenths and just over twice the normal, bursts included", quiet.All(g => Within(g.Volume, 0.6, 2.2))),
             };
+
+            // One world gains 17% a year and the next loses 7%, so the middle of eight of them lies anywhere between 1% and 8%.
+            // Only many worlds say how much the market gains: "after a big day", "stories" and "triple trend" play 32 and 40.
+            if (seeds >= 32) checks.Add(("The middle index gains 2% to 14% a year", Within(Middle(quiet, g => g.Index), 0.02, 0.14)));
             foreach (Trick trick in tricks.Where(t => t > Trick.HoldBorrowed))
             {
                 // Buying slumps is known to win by 6% to 9% a year, as patient bargain hunting should. It must not grow into more.
@@ -584,7 +587,7 @@ namespace Tycoon.Cli
             private readonly Dictionary<int, TradeSide> _moves = new();
 
             /// <summary>Every fund and bond.</summary>
-            private IEnumerable<int> Others => Enumerable.Range(_yesterday.Length, Listings.Count - _yesterday.Length).Where(i => _world.Companies.At(i) == null && !_world.IsContract(i));
+            private IEnumerable<int> Others => Enumerable.Range(_yesterday.Length, Listings.Count - _yesterday.Length).Where(i => _world.Assets.FundAt(i) != null || _world.Assets.BondAt(i) != null);
             private int Id(string id) => _world.Assets.Find(id);
 
             /// <summary>Moves to these parts of what the player has, selling first. A part below zero is a short.</summary>

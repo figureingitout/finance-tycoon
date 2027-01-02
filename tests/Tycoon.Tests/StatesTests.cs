@@ -42,8 +42,10 @@ public class StatesTests
     [Fact]
     public void Every_state_has_a_city_inside_its_own_borders()
     {
-        Assert.Equal(51, Map.States.Count);
-        Assert.Equal(60, Map.Cities.Count);
+        Assert.Equal(51, Map.HomeStates);
+        Assert.Equal(60, Map.HomeCities);
+        Assert.Equal(51 + 23, Map.States.Count);
+        Assert.Equal(60 + 54, Map.Cities.Count);
         foreach (State state in Map.States) Assert.NotEmpty(state.Cities);
         foreach (City city in Map.Cities)
         {
@@ -232,7 +234,7 @@ public class StatesTests
         GameWorld world = World();
         Person me = world.PlayerPerson;
         var left = new List<(string Name, double Low, double High)>();
-        for (int city = 0; city < Map.Cities.Count; city++)
+        for (int city = 0; city < Map.HomeCities; city++)
         {
             City place = Map.Cities[city];
             double keep = 1 - 0.18 - (double)world.IncomeTaxIn(city).Raw / Fix.Scale, pay = (double)place.Pay.Raw / Fix.Scale, rent = (double)place.Rent.Raw / Fix.Scale, prices = (double)place.Prices.Raw / Fix.Scale;

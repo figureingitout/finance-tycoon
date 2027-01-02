@@ -57,6 +57,12 @@ const string Help = """
         Trade futures and currencies in many ways and check that none is a money machine.
     tycoon etfs <pack folder> [--seeds 8] [--part 1] [--from-trick 1] [--to-trick 9]
         Try to gain without risk from being both the maker of an ETF and a trader. With --part 2, see how ETFs find buyers over --years.
+    tycoon coins <pack folder> [--seeds 200] [--years 10]
+        Measure how far coins swing, what a buyer earns and what becomes of small coins.
+    tycoon option-tricks <pack folder> [--seeds 4] [--years 3] [--part 1]
+        Let computer players repeat one trick with options, to see that none is a sure win. Part 2 is only those on paper, part 3 only the rich who push prices.
+    tycoon coin-tricks <pack folder> [--seeds 4] [--years 3]
+        Trade coins in many ways and check that none is a money machine.
     tycoon funds <pack folder> [--seeds 12] [--years 20]
         Measure what each fund earns a year when it is kept, with payouts put back in.
     tycoon forecasts <pack folder> <file> [--seeds 200] [--years 10]
@@ -66,6 +72,8 @@ const string Help = """
         Play some of the games for the forecasts, so that several computers can share the work.
     tycoon pulls <pack folder> <file> [--seeds 60]
         Work out what events do to interest rates, bonds, gold, currencies and goods. Their prices hold the result.
+    tycoon giants <pack folder> [--seeds 6] [--seed 1]
+        Build each giant project to the end, answer trouble in different ways, and check what it costs and brings over 40 years.
     tycoon sample-save <pack folder> <file>
         Write the fixed sample save that every later version must still open.
     tycoon record <pack folder> <file> [--seed 1] [--years 10]
@@ -74,6 +82,10 @@ const string Help = """
         Play a replay again and check it gives the same result.
     tycoon cities <pack folder> [--seeds 200] [--years 10]
         Play the property market and check prices, rents and empty space.
+    tycoon abroad <pack folder> [--seeds 200] [--years 10]
+    tycoon shipping <pack folder> [--seeds 8] [--years 6]
+    tycoon firms-abroad <pack folder> [--seeds 17] [--years 5]
+        Play the property markets of all countries and compare what buildings bring in dollars with those at home.
     tycoon lots <pack folder> [--seeds 200]
         Count the lots, buildings and values of a map.
     tycoon landlords <pack folder> [--seeds 200] [--years 10]
@@ -92,6 +104,8 @@ const string Help = """
         Follow the richest people in the world and check that fortunes stay believable.
     tycoon goals <pack folder> [--seeds 200] [--years 10] [--seed 1]
         Play whole runs with simple players and check how long the goals take.
+    tycoon challenges <pack folder> [--seeds 200] [--years 10] [--part 1]
+        Play one of the challenges, counted from 1, with players who try and players who do not, and check that it can be won and lost.
     tycoon families <pack folder> [--seeds 24] [--years 160]
         Follow families over several lifetimes and check marriages, children, deaths and what is passed on.
     tycoon choices <pack folder> [--seeds 200] [--years 10]
@@ -102,7 +116,7 @@ const string Help = """
         Time what a player waits for: a skipped quarter, saving, opening and the maps. Run it from the repository folder.
     tycoon render <pack folder> <output folder> [--seed 1] [--years 10]
         Draw the charts as SVG files.
-    tycoon screens <pack folder> <output folder> [--seed 1] [--years 4] [--only-estate 1] [--only-bank 1] [--only-banks 1] [--only-contracts 1] [--only-goals 1] [--only-family 1] [--only-groups 1] [--only-grand 1] [--only-events 1] [--only-lessons 1] [--only-alerts 1] [--only-states 1] [--only-stocks 1] [--only-moments 1] [--only-desk 1] [--only-first 1] [--only-sky 1] [--only-years 1] [--only-rivals 1] [--only-choices 1] [--only-things 1] [--only-investors 1] [--only-beach 1] [--only-ranches 1] [--only-casino 1] [--only-etfs 1] [--large 1]
+    tycoon screens <pack folder> <output folder> [--seed 1] [--years 4] [--only-estate 1] [--only-bank 1] [--only-banks 1] [--only-contracts 1] [--only-goals 1] [--only-family 1] [--only-groups 1] [--only-grand 1] [--only-events 1] [--only-lessons 1] [--only-alerts 1] [--only-states 1] [--only-stocks 1] [--only-moments 1] [--only-desk 1] [--only-first 1] [--only-sky 1] [--only-years 1] [--only-rivals 1] [--only-choices 1] [--only-things 1] [--only-investors 1] [--only-beach 1] [--only-ranches 1] [--only-casino 1] [--only-etfs 1] [--only-giants 1] [--only-giving 1] [--only-challenges 1] [--only-abroad 1] [--only-trade 1] [--only-firms-abroad 1] [--only-coins 1] [--only-options 1] [--large 1]
         Play a sensible life, then write every screen as a web page. Run it from the repository folder.
     tycoon turning <pack folder> <output file> [--seed 1] [--part 1]
         Write how a neighborhood, counted from 1, turns from side to side, for tools/shoot-turning.js. Run it from the repository folder.
@@ -127,7 +141,7 @@ static async Task<int> RunAsync(string[] args)
     }
 
     var places = new List<string>();
-    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "orders" ? 1 : args[0] is "etfs" or "market" or "active" or "futures" or "setups" ? 8 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--only-stocks"] = 0, ["--only-moments"] = 0, ["--only-desk"] = 0, ["--only-first"] = 0, ["--only-sky"] = 0, ["--only-years"] = 0, ["--only-rivals"] = 0, ["--only-choices"] = 0, ["--only-things"] = 0, ["--only-investors"] = 0, ["--only-beach"] = 0, ["--only-ranches"] = 0, ["--only-casino"] = 0, ["--only-etfs"] = 0, ["--large"] = 0, ["--only-pages"] = 0, ["--part"] = 1, ["--parts"] = 1, ["--from-trick"] = 0, ["--to-trick"] = 99 };
+    var options = new Dictionary<string, int> { ["--seeds"] = args[0] == "orders" ? 1 : args[0] is "etfs" or "market" or "active" or "futures" or "setups" ? 8 : args[0] == "giants" ? 6 : args[0] is "coin-tricks" or "option-tricks" ? 4 : 200, ["--years"] = args[0] switch { "run" or "economy" => 30, "market" or "setups" => 5, "futures" => 6, "coin-tricks" or "option-tricks" => 3, "screens" => 4, _ => 10 }, ["--seed"] = 1, ["--days"] = 40, ["--only-estate"] = 0, ["--only-bank"] = 0, ["--only-banks"] = 0, ["--only-contracts"] = 0, ["--only-goals"] = 0, ["--only-family"] = 0, ["--only-groups"] = 0, ["--only-grand"] = 0, ["--only-events"] = 0, ["--only-lessons"] = 0, ["--only-alerts"] = 0, ["--only-states"] = 0, ["--only-stocks"] = 0, ["--only-coins"] = 0, ["--only-options"] = 0, ["--only-moments"] = 0, ["--only-desk"] = 0, ["--only-first"] = 0, ["--only-sky"] = 0, ["--only-years"] = 0, ["--only-rivals"] = 0, ["--only-choices"] = 0, ["--only-things"] = 0, ["--only-investors"] = 0, ["--only-beach"] = 0, ["--only-ranches"] = 0, ["--only-casino"] = 0, ["--only-etfs"] = 0, ["--only-giants"] = 0, ["--only-giving"] = 0, ["--only-challenges"] = 0, ["--only-abroad"] = 0, ["--only-trade"] = 0, ["--only-firms-abroad"] = 0, ["--large"] = 0, ["--only-pages"] = 0, ["--part"] = 1, ["--parts"] = 1, ["--from-trick"] = 0, ["--to-trick"] = 99 };
     for (int i = 1; i < args.Length; i++)
     {
         if (!args[i].StartsWith("--", StringComparison.Ordinal))
@@ -140,8 +154,8 @@ static async Task<int> RunAsync(string[] args)
             throw new ArgumentException(args[i] + " needs a whole number from 1 to 1000000.");
         options[args[i++]] = value;
     }
-    int wanted = args[0] is "validate" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "styles" or "futures" or "rich" or "goals" or "families" or "rivals" or "choices" or "etfs" ? 1 : 2;
-    if (args[0] is not ("validate" or "etfs" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "cities" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "styles" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "rivals" or "choices" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens" or "turning") || places.Count != wanted)
+    int wanted = args[0] is "validate" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "giants" or "challenges" or "cities" or "abroad" or "shipping" or "firms-abroad" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "styles" or "futures" or "rich" or "goals" or "families" or "coins" or "options" or "coin-tricks" or "option-tricks" or "rivals" or "choices" or "etfs" ? 1 : 2;
+    if (args[0] is not ("validate" or "etfs" or "people" or "groups" or "firms" or "run" or "economy" or "lives" or "market" or "active" or "orders" or "funds" or "setups" or "goods" or "giants" or "challenges" or "cities" or "abroad" or "shipping" or "firms-abroad" or "landlords" or "builders" or "lots" or "traders" or "companies" or "launches" or "bosses" or "founders" or "worlds" or "speed" or "banks" or "bankers" or "styles" or "check-launches" or "preview-launches" or "futures" or "rich" or "goals" or "families" or "coins" or "options" or "coin-tricks" or "option-tricks" or "rivals" or "choices" or "forecasts" or "forecast-games" or "pulls" or "sample-save" or "record" or "replay" or "render" or "screens" or "turning") || places.Count != wanted)
         throw new ArgumentException(Help);
 
     var files = new FolderPackFiles(places[0]);
@@ -173,6 +187,12 @@ static async Task<int> RunAsync(string[] args)
             return LotStats.Run(pack, (ulong)options["--seeds"]);
         case "cities":
             return MassCities.Run(pack, options["--seeds"], years);
+        case "abroad":
+            return MassAbroad.Check(pack, options["--seeds"], years);
+        case "firms-abroad":
+            return MassFirmsAbroad.Run(pack, options["--seeds"], years);
+        case "shipping":
+            return MassShipping.Run(pack, options["--seeds"], years);
         case "traders":
             return MassTraders.Run(pack, options["--seeds"], years);
         case "groups":
@@ -185,6 +205,14 @@ static async Task<int> RunAsync(string[] args)
             return MassLives.Run(pack, options["--seeds"], years);
         case "market":
             return MassMarket.Run(pack, options["--seeds"], years, options["--from-trick"], options["--to-trick"]);
+        case "coins":
+            return MassCoins.Run(pack, options["--seeds"], years);
+        case "options":
+            return options["--part"] == 4 ? MassOptions.LastDay(pack, options["--seeds"], years) : options["--part"] == 3 ? MassOptions.Crazes(pack, options["--seeds"], years) : MassOptions.Moves(pack, options["--seeds"], years, options["--part"] == 2);
+        case "coin-tricks":
+            return MassCoinTraders.Run(pack, options["--seeds"], years);
+        case "option-tricks":
+            return MassOptionTraders.Run(pack, options["--seeds"], years, options["--part"]);
         case "funds":
             return FundCheck.Run(pack, options["--seeds"], years);
         case "etfs":
@@ -217,6 +245,8 @@ static async Task<int> RunAsync(string[] args)
             return MassRich.Run(pack, options["--seeds"], years, options["--seed"]);
         case "goals":
             return MassGoals.Run(pack, options["--seeds"], years, options["--seed"]);
+        case "challenges":
+            return ChallengeCheck.Run(pack, options["--seeds"], years, pack.Settings.Challenges!.All[Math.Min(options["--part"], pack.Settings.Challenges.All.Count) - 1]);
         case "choices":
             return MassChoices.Run(pack, options["--seeds"], years);
         case "rivals":
@@ -237,6 +267,8 @@ static async Task<int> RunAsync(string[] args)
             return MakeForecasts.PlayPart(pack, places[1], options["--seeds"], years, options["--part"], options["--parts"]);
         case "pulls":
             return MakePulls.Run(pack, places[1], options["--seeds"]);
+        case "giants":
+            return MassGiants.Run(pack, options["--seeds"], options["--seed"]);
         case "sample-save":
             File.WriteAllBytes(places[1], SampleSave.Make(pack, (ulong)options["--seed"], (ulong)options["--seeds"]));
             return 0;
@@ -257,7 +289,7 @@ static async Task<int> RunAsync(string[] args)
         case "turning":
             return await TurnPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), places[1], (ulong)options["--seed"], options["--part"], options["--parts"] == 2);
         case "screens":
-            await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years, options["--only-estate"] == 1, options["--only-bank"] == 1, options["--only-banks"] == 1, options["--only-contracts"] == 1, options["--only-goals"] == 1, options["--only-family"] == 1, options["--only-groups"] == 1, options["--only-grand"] == 1, options["--only-events"] == 1, options["--only-lessons"] == 1, options["--only-alerts"] == 1, options["--only-states"] == 1, options["--only-stocks"] == 1, options["--only-moments"] == 1, options["--only-desk"] == 1, options["--only-first"] == 1, options["--only-sky"] == 1, options["--only-years"] == 1, options["--only-rivals"] == 1, options["--only-choices"] == 1, options["--only-things"] == 1, options["--only-investors"] == 1, options["--only-beach"] == 1, options["--only-casino"] == 1, options["--only-etfs"] == 1, options["--large"] == 1, options["--only-ranches"] == 1);
+            await ScreenPictures.WriteAsync(pack, GuideBook.Load(new FolderPackFiles("content/guide")), ".", places[1], (ulong)options["--seed"], years, options["--only-estate"] == 1, options["--only-bank"] == 1, options["--only-banks"] == 1, options["--only-contracts"] == 1, options["--only-goals"] == 1, options["--only-family"] == 1, options["--only-groups"] == 1, options["--only-grand"] == 1, options["--only-events"] == 1, options["--only-lessons"] == 1, options["--only-alerts"] == 1, options["--only-states"] == 1, options["--only-stocks"] == 1, options["--only-moments"] == 1, options["--only-desk"] == 1, options["--only-first"] == 1, options["--only-sky"] == 1, options["--only-years"] == 1, options["--only-rivals"] == 1, options["--only-choices"] == 1, options["--only-things"] == 1, options["--only-investors"] == 1, options["--only-beach"] == 1, options["--only-casino"] == 1, options["--only-etfs"] == 1, options["--only-abroad"] == 1, options["--only-trade"] == 1, options["--only-firms-abroad"] == 1, options["--large"] == 1, options["--only-ranches"] == 1, options["--only-coins"] == 1, options["--only-options"] == 1, options["--only-giants"] == 1, options["--only-giving"] == 1, options["--only-challenges"] == 1);
             return 0;
         default:
             await RenderAsync(pack, places[1], (ulong)options["--seed"], years);

@@ -31,11 +31,11 @@ namespace Tycoon.Sim.Property
                 IReadOnlyList<Lot> lots = Lots.In(place);
                 Lot lot = lots[(int)_rng.NextBelow(lots.Count)];
                 Holding holding = Of(lot);
-                if (holding.Owner != null || (holding.Building >= 0 && holding.Condition > WornOut) || isTaken(lot.Number) || AuctionOf(lot.Number) != null || LeasebackOf(lot.Number) != null) continue;
+                if (holding.Owner != null || (holding.Building >= 0 && holding.Condition > WornOut) || isTaken(lot.Number) || AuctionOf(lot.Number) != null || IsFixed(lot.Number)) continue;
                 int kind = (int)_rng.NextBelow(_map.Buildings.Count);
                 BuildingKind plan = _map.Buildings[kind];
                 if (!MayBuild(lot, kind) || plan.Area < smallest || plan.Area > largest || plan.Area <= holding.Area) continue;
-                if (Market.Of(place, plan.Use).Price * plan.Luxury < Market.BuildCostOf(plan)) continue;
+                if (Market.Of(place, plan.Use).Price * plan.Luxury < Market.BuildCostOf(plan, _map.Neighborhoods[place].City)) continue;
                 site = holding;
                 building = kind;
                 return true;
@@ -81,7 +81,7 @@ namespace Tycoon.Sim.Property
         {
             PaintShop shop = _map.Paints;
             Money foot = (paint.Walls == holding.Paint.Walls ? Money.Zero : shop.WallCost) + (paint.Roof == holding.Paint.Roof ? Money.Zero : shop.RoofCost) + (paint.Door == holding.Paint.Door ? Money.Zero : shop.DoorCost);
-            return foot * Fix.FromInt(holding.Area) * _macro.PriceLevel;
+            return foot * Fix.FromInt(holding.Area) * Market.WorkLevelIn(CityOf(holding.Lot));
         }
 
         public void StartPainting(Holding holding, HomePaint paint, Money cost)
@@ -119,7 +119,7 @@ namespace Tycoon.Sim.Property
             site.YearBuilt = _today.Year;
             site.Works = Money.Zero;
             site.Let = 0;
-            site.LetRent = MarketRent(site);
+            site.LetRent = MarketRent(site) / RateAt(site);
             if (site.Owner != null) site.Letting = kind.Units > 1;
         }
     }

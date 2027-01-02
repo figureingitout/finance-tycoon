@@ -67,6 +67,15 @@ namespace Tycoon.Service
         ValueTask<EventsView> GetEventsAsync();
         ValueTask<PortfolioView> GetPortfolioAsync(int firm = 0);
 
+        /// <summary>The options on something, for one side and one last day. A day that is not on offer means the usual one. Null if there is no such thing.</summary>
+        ValueTask<OptionChainView?> GetOptionsAsync(string id, bool call, GameDate lastDay);
+
+        /// <summary>What an order for options would do, and what could come of it. Null without a brokerage account, or if it makes no sense.</summary>
+        ValueTask<OptionDealView?> GetOptionDealAsync(TradeOptions order);
+
+        /// <summary>What became of the player's options, newest first.</summary>
+        ValueTask<IReadOnlyList<OptionPastView>> GetPastOptionsAsync();
+
         /// <summary>What an order would change if all of it traded at a price. Null without a brokerage account.</summary>
         ValueTask<TradePreview?> GetTradePreviewAsync(string id, TradeSide side, long shares, long price, int firm = 0);
 
@@ -92,6 +101,22 @@ namespace Tycoon.Service
 
         /// <summary>What some days of a material would cost from every other region, or null if the business is not the player's or does not use it.</summary>
         ValueTask<FirmOrderView?> GetFirmOrderAsync(int firm, string good, int days);
+
+        /// <summary>Goods between countries: what pays today, and what each country makes and needs.</summary>
+        ValueTask<TradeView> GetTradeWithAsync();
+
+        /// <summary>What another country makes and needs, or null for a state at home and in runs without trade between countries.</summary>
+        /// <param name="country">The ID of its state, such as "DEU".</param>
+        ValueTask<NationTradeView?> GetNationTradeAsync(string country);
+
+        /// <summary>What one good costs in every other country, or null for one that does not exist or cannot travel.</summary>
+        ValueTask<GoodAbroadView?> GetGoodAbroadAsync(string good);
+
+        /// <summary>What it would cost to buy this much in another country and bring it home, or null if there is no such good or country.</summary>
+        /// <param name="region">The region at home, or empty for the best one.</param>
+        /// <param name="way">Such as "ship", or empty for the best one.</param>
+        /// <param name="amount">Thousandths of a unit.</param>
+        ValueTask<ImportView?> GetImportAsync(string good, string country, string region, string way, long amount);
 
         /// <summary>The map of the country, with how homes are doing in each city.</summary>
         ValueTask<CountryView> GetCountryAsync();
@@ -145,7 +170,12 @@ namespace Tycoon.Service
         ValueTask<LaunchesView> GetLaunchesAsync();
 
         /// <summary>The kinds of business the player can start, and what each takes.</summary>
-        ValueTask<StartFirmView> GetStartsAsync();
+        /// <param name="country">Three letters, or empty for home.</param>
+        ValueTask<StartFirmView> GetStartsAsync(string country = "");
+
+        /// <summary>What business is like in every other country, and in one with the businesses there.</summary>
+        ValueTask<List<FirmNationQuote>> GetFirmNationsAsync();
+        ValueTask<FirmNationView?> GetFirmNationAsync(string country);
 
         /// <summary>What selling a part of a business on the stock market would bring, or null if it is not the player's.</summary>
         ValueTask<GoPublicView?> GetGoPublicAsync(int firm, Fix sold);
@@ -231,6 +261,15 @@ namespace Tycoon.Service
 
         /// <summary>Boats, cars and other fancy things, for sale and owned.</summary>
         ValueTask<ThingsView> GetThingsAsync();
+
+        /// <summary>The player's giant projects, and those that could be begun.</summary>
+        ValueTask<GiantsView> GetGiantsAsync();
+
+        /// <summary>Planning a new giant project in a city, for a team in a sport, or null. Empty for the usual choice.</summary>
+        ValueTask<GiantStartView?> GetGiantStartAsync(string kind, string city, string sport);
+
+        /// <summary>What the player gave to hospitals, schools and other places, and what people think of the player.</summary>
+        ValueTask<GivingView> GetGivingAsync();
 
         /// <summary>The casinos, and the table the player sits at.</summary>
         ValueTask<CasinosView> GetCasinosAsync();

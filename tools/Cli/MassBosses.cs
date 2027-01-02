@@ -68,9 +68,17 @@ namespace Tycoon.Cli
             double[] Pairs(Style style) => Enumerable.Range(1, seeds).Select(seed => (Mine: games.Where((g, i) => g.Won && wanted[i] == ((ulong)seed, style)).ToArray(), Idle: games.Where((g, i) => g.Won && wanted[i] == ((ulong)seed, Style.Owner)).ToArray()))
                 .Where(pair => pair.Mine.Length == 1 && pair.Idle.Length == 1).Select(pair => Math.Log(Math.Max(0.05, pair.Mine[0].Growth) / Math.Max(0.05, pair.Idle[0].Growth))).ToArray();
             double Better(Style style) => Math.Exp(Pairs(style).DefaultIfEmpty(0).Average()) - 1;
+
+            // What luck does to that number: four times eighty pairs of the same style came out at -15%, -7%, -4% and +19%.
+            double Chance(Style style)
+            {
+                double[] all = Pairs(style);
+                double mean = all.DefaultIfEmpty(0).Average();
+                return Math.Sqrt(all.Sum(pair => (pair - mean) * (pair - mean)) / Math.Max(1, all.Length - 1) / Math.Max(1, all.Length));
+            }
             double[] pairs = Pairs(Style.Skilled);
             double skill = Better(Style.Skilled);
-            foreach (Style style in styles.Where(style => style is not (Style.Owner or Style.Raider))) Console.WriteLine($"{style,-9} does {Better(style):P0} better than an idle owner of the same company in the usual game");
+            foreach (Style style in styles.Where(style => style is not (Style.Owner or Style.Raider))) Console.WriteLine($"{style,-9} does {Better(style):P0} better than an idle owner of the same company in the usual game, give or take {Chance(style):P0}");
             if (styles.Contains(Style.Skilled)) Console.WriteLine($"With skill the same company does {skill:P0} better in the usual game, and it does better in {pairs.Count(p => p > 0)} of {pairs.Length}.");
             var checks = new List<(string Name, bool Passed)>
             {
@@ -82,7 +90,7 @@ namespace Tycoon.Cli
                 if (styles.Contains(style)) checks.Add((name, passed()));
             }
 
-            Check(Style.Novice, "Following advice blindly does not beat leaving it alone by much", () => Mean(Style.Novice) < Mean(Style.Owner) * 1.1);
+            Check(Style.Novice, "Following advice blindly does not beat leaving it alone by much", () => Better(Style.Novice) - Chance(Style.Novice) < 0.1);
             Check(Style.Skilled, "Good advice ruins hardly anyone", () => games.Count(g => g.Style == Style.Skilled && g.Won && g.Growth < 0.05) <= Math.Max(1, seeds / 20));
             Check(Style.Skilled, "Skill beats leaving it alone", () => skill > 0.05);
             Check(Style.Milker, "Squeezing a company dry does not pay", () => Mean(Style.Milker) < Mean(Style.Owner, few) * 1.05);

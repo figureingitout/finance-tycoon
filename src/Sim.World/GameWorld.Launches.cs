@@ -340,6 +340,7 @@ namespace Tycoon.Sim.World
         public string? WhyNotPublic(Firm firm)
         {
             if (!HasMarket) return "This world has no stock market.";
+            if (firm.IsAbroad) return "Only businesses at home can join this stock market.";
             if (!firm.IsHeldDirectly) return "Only a business that you hold yourself can join the stock market. This one belongs to " + HolderOf(firm) + ".";
             if (Firms.GroupHasShares(firm) || Firms.OwnedBy(firm).Count > 0) return "Investors want the business alone. Sell its shares, and take the businesses that it owns out of it first.";
             if (LaunchOf(firm) != null) return firm.Name + " is taking orders for its shares already.";

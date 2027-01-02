@@ -62,6 +62,51 @@ namespace Tycoon.Service
         public Fix BestBank;
         public bool OwnerActed;
         public Difficulty Difficulty;
+
+        /// <summary>Null in every other kind of run. It stays after the challenge is over.</summary>
+        public ChallengeView? Challenge;
+    }
+
+    /// <summary>The challenge of this run, and how far the player is with it.</summary>
+    public sealed class ChallengeView
+    {
+        public string Id = "";
+        public string Name = "";
+        public ChallengeGoal Goal;
+        public List<string> Rules { get; } = new List<string>();
+
+        /// <summary>Days since the run began, up to the end of the challenge.</summary>
+        public long Days;
+        public int GoldDays;
+        public int SilverDays;
+
+        /// <summary>Both are none until it is over. Then one of them is not.</summary>
+        public Medal Medal;
+        public ChallengeLoss Loss;
+
+        /// <summary>What is closed until the challenge is over, and what the game says about it. Empty if everything is open.</summary>
+        public List<PlayArea> Closed { get; } = new List<PlayArea>();
+        public string NotAllowed = "";
+
+        /// <summary>The debt it is about: the player's own, or the loan of the business. What it was, and what is left.</summary>
+        public Money Began;
+        public Money Left;
+
+        /// <summary>For the player's own debt: its number, what is paid each month, and the interest a year. And what else the player owes.</summary>
+        public int Debt;
+        public Money Payment;
+        public Fix Rate;
+        public Money Others;
+
+        /// <summary>The business, or 0. Good quarters in a row, and how many it takes.</summary>
+        public int Firm;
+        public string FirmName = "";
+        public Money Bills;
+        public int Quarters;
+        public int QuartersNeeded;
+
+        /// <summary>What the property is worth after everything that is owed.</summary>
+        public Money Property;
     }
 
     public sealed class RichRow

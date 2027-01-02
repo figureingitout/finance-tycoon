@@ -145,7 +145,7 @@ namespace Tycoon.Sim.World
         {
             var item = new WorldEvent { Number = ++_lastEvent, Kind = kind.Id, Began = Today, Size = Fix.Ratio(70 + _eventRng.NextBelow(61), 100) };
             if (kind.Sectors.Count > 0) item.Sector = sector ?? kind.Sectors[(int)_eventRng.NextBelow(kind.Sectors.Count)];
-            if (kind.InCity) item.City = city >= 0 ? city : (int)_eventRng.NextBelow(Settings.Map!.Cities.Count);
+            if (kind.InCity) item.City = city >= 0 ? city : (int)_eventRng.NextBelow(Settings.Map!.HomeCities);
             foreach (EventTarget target in kind.Targets)
             {
                 Sector? of = target.Picked ? item.Sector : target.Sector;
@@ -369,7 +369,7 @@ namespace Tycoon.Sim.World
             EventSettings? kind = EventKind(command.Event);
             if (kind == null || (kind.InCity && !HasEstate)) return Deny("This game does not know that event.", out message);
             if (GoesOn(kind)) return Deny("One of these is already under way. Wait until it is over.", out message);
-            int city = kind.InCity && command.Place.Length > 0 ? Settings.Map!.Cities.FindIndex(item => item.Id == command.Place) : -1;
+            int city = kind.InCity && command.Place.Length > 0 ? (Settings.Map!.IsHomeCity(command.Place) ? Settings.Map.FindCity(command.Place) : -1) : -1;
             Sector? sector = null;
             foreach (Sector item in kind.Sectors) if (((int)item).ToString(System.Globalization.CultureInfo.InvariantCulture) == command.Place) sector = item;
             if (command.Place.Length > 0 && city < 0 && sector == null) return Deny("Choose where it happens.", out message);

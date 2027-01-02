@@ -14,7 +14,7 @@ namespace Tycoon.Tests;
 public class TurnTests
 {
     private static readonly GameWorld World = new(3, TestPack.Modern.Settings.WithoutMarket(), new RunRules { Surprises = false });
-    private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.CityPlaces).Select(n => EstateReader.Town(World, n)!).ToList();
+    private static readonly List<TownView> Towns = Enumerable.Range(0, World.Settings.Map!.HomeNeighborhoods).Select(n => EstateReader.Town(World, n)!).ToList();
 
     private static MapScene Scene(TownView town, int turn, int picked = -1, Sky? sky = null) => CityMap.Town(town, sky ?? Sky.Plain, MapLayer.Price, picked, turn, false, lot => PageButton.Do("Look", lot.Number.ToString(), () => ""), out _, out _);
 
@@ -102,6 +102,9 @@ public class TurnTests
         }
     }
 
+    /// <summary>The tower of a giant project stands on the maps of its city and its district, which do not turn.</summary>
+    private const string OnlyInFront = "landmark-0";
+
     [Fact]
     public void Every_building_has_a_picture_from_every_side()
     {
@@ -110,7 +113,7 @@ public class TurnTests
         foreach (string name in CitySprites.Names)
         {
             // Roads, street trees and the colored edges look the same from everywhere.
-            bool same = name.StartsWith("street", StringComparison.Ordinal) || name.StartsWith("front", StringComparison.Ordinal) || name.StartsWith("edge", StringComparison.Ordinal) || name.StartsWith("palm", StringComparison.Ordinal);
+            bool same = name.StartsWith("street", StringComparison.Ordinal) || name.StartsWith("front", StringComparison.Ordinal) || name.StartsWith("edge", StringComparison.Ordinal) || name.StartsWith("palm", StringComparison.Ordinal) || name == OnlyInFront;
             bool isBeach = name.StartsWith("beach-", StringComparison.Ordinal) || name.StartsWith("beach_calm", StringComparison.Ordinal); // sand and sea hold little that is fine
             for (int turn = 0; turn < (same ? 1 : 4); turn++)
             {
@@ -140,7 +143,7 @@ public class TurnTests
     [Fact]
     public void Every_picture_of_a_building_has_a_model_to_turn()
     {
-        List<string> missing = CitySprites.Names.Where(name => !name.StartsWith("edge", StringComparison.Ordinal) && Shapes.Of("city/" + name) == null).ToList();
+        List<string> missing = CitySprites.Names.Where(name => !name.StartsWith("edge", StringComparison.Ordinal) && name != OnlyInFront && Shapes.Of("city/" + name) == null).ToList();
         Assert.True(missing.Count == 0, "No model: " + string.Join(", ", missing));
         foreach (string name in CitySprites.Names)
         {

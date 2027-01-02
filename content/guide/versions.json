@@ -1,11 +1,74 @@
 {
   "versions": [
+    {
+      "number": "0.47.0",
+      "date": "2027-01-02",
+      "changes": [
+        "Walk through your city. Open the map of a neighborhood and tap Walk here: every building of the map stands in its street, with people, traffic, day and night, and the weather.",
+        "Drag on the left to walk and on the right to look around, or tap where you want to go. See it with your own eyes, from behind, or from above.",
+        "Tap a building to see what it costs, and make an offer right there. Go inside homes that are for sale or yours, and into shops and offices.",
+        "Your cars and motorcycles wait for you in the street. Get in and drive.",
+        "The Midnight Orchard in New York has no limit any more. Bet everything you have in the bank on one hand, one spin or one pull.",
+        "Casinos have real rooms: walk up to a table and play. Every city has a car dealer, a motorcycle dealer and a jeweler.",
+        "Beaches with a boardwalk and a pier, and ranch country with its herds."
+      ]
+    },
+    {
+      "number": "0.46.0",
+      "date": "2027-01-01",
+      "changes": [
+        "Challenges are a new way to play. Pick one when you start a run, and earn bronze, silver or gold for how fast you win it.",
+        "A million in debt: pay off the loans of a family company that is gone.",
+        "The failing bakery: inherit six bakeries that lose money, and turn them around.",
+        "Nothing but property: get rich with houses, land and rent, while shares and businesses are closed.",
+        "Your goal page shows how far you are and which medal you can still get. Your best medals are kept under Best runs."
+      ]
+    },
+    {"number": "0.45.0", "date": "2027-01-01", "changes": [
+      "Giving. Pay for something at a children's hospital, a school, a college, a library, a museum or an animal shelter in any US city, and it carries your name. It can be a bench for $1,500, a whole hospital, or a program in every state.",
+      "Put your own name on the sign, your family's, or the name of somebody you love. Large gifts can be paid over five years.",
+      "Whole buildings go up on the map of their city with the name in large letters. When something opens you hear about it, and now and then somebody writes to you.",
+      "Gifts lower your tax, as in real life.",
+      "People remember how you deal with them. Owners who sell, builders, your staff, your tenants and the town each have an opinion of you, and it changes prices, moods and how long tenants stay.",
+      "Owners who trust you may call you before anybody else hears that their building is for sale.",
+      "A new page shows how people see you, why, and what it changes. Being rich never counts against you. Seven new achievements."
+    ]},
+    {
+      "number": "0.44.0",
+      "date": "2027-01-01",
+      "changes": [
+        "Giant projects, for when you have billions: an island of your own, a space company, a sports team, and a whole new part of a city. Find them in your profile.",
+        "Each one takes years, step by step. You pay month by month, and the work waits if the money runs out. You can stop after any step and keep what stands.",
+        "Things go wrong on the way: storms, strikes, a rocket that blows up. Pay more, wait, or cut a corner and risk it.",
+        "The island lies in the sea off a coast you pick. First the land, then a harbor, hotels, and a town that pays you rent.",
+        "The space company begins with one rocket. Then come internet from space, a hotel in orbit, and a town on the Moon.",
+        "Pick the sport, the city, the name and the colors of your team. Its stadium goes up on the map, and its lights are on when there is a game. You decide what the players and the tickets cost, and a season is played every year.",
+        "Your new part of a city has its own map that fills up year after year, and ends with the tallest tower in the country."
+      ]
+    },
+    {"number": "0.43.0", "date": "2027-01-01", "changes": [
+      "Crypto: eight made-up coins that trade day and night, every day of the year, with charts, limit orders, alerts and loans like shares.",
+      "Your own wallet: coins in it are safe from thieves at the broker, and some can be locked up to earn more of them.",
+      "Small joke coins come and go. A few go up tenfold, and nearly all of them end worthless.",
+      "Options on shares and funds: calls and puts for many last days and strikes, alone or as spreads. Buy them, sell them, use them early, or let them end. The page shows the most you can lose, the chance of a profit and the result at each price.",
+      "Big bets on options move the share itself, because whoever takes the other side has to buy or sell shares.",
+      "Two new lessons: Look at crypto, and Understand options."
+    ]},
+    {"number": "0.42.0", "date": "2027-01-01", "changes": [
+      "Other countries. Buy, build, rent out and sell property in 23 countries and 54 of their cities, from London and Tokyo to Shanghai and Dubai.",
+      "A world map. Find it under Property, next to the map of the United States, with closer views of Europe, Asia with Australia, and the Americas.",
+      "Prices and rents abroad follow each country's own money, so a building can gain in yen and still lose in dollars. Every country has its own taxes.",
+      "Fly there to bid at auctions and to bargain in person, or open an office so that your people look after things.",
+      "Goods from and to other countries. Buy them there and ship them home, sell yours where people pay more, or order materials for your businesses from abroad, by ship, plane or truck.",
+      "Customs, the trip and time cost money, and full ports can hold loads up. Follow every load on the world map.",
+      "Businesses in other countries. Start or buy one in any of the 23 countries, with a manager from there, local pay and prices, and the tax of that country.",
+      "The currencies you can trade are now those of these countries."
+    ]},
     {"number": "0.41.0", "date": "2027-01-01", "changes": [
       "Casinos are real buildings on the map now. The Brass Magpie stands in Las Vegas, Marigold Court in New Orleans, and The Midnight Orchard in New York, each on a whole block with its name in lights. Tap one to go in.",
       "Your own casino goes up on the map too. Choose the city when you start it, watch it being built, and see it light up at night once its doors are open.",
       "When you open more places of a casino, each next one goes to another city of its region, as long as there is one.",
-      "The page of a city and of a neighborhood lists its casinos, and the page of a casino shows where it stands.",
-      "The game leaves less lying around in memory, so phones with little of it close it less often."
+      "The page of a city and of a neighborhood lists its casinos, and the page of a casino shows where it stands."
     ]},
     {"number": "0.40.0", "date": "2027-01-01", "changes": [
       "Sharper pictures. Every building on the maps, every street photo and every room is drawn anew, with real brick, glass and plants, cars that light up at night and snow in winter.",

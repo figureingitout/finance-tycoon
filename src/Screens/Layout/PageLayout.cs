@@ -165,7 +165,7 @@ namespace Tycoon.Screens.Layout
 
             // A way back should never scroll out of reach.
             bool fixedTitle = page.Back != null || !fills;
-            bool chartFills = page.Items.Exists(item => (item is ChartItem chart && chart.Fills) || (item is MapItem map && map.Fills) || item is DeskItem);
+            bool chartFills = page.Items.Exists(item => (item is ChartItem chart && chart.Fills) || (item is MapItem map && map.Fills) || item is DeskItem || item is WalkItem);
             // Sideways there is little height, so the choices move up beside the name.
             ChipsItem? besideName = chartFills && _options.Sideways && DeskOf(page) == null ? page.Items.Find(item => item is ChipsItem) as ChipsItem : null;
             if (fixedTitle) place.Add(Title(page, besideName, frame));
@@ -313,7 +313,7 @@ namespace Tycoon.Screens.Layout
                 else
                 {
                     // Maps and what lies on them reach from edge to edge.
-                    bool wide = item is MapItem || item is PanelItem || item is PhotoItem || item is GripItem || item is DeskItem;
+                    bool wide = item is MapItem || item is WalkItem || item is PanelItem || item is PhotoItem || item is GripItem || item is DeskItem;
                     float side = wide ? 0 : item is CardItem || item is ListingItem || item is SummaryItem || item is PersonItem ? PanelSide : Side;
                     if (taught) view = Taught(view, item, new Edges(Math.Max(0, above - 4), Math.Max(0, side - OutlineRoom), 0, Math.Max(0, side - OutlineRoom)));
                     else if (!(item is DeskItem)) view.Margin = item is PanelItem ? default : item is GripItem ? new Edges(-GripOver, 0, 0, 0) : new Edges(above, side, 0, side);
@@ -537,6 +537,7 @@ namespace Tycoon.Screens.Layout
                 case ChartItem chart: return Chart(chart);
                 case DeskItem desk: return Desk(desk);
                 case MapItem map: return Map(map);
+                case WalkItem walk: return Speak(new View { Kind = ViewKind.Walk, Walk = walk.Scene, Grow = 1, Shrink = 1, MinHeight = 160 }, walk.Scene.Words, Role.Image);
                 case LegendItem legend: return Legend(legend);
                 case PanelItem panel: return Panel(panel);
                 case PictureItem picture: return Speak(new View { Kind = ViewKind.Picture, Name = picture.Name, Height = _options.Width * 0.62f }, picture.Shows, Role.Image);
@@ -641,10 +642,10 @@ namespace Tycoon.Screens.Layout
         {
             switch (icon)
             {
-                case "property": case "world": case "freight": return Ink.Coral;
+                case "property": case "world": case "freight": case "ship": case "plane": return Ink.Coral;
                 case "companies": case "desk": case "goods": case "runs": case "work": return Ink.Teal;
-                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": case "weekly": case "things": case "hedgefund": case "etf": case "casino": return Ink.Gold;
-                case "economy": case "score": case "family": case "living": return Ink.Green;
+                case "savings": case "goal": case "medal": case "taxes": case "alert": case "rivals": case "weekly": case "things": case "hedgefund": case "etf": case "casino": case "giants": case "giving": return Ink.Gold;
+                case "economy": case "score": case "family": case "living": case "handshake": return Ink.Green;
                 case "journal": case "book": case "study": case "list": case "news": case "choice": return Ink.Violet;
                 default: return Ink.Blue;
             }
@@ -856,9 +857,12 @@ namespace Tycoon.Screens.Layout
             }
             else map.Height = _options.Width / scene.Width * scene.Height;
             Speak(map, scene.Words, Role.Image);
-            if (!item.Fills || scene.TurnRight == null) return map;
+            if (!item.Fills || (scene.TurnRight == null && item.Walk == null)) return map;
+            var over = new View { Covers = true, Row = true, Along = Place.Between, Across = Place.End, Padding = new Edges(12, 12, 12 + GripOver, 12) };
+            over.Add(item.Walk == null ? new View() : Tappable(new View { MinHeight = Touch, Corner = Touch / 2, Fill = Ink.Background, FillStrength = 0.82f, Along = Place.Center, Across = Place.Center, Padding = Edges.Of(0, 17) }.Add(Text(item.Walk.Label, Sized(14), Ink.Text, 500)), item.Walk));
+            if (scene.TurnRight == null) return new View { Grow = 1, Shrink = 1, MinHeight = 160 }.Add(map, over);
             var round = new View { Width = Touch, Height = Touch, Corner = Touch / 2, Fill = Ink.Background, FillStrength = 0.82f, Along = Place.Center, Across = Place.Center }.Add(Icon("turn", 23, Ink.Text, 1.9f));
-            return new View { Grow = 1, Shrink = 1, MinHeight = 160 }.Add(map, new View { Covers = true, Along = Place.End, Across = Place.End, Padding = new Edges(12, 12, 12 + GripOver, 12) }.Add(Tappable(round, scene.TurnRight)));
+            return new View { Grow = 1, Shrink = 1, MinHeight = 160 }.Add(map, over.Add(Tappable(round, scene.TurnRight)));
         }
 
         // ---- Things for sale --------------------------------------------------------------------------------

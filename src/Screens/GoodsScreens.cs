@@ -20,7 +20,7 @@ namespace Tycoon.Screens
         {
             GoodsView goods = await _kit.Game.GetGoodsAsync();
             page.Text("goods-means", "What companies buy and make. When a material gets dear, everyone who needs it earns less. Your own businesses buy at these prices too.");
-            page.Actions("goods-more", _kit.Go("Freight and storage", "Open freight and storage", "freight"), _kit.Sheet("How goods work", "How goods work", "term:good", ButtonStyle.Quiet));
+            page.Actions("goods-more", _kit.Go("Freight and storage", "Open freight and storage", "freight"), _kit.Go("Other countries", "Open trade with other countries", "shipping"), _kit.Sheet("How goods work", "How goods work", "term:good", ButtonStyle.Quiet));
             string group = "";
             int shown = 0;
             foreach (GoodQuote good in goods.Goods)
@@ -69,11 +69,12 @@ namespace Tycoon.Screens
                 });
             }
             page.Add("figures", new FiguresItem()
-                .Add("From abroad", Words.Money(good.ImportPrice), _kit.Term("import_price"))
+                .Add("Importers ask", Words.Money(good.ImportPrice), _kit.Term("import_price"))
                 .Add("In store", Words.Whole(good.DaysInStore) + " days of sales", _kit.Term("days_in_store")).Add("Normal", good.NormalDaysInStore + " days of sales", _kit.Term("days_in_store"))
                 .Add("Over a year", Words.Signed(good.YearChange), null, Words.ToneOf(good.YearChange)));
             await AlertScreens.AddRowAsync(page, _kit, "good:" + id, quote.Name);
 
+            await TradeScreens.AddToGoodAsync(page, _kit, id);
             if (quote.CanKeep)
             {
                 List<KeptView> kept = (await _kit.Game.GetFreightAsync()).Kept.FindAll(item => item.Good == id);

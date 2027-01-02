@@ -9,7 +9,7 @@
     {
       "id": "market",
       "title": "The market",
-      "text": "Companies, funds, bonds, futures and currencies on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. It never closes. Most people trade from 9:30 AM to 4 PM on weekdays. Early, late, at night and on weekends few do, so big orders move prices more then.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought. Under $5 shows the penny stocks, and Busy the shares that change hands far more than usual.",
+      "text": "Companies, funds, bonds, futures, currencies and crypto on the exchange, and the goods that companies buy and make. Tap one to see its price and what you own of it.\nThe number at the top is the index: all companies together. It never closes. Most people trade from 9:30 AM to 4 PM on weekdays. Early, late, at night and on weekends few do, so big orders move prices more then.\nUse the buttons above the list to sort it, or type part of a name. Wild shares can multiply or collapse within weeks. Small companies swing more than large ones, and some fail or are bought. Under $5 shows the penny stocks, and Busy the shares that change hands far more than usual.",
       "terms": [
         {
           "id": "index"
@@ -43,7 +43,7 @@
     {
       "id": "company",
       "title": "One investment",
-      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Slide the chart with a finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the price on any day. Larger opens it large, with more lines. When you scroll down, a small price stays at the top.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers, what a tick is worth and the deposit it takes. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
+      "text": "The price is at the top, with how far it has moved since the last close. The chart shows how it got there. The buttons under it go from one day to all time. Slide the chart with a finger: left until the newest price is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the price on any day. Larger opens it large, with more lines. When you scroll down, a small price stays at the top.\nBelow are key figures and what you own. A company also shows its results every quarter and any story that is going on around it, a fund shows what is inside, and a bond shows what it pays and when. A future or currency shows what one contract covers, what a tick is worth and the deposit it takes. A coin shows where yours are kept, and who holds much of it. Tap a figure to read what it means.\nBuy and Sell stay at the bottom. Nothing is bought until you confirm.",
       "terms": [
         {
           "id": "candle"
@@ -146,7 +146,7 @@
     {
       "id": "chart",
       "title": "The large chart",
-      "text": "Slide the chart with a finger: left until the newest candle is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the date and the price anywhere on it.\nEach candle is one stretch of time. 10D has ten trading days, half an hour a candle, from the opening to the closing bell. After the closing bell its last candle shows what has happened since. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
+      "text": "Slide the chart with a finger: left until the newest candle is in the middle, right to go back in time. Hold your finger on it for a moment first, then move it, to read the date and the price anywhere on it.\nEach candle is one stretch of time. 10D has ten trading days, half an hour a candle, from the opening to the closing bell. After the closing bell its last candle shows what has happened since. Crypto has 4D instead, day and night. All goes back to the first day the price is known, or 50 years at most. The bars at the bottom are volume, how much changed hands.\nTools opens the lines you can draw over the prices: averages, Bollinger Bands, VWAP and a regression channel. Your choice stays for every chart. An arrow marks where two averages cross, a ring where the price reaches a band.\nTurn your iPhone sideways for more room. Everything here describes the past. Many traders act on the same lines, so they say a little about what may come next, and never for sure.",
       "terms": [
         {
           "id": "candle"
@@ -174,7 +174,7 @@
     {
       "id": "order",
       "title": "Placing an order",
-      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nFutures and currencies trade in whole contracts or in micros. The page says what each tick of the price wins or loses.\nIf you own a business or run a hedge fund, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
+      "text": "Choose how many, then check the cost before you confirm. If your broker has too little money, one button moves what is missing from your bank.\nYou can buy any part of a coin, such as 0.05. Futures and currencies trade in whole contracts or in micros. The page says what each tick of the price wins or loses.\nIf you own a business or run a hedge fund, you can choose it to pay instead of you.\nIf you borrow or trade on a deposit, you also see what you must keep and the price at which the broker steps in.\nA market order trades right away, with no limit on the price. A large one moves it, and the page shows about where it lands. A limit order waits for your price. A stop order sleeps until the price reaches your level.\nGet out by itself adds a stop-loss and a profit target.\nYou can note why you are trading. After you sell, the journal compares that with what happened.",
       "terms": [
         {
           "id": "market_order"
@@ -622,6 +622,22 @@
       ]
     },
     {
+      "id": "nations",
+      "title": "All countries",
+      "text": "Every other country where you can own land and buildings. The number on the right is what a year's rent brings against the price. Countries where more can go wrong usually pay more.\nYou can look and buy from home. To bid at an auction, or to sit down with an owner for a lower price, travel there or open an office. You cannot live there, but you can own businesses there too.",
+      "terms": [
+        {
+          "id": "tax_abroad"
+        },
+        {
+          "id": "money_abroad"
+        },
+        {
+          "id": "rent_yield"
+        }
+      ]
+    },
+    {
       "id": "states",
       "title": "All states",
       "text": "Every state with its cities and taxes. The number on the right is the state income tax, which you pay where you live. Property tax goes to the state a building stands in.\nThe buttons at the top put the list in order.",
@@ -776,6 +792,16 @@
         },
         {
           "id": "condition"
+        }
+      ]
+    },
+    {
+      "id": "walk",
+      "title": "Walking through a neighborhood",
+      "text": "Drag on the left side to walk and on the right side to look around. Or tap a spot on the ground and you go there by yourself. Tap a building to see what it costs. From there you make an offer, bid, or manage it if it is yours, with the same money as everywhere else in the game.\nThe buttons at the top change how you see the city. If moving pictures make you feel unwell, From above is the calmest.",
+      "terms": [
+        {
+          "id": "rent_yield"
         }
       ]
     },
@@ -1476,15 +1502,92 @@
       ]
     },
     {
+      "id": "shipping",
+      "title": "Trade with other countries",
+      "text": "Goods that you buy in other countries or sell there. The map follows each of your loads. Gold shows how far it has come.\nThe list names loads that would pay at today's prices, after customs, the trip and dealers. Nothing is certain: prices move while a load is on the way.\nTouch a country to see what it makes and what it needs.",
+      "terms": [
+        {
+          "id": "trade_abroad"
+        },
+        {
+          "id": "customs"
+        },
+        {
+          "id": "freight_price"
+        }
+      ]
+    },
+    {
+      "id": "goodabroad",
+      "title": "One good in all countries",
+      "text": "Compare what a good costs or brings in every other country. The large number already counts customs and the cheapest good trip, so you can hold it against the price at home.\nTo sell in another country, buy the goods at home and keep them, then send them from your store.",
+      "terms": [
+        {
+          "id": "trade_abroad"
+        },
+        {
+          "id": "customs"
+        }
+      ]
+    },
+    {
+      "id": "import",
+      "title": "Buy in another country",
+      "text": "Pick an amount, a region to bring it to, and a ship, a plane or a truck.\nYou see every cost before you buy: the goods, customs and the trip. The goods go into your store on the day they arrive. Then you can sell them, keep them, or send them on.",
+      "terms": [
+        {
+          "id": "customs"
+        },
+        {
+          "id": "freight_price"
+        },
+        {
+          "id": "dealers_fee"
+        },
+        {
+          "id": "storage"
+        }
+      ]
+    },
+    {
       "id": "firms",
       "title": "Businesses for sale",
-      "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.\nYou can buy it yourself, or let one of your businesses buy it.",
+      "text": "Each row shows the asking price and last year's profit. Open one to see its books, what it needs and who runs it.\nThose in other countries come after the ones at home.\nCompare the price with the profit. A business that costs four times its yearly profit earns its price back in about four years, if nothing changes.\nYou can buy it yourself, or let one of your businesses buy it.",
       "terms": [
         {
           "id": "price_to_profit"
         },
         {
           "id": "profit"
+        }
+      ]
+    },
+    {
+      "id": "firmnations",
+      "title": "Business in other countries",
+      "text": "Every country with its tax on profit. Pay and customers are shown against home: with pay at 20%, a shop there also takes in about a fifth as much for each customer.\nSo a cheap country makes a business smaller in dollars, not better by itself. Look at the tax, the number of customers and how the country is doing.\nCarriers, warehouses, builders and casinos only work at home.",
+      "terms": [
+        {
+          "id": "business_abroad"
+        },
+        {
+          "id": "money_abroad"
+        }
+      ]
+    },
+    {
+      "id": "firmnation",
+      "title": "Business in one country",
+      "text": "Your businesses there and one that is for sale. You can also start one from nothing.\nA manager from there runs it, so you do not have to travel. If you own a building in the same country, your business can move in and pay its rent to you.",
+      "terms": [
+        {
+          "id": "business_abroad"
+        },
+        {
+          "id": "money_abroad"
+        },
+        {
+          "id": "price_to_profit"
         }
       ]
     },
@@ -1564,7 +1667,7 @@
     {
       "id": "firmboss",
       "title": "Who runs it",
-      "text": "A better manager costs more, wastes less and makes better things. Running it yourself saves that pay but takes hours every week, on top of your job.\nA very small business often cannot pay a manager.",
+      "text": "A better manager costs more, wastes less and makes better things. Running it yourself saves that pay but takes hours every week, on top of your job.\nA very small business often cannot pay a manager.\nA business in another country always has a manager from there.",
       "terms": [
         {
           "id": "skills"
@@ -1730,7 +1833,7 @@
     {
       "id": "founding",
       "title": "Start a business",
-      "text": "Pick what the business does. The price shown covers the first place of work, the papers and the first months. For a casino you also choose the city where it is built.\nIt opens after some weeks and starts with few customers. Good quality, fair prices and some marketing make it known during the first year.",
+      "text": "Pick what the business does. The price shown covers the first place of work, the papers and the first months. For a casino you also choose the city where it is built.\nYou can also start in another country. That costs more for papers, takes a month longer and needs a manager from there.\nIt opens after some weeks and starts with few customers. Good quality, fair prices and some marketing make it known during the first year.",
       "terms": [
         {
           "id": "reserve"
@@ -1816,7 +1919,7 @@
     {
       "id": "goal",
       "title": "Your goal",
-      "text": "What this run is for, and how far you are. A run is for a money goal, for a number of years, or has no goal at all. That was chosen at the start and cannot change.\nWhen you reach the goal or the time is up, the result is kept and you can play on.\nBelow are your title, your place in the world and the best of this run.",
+      "text": "What this run is for, and how far you are. A run is for a money goal, for a number of years, a challenge, or has no goal at all. That was chosen at the start and cannot change.\nIn a challenge you see what is left to do, which medal you can still get, and the rules.\nWhen you reach the goal or the time is up, the result is kept and you can play on.\nBelow are your title, your place in the world and the best of this run.",
       "terms": [
         {
           "id": "title"
@@ -1934,6 +2037,126 @@
       ]
     },
     {
+      "id": "giving",
+      "title": "Giving",
+      "text": "Hospitals, schools, colleges, libraries, museums and animal shelters live from gifts. Pay for something they need, and it carries a name you choose, from a bench to a building of its own on the map.\nYour name stays there for good, and children and grandchildren carry on with it. You get no money back, but the town thinks more of you and your tax is lower.",
+      "terms": [
+        {
+          "id": "gift_deduction"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
+      "id": "cause",
+      "title": "A good cause",
+      "text": "What this place needs, the cheapest first. Choose another city at the top if you want your name somewhere else. Each thing can carry your name once in every city.\nYou can also give any amount without a name on anything.",
+      "terms": [
+        {
+          "id": "gift_deduction"
+        }
+      ]
+    },
+    {
+      "id": "gift",
+      "title": "Your name on it",
+      "text": "The sign shows how it will read. Use your own name, the family's, or the name of somebody you love. Large gifts can be paid over five years.\nIf you promise and do not pay, the name comes down and people talk about it.",
+      "terms": [
+        {
+          "id": "gift_deduction"
+        },
+        {
+          "id": "pledge"
+        }
+      ]
+    },
+    {
+      "id": "give",
+      "title": "Any amount",
+      "text": "The money helps right away and carries no name. People look at how much it is, and at how much it is for you, so $100 from somebody who has little counts too.",
+      "terms": [
+        {
+          "id": "gift_deduction"
+        }
+      ]
+    },
+    {
+      "id": "givecity",
+      "title": "Which city",
+      "text": "The city where you live comes first, then all others. What you pay for stands there.",
+      "terms": []
+    },
+    {
+      "id": "named",
+      "title": "A place with your name",
+      "text": "What you paid for, and how far it is. Letters from people there come now and then. If you promised to pay in parts, you see here what is still due.",
+      "terms": [
+        {
+          "id": "pledge"
+        }
+      ]
+    },
+    {
+      "id": "reputation",
+      "title": "How people see you",
+      "text": "Five groups remember how you deal with them. The bar is in the middle while they have no opinion, and goes to the right when they trust you.\nWho trusts you asks a better price, works more happily, stays longer, or calls you before a building is for sale. Who does not, does the opposite. Everything fades with time, so nobody is stuck with a bad name.",
+      "terms": [
+        {
+          "id": "reputation"
+        },
+        {
+          "id": "good_name"
+        }
+      ]
+    },
+    {
+      "id": "giants",
+      "title": "Giant projects",
+      "text": "Four things that take years and cost billions: an island in the sea, a space company, a sports team, and a new part of a city. You can have one of each at the same time.\nAnybody who can pay may begin. What is finished earns or costs money every month, counts as your wealth, and can be sold.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "giantstart",
+      "title": "Planning a giant project",
+      "text": "Choose the place, the name, and how the first step is done. The other steps come later, each when you say so.\nYou pay every month from your bank account. Steel, concrete and other goods cost what the market asks that month, so the price can rise or fall on the way.",
+      "terms": [
+        {
+          "id": "net_worth"
+        }
+      ]
+    },
+    {
+      "id": "giant",
+      "title": "One giant project",
+      "text": "What is being built, what stands already, and what it earns.\nIf your bank account cannot pay a month, the work stands still until it can. Nothing is lost. When something goes wrong, pay to solve it, wait, or take a risk. A risk can throw the work back later.\nNew places need some years until everybody knows them. You may stop after any step and keep what stands.",
+      "terms": [
+        {
+          "id": "net_worth"
+        },
+        {
+          "id": "reputation"
+        }
+      ]
+    },
+    {
+      "id": "giantteam",
+      "title": "Your team",
+      "text": "How the season goes, and the two things you decide: what the players may cost, and what a ticket costs.\nA season is played every year, one week after the other. The best of the league go on to the playoffs, and the last one left wins the title. Winning brings fans, and fans buy tickets. The best team costs more than it brings in.",
+      "terms": []
+    },
+    {
+      "id": "stadium",
+      "title": "A stadium on the map",
+      "text": "A stadium takes a whole block. Its lights are on in the evening when there is a game.\nIf you sell your team, its stadium stays where it is.",
+      "terms": []
+    },
+    {
       "id": "casinos",
       "title": "Casinos",
       "text": "Where you can play with the money of the game, and what kinds of casino you can own.\nPlaying is for fun: the house has the better odds in every game, so the longer you play, the more you lose. Owning the house is the business. Each casino is a building on the map of its city. No real money is ever used or won.",
@@ -1946,7 +2169,7 @@
     {
       "id": "casino",
       "title": "One casino",
-      "text": "How high the bets are, and what the house keeps of each game on average. Go in to play, and leave whenever you like.\nThe quiet rooms only let in guests who own a lot. In a casino of your own you play against your own till.\nWhat you win in a year counts as income, less what you lost in the same year.",
+      "text": "How high the bets are, and what the house keeps of each game on average. Go in to play, and leave whenever you like.\nThe quiet rooms only let in guests who own a lot. Where there is no limit, you can bet all that is in your bank account at once. In a casino of your own you play against your own till.\nWhat you win in a year counts as income, less what you lost in the same year.",
       "terms": [
         {
           "id": "net_worth"
@@ -2215,6 +2438,107 @@
       "terms": [
         {
           "id": "fund_fee"
+        }
+      ]
+    },
+    {
+      "id": "wallet",
+      "title": "Your own wallet",
+      "text": "Move coins between your broker and your own wallet. Coins at the broker can be sold right away, but thieves may break into its vault. In your wallet they are safe, and sending them back takes an hour.\nSome coins pay you for locking them up. You get new ones every Monday, and it takes days to get locked coins free again.",
+      "terms": [
+        {
+          "id": "wallet"
+        },
+        {
+          "id": "locking"
+        },
+        {
+          "id": "crypto"
+        }
+      ]
+    },
+    {
+      "id": "options",
+      "title": "Options",
+      "text": "First pick what you expect. Calls gain when the price rises, and puts gain when it falls. Then pick the last day.\nEach line is one fixed price, the strike, with what the option costs and how often one like it is still worth something at the end. Tap a line to buy or sell it.\nThe page says how far the price usually moves up to that day. An option pays only if the price moves further than that in your direction. Around results and during a craze, options cost much more.",
+      "terms": [
+        {
+          "id": "option"
+        },
+        {
+          "id": "call"
+        },
+        {
+          "id": "put"
+        },
+        {
+          "id": "strike"
+        },
+        {
+          "id": "option_end"
+        }
+      ]
+    },
+    {
+      "id": "option",
+      "title": "An order for options",
+      "text": "One contract is for 100 shares. The page shows what it costs, the most you can lose or win, how often it ends with a profit, and where the share must be for that.\nThe picture shows the result at each price of the share on the last day.\nYou can trade an option together with a second one. Another strike makes a spread, which costs less and wins less. A call and a put together win when the price moves far either way.\nIf you sell an option, you get the money now and may have to pay much more later. Your broker keeps some of your money back for that.",
+      "terms": [
+        {
+          "id": "contract_option"
+        },
+        {
+          "id": "break_even"
+        },
+        {
+          "id": "option_chance"
+        },
+        {
+          "id": "option_moves"
+        },
+        {
+          "id": "option_loss"
+        },
+        {
+          "id": "option_deposit"
+        },
+        {
+          "id": "spread"
+        },
+        {
+          "id": "covered_call"
+        }
+      ]
+    },
+    {
+      "id": "optionown",
+      "title": "Your options",
+      "text": "What you have, what it is worth now, and what happens on the last day.\nYou can sell on any day before. You can also use an option early, but selling usually brings more, because somebody still pays for the time that is left.\nOptions you sold can be bought back. If the buyer uses them, you must buy or sell the shares at the strike.",
+      "terms": [
+        {
+          "id": "option_end"
+        },
+        {
+          "id": "strike"
+        },
+        {
+          "id": "option_moves"
+        },
+        {
+          "id": "option_deposit"
+        }
+      ]
+    },
+    {
+      "id": "optionpast",
+      "title": "Finished options",
+      "text": "Every trade in options and how each of them ended, newest first: sold, used, paid out in money, or worthless.",
+      "terms": [
+        {
+          "id": "option"
+        },
+        {
+          "id": "option_end"
         }
       ]
     }

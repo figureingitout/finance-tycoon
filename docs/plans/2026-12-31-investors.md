@@ -30,6 +30,7 @@ People only see what a player sees too, except that value pickers and profession
 - One order is at most a fiftieth of a normal day in that share. A hedge fund trades at most a twelfth of an hour's trading.
 - The checks of the market (`tycoon market`, `active`, `setups`) must pass as before. Following any of them must be no money machine.
 - Whoever loses nearly everything stops, and a newcomer takes the place with fresh savings.
+- All private investors together buy no more of a company once they own an eighth of it. That counts for savings put into what somebody owns already, too: without it they bought up small companies over the years (71% of one after six years).
 
 ## Old games
 

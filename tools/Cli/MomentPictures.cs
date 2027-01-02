@@ -79,7 +79,7 @@ namespace Tycoon.Cli
             await Scene("moment-tower");
 
             // Not every business grows large enough for the banks, so many try.
-            Firm[] firms = world.Firms.Firms.Where(f => f.IsForSale && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)).OrderByDescending(f => f.Asking).Take(14).ToArray();
+            Firm[] firms = world.Firms.Firms.Where(f => f.IsForSale && !f.IsAbroad && f.LastYear(q => q.Profit) > f.Asking * Fix.Ratio(12, 100)).OrderByDescending(f => f.Asking).Take(14).ToArray();
             foreach (Firm firm in firms)
             {
                 await Do(new BuyFirm(firm.Number, firm.Asking));

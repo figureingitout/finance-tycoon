@@ -271,6 +271,12 @@
       "confirm": "Close the office"
     },
     {
+      "id": "give",
+      "title": "Give it?",
+      "text": "The money is gone and you do not get it back. Your tax is lower for it, but never by as much as you give.",
+      "confirm": "Give it"
+    },
+    {
       "id": "buy_thing",
       "title": "Buy it?",
       "text": "The money leaves your bank account now, and keeping it costs money every month. If you sell it again, you get less than you paid for most things.",
@@ -280,6 +286,18 @@
       "id": "sell_thing",
       "title": "Sell it?",
       "text": "A dealer pays at once and keeps a part of the price. Buying the same thing again costs the full price.",
+      "confirm": "Sell it"
+    },
+    {
+      "id": "begin_giant",
+      "title": "Begin this step?",
+      "text": "The first month is paid now, and every next month on the 1st. Months that are paid do not come back, and if you sell before the step is finished, you get less than you paid. You can pause the work at any time.",
+      "confirm": "Begin"
+    },
+    {
+      "id": "sell_giant",
+      "title": "Sell all of it?",
+      "text": "All of it goes to new owners, with its name. Building the same thing again would take years and cost the full price.",
       "confirm": "Sell it"
     },
     {
@@ -311,6 +329,48 @@
       "title": "Sell the business?",
       "text": "All its ETFs go to the buyer and keep trading. You get the price and the money in its account, and you keep your own shares in the ETFs.\nYou pay tax on the price, and a year has to pass before you can start another asset manager.",
       "confirm": "Sell it"
+    },
+    {
+      "id": "coin",
+      "title": "Buy crypto?",
+      "text": "No company and no country stands behind it. It can lose most of its worth within a year, as it has before, and nobody pays you back. Only use money you can afford to lose.",
+      "confirm": "Buy it"
+    },
+    {
+      "id": "small_coin",
+      "title": "Buy a small coin?",
+      "text": "Most small coins are gone within months. The people who made this one can sell everything they hold at any moment, and then nobody buys yours. Expect to lose all of it.",
+      "confirm": "Buy it anyway"
+    },
+    {
+      "id": "buy_options",
+      "title": "Buy options?",
+      "text": "Most options end worthless, and then all you paid for them is gone. Even if you are right about the share, it has to move far enough before the last day. Only use money you can afford to lose.",
+      "confirm": "Buy options"
+    },
+    {
+      "id": "sell_options",
+      "title": "Sell options?",
+      "text": "You get a little money now. If the share moves far, you may have to pay many times as much, and for calls without the shares there is no limit. Your broker can close your positions if too little money stands behind them.",
+      "confirm": "Sell options"
+    },
+    {
+      "id": "covered_call",
+      "title": "Sell calls on your shares?",
+      "text": "You keep the money you get now. If the price rises above the strike, you must sell your shares at the strike, however high the price is by then. If it falls, your shares lose as before.",
+      "confirm": "Sell calls"
+    },
+    {
+      "id": "large_option",
+      "title": "That is a lot of money in options",
+      "text": "This order could cost you more than half of what you have. If the share does not move the way you expect in time, that money is gone.",
+      "confirm": "Place the order"
+    },
+    {
+      "id": "use_options",
+      "title": "Use them today?",
+      "text": "You trade the shares at the strike, and the options are gone. Selling the options usually brings more, because somebody still pays for the time that is left.",
+      "confirm": "Use them"
     }
   ]
 }

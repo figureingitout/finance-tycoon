@@ -74,6 +74,7 @@ namespace Tycoon.Sim.Property
         public Listing ListingOf(Holding holding)
         {
             if (LeasebackOf(holding.Lot) is Leaseback deal) return new Listing(holding.Lot, true, deal.Price, deal.Price);
+            if (CallOf(holding.Lot) is OwnersCall call) return new Listing(holding.Lot, true, call.Price, call.Price);
             bool forSale = SignOf(holding, out Rng rng, out int days, out KnownOwner? known);
             Fix ask = forSale ? Fix.Ratio(97 + rng.NextBelow(16), 100) : Fix.Ratio(118 + rng.NextBelow(35), 100);
             if (known != null) ask *= known.Value.Hurries ? HurryAsks : known.Value.Asks;
@@ -95,7 +96,7 @@ namespace Tycoon.Sim.Property
         }
 
         /// <summary>True if a sign stands outside, without working out what the lot is worth.</summary>
-        public bool HasSign(Holding holding) => LeasebackOf(holding.Lot) != null || SignOf(holding, out _, out _, out _);
+        public bool HasSign(Holding holding) => IsFixed(holding.Lot) || SignOf(holding, out _, out _, out _);
 
         private bool SignOf(Holding holding, out Rng rng, out int days, out KnownOwner? known)
         {
@@ -158,7 +159,7 @@ namespace Tycoon.Sim.Property
         public Money PriceNow(Listing listing, Fix visit)
         {
             Money price = PriceNow(listing);
-            return visit == Fix.Zero || LeasebackOf(listing.Lot) != null ? price : Rounded(price * (Fix.One - visit));
+            return visit == Fix.Zero || IsFixed(listing.Lot) ? price : Rounded(price * (Fix.One - visit));
         }
 
         private static Money LowestOf(Listing listing, Fix off) => Rounded(listing.Lowest * (Fix.One - off));
@@ -205,7 +206,7 @@ namespace Tycoon.Sim.Property
             if (isFair) wants = Rounded((lowest + wants) * Half);
 
             // The price named is kept as it would be without a visit, so that it stays right for whoever comes later.
-            _refusals.Add(new Refusal(holding.Lot, _today.AddDays(QuietDays), isFair && visit > Fix.Zero && LeasebackOf(holding.Lot) == null ? wants * (Fix.One / (Fix.One - visit)) : isFair ? wants : listing.Asking));
+            _refusals.Add(new Refusal(holding.Lot, _today.AddDays(QuietDays), isFair && visit > Fix.Zero && !IsFixed(holding.Lot) ? wants * (Fix.One / (Fix.One - visit)) : isFair ? wants : listing.Asking));
             return isFair ? OfferAnswer.Counter : OfferAnswer.Refused;
         }
 
@@ -245,14 +246,17 @@ namespace Tycoon.Sim.Property
         private void DrawAuctions()
         {
             int spare = _macro.PublicGap < Fix.Ratio(-15, 1_000) ? 3 : 2;
-            foreach (City city in _map.Cities)
+            for (int c = 0; c < _map.Cities.Count; c++)
             {
-                for (long left = 1 + _rng.NextBelow(spare); left > 0; left--)
+                City city = _map.Cities[c];
+                bool abroad = _map.IsAbroad(c);
+                Rng rng = abroad ? _abroad : _rng;
+                for (long left = 1 + rng.NextBelow(abroad ? Market.EconomyOf(c).Gap < Fix.Ratio(-15, 1_000) ? 3 : 2 : spare); left > 0; left--)
                 {
-                    IReadOnlyList<Lot> lots = Lots.In(city.First + (int)_rng.NextBelow(MapSettings.PerCity));
-                    Holding holding = Of(lots[(int)_rng.NextBelow(lots.Count)]);
-                    int day = FirstAuctionDay + (int)_rng.NextBelow(AuctionDays);
-                    if (holding.Owner != null || AuctionOf(holding.Lot) != null || LeasebackOf(holding.Lot) != null || day <= _today.Day || OwnerKnown?.Invoke(holding.Lot) != null) continue;
+                    IReadOnlyList<Lot> lots = Lots.In(city.First + (int)rng.NextBelow(MapSettings.PerCity));
+                    Holding holding = Of(lots[(int)rng.NextBelow(lots.Count)]);
+                    int day = FirstAuctionDay + (int)rng.NextBelow(AuctionDays);
+                    if (holding.Owner != null || AuctionOf(holding.Lot) != null || IsFixed(holding.Lot) || day <= _today.Day || OwnerKnown?.Invoke(holding.Lot) != null) continue;
                     _auctions.Add(new Auction { Lot = holding.Lot, Day = GameDate.Of(_today.Year, _today.Month, day), Start = Rounded(ValueOf(holding) * Fix.Ratio(65, 100)), Forced = true });
                 }
             }
@@ -275,8 +279,8 @@ namespace Tycoon.Sim.Property
             if (most > Money.Zero) auction.Bids.Add(new Bid(person, most));
         }
 
-        /// <summary>True if the person can pay what they bid. The world sets this.</summary>
-        public Func<ActorId, Money, bool>? CanPay { get; set; }
+        /// <summary>True if the person can pay what they bid for a lot. The world sets this.</summary>
+        public Func<ActorId, int, Money, bool>? CanPay { get; set; }
 
         /// <summary>Somebody known by name who owns a lot, or null. The world sets this.</summary>
         public Func<int, KnownOwner?>? OwnerKnown { get; set; }
@@ -306,7 +310,7 @@ namespace Tycoon.Sim.Property
                 Take(null, value * (Fix.Ratio(87, 100) + MoodAt(holding) + _rng.NextNormal() * Fix.Ratio(6, 100)));
             foreach (Bid bid in auction.Bids)
             {
-                if (bid.Person != holding.Owner && (CanPay == null || CanPay(bid.Person, bid.Most))) Take(bid.Person, bid.Most);
+                if (bid.Person != holding.Owner && (CanPay == null || CanPay(bid.Person, auction.Lot, bid.Most))) Take(bid.Person, bid.Most);
             }
             if (auction.Bids.Count > 0 && RivalBids != null)
             {

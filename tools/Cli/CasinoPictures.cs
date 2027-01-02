@@ -44,6 +44,21 @@ namespace Tycoon.Cli
             app.Show("casino:midnight_orchard");
             await shoot("casino-closed", null);
             world.Submit(world.CentralBank, 1, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(4_000_000_000)));
+            app.Show("casino:midnight_orchard");
+            await shoot("nolimit-door", null);
+            await game.SubmitAsync(new VisitCasino("midnight_orchard"));
+            foreach (string table in new[] { "blackjack", "roulette", "slots", "holdem" })
+            {
+                app.Show(table);
+                if ((await app.BuildAsync()).Page.AllButtons().FirstOrDefault(button => button.Label == "Everything") is PageButton all) await all.Run();
+                await shoot("nolimit-" + table, Tall(1_300));
+            }
+            await game.SubmitAsync(new DealBlackjack(world.BetsFor(world.GuestOf(world.Player)!).Highest));
+            while (world.GuestOf(world.Player)!.IsPlaying) await game.SubmitAsync(new PlayBlackjack(BlackjackMove.Stand));
+            app.Show("blackjack");
+            await shoot("nolimit-after", Tall(1_300));
+            await game.SubmitAsync(new LeaveCasino());
+            if (world.GetAccount(world.PlayerCash).Balance < Money.FromUnits(4_000_000_000)) world.Submit(world.CentralBank, 2, new TransferMoney(world.MoneyIssuer, world.PlayerCash, Money.FromUnits(4_000_000_000)));
             app.Show("casino:brass_magpie");
             await shoot("casino-door", null);
             await game.SubmitAsync(new VisitCasino("brass_magpie"));

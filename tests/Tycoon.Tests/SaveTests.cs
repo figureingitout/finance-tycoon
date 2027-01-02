@@ -271,6 +271,11 @@ public class SaveTests
             if (format >= 36) Assert.True(world.ManagerOf(world.Player) is { } house && house.Fees > Money.Zero && world.EtfsOf(house) is { Count: 2 } etfs && etfs.TrueForAll(etf => world.Assets.OthersIn(etf) > Money.Zero) && etfs.Exists(etf => etf.Made!.Next != null));
             else Assert.True(world.ManagerOf(world.Player) == null && world.Assets.Made.Count == 0);
             if (format >= 37) Assert.Contains(world.Grounds, ground => ground.Firm > 0 && world.Estate.Map.Cities[world.Estate.Map.Neighborhoods[ground.Neighborhood].City].Id == "new_yarrow");
+            if (format >= 41) Assert.True(world.Giants.Count == 2 && world.Giants.All(giant => giant.IsBuilding && giant.Spent > Money.Zero) && world.Stadiums.Count == 1 && world.Giants.Any(giant => giant.Team != null));
+            else Assert.True(world.HasGiants && world.Giants.Count == 0);
+            Assert.True(world.HasGiving);
+            if (format >= 42) Assert.True(world.NamedGifts.Count == 2 && world.NamedGifts[0].IsOpen && world.NamedGifts[1].Owed > Money.Zero && world.NamedGifts[1].Block >= 0 && world.FindName(world.Player)!.Deeds.Count > 3);
+            else Assert.Empty(world.NamedGifts);
             Assert.Equal("Riley", world.Actors.NameOf(world.Player));
             Assert.Equal("office_clerk", world.PlayerPerson.Job);
             Assert.Equal(GameDate.Of(2029, 1, 1), world.Today);
@@ -280,7 +285,7 @@ public class SaveTests
             if (file.Contains("format-5")) Assert.Contains(world.Firms.Firms, firm => firm.Owner == world.Player && firm.Debt > Money.Zero && firm.Contracts.Count > 0);
             if (file.Contains("format-6")) Assert.True(world.Storage.Rooms.Count > 0 && world.Goods.Sent.Count >= 2 && world.Goods.Sent.ToList().Exists(load => load.Firm > 0));
             if (file.Contains("format-7")) Assert.True(world.Offers.Count > 0 && world.Launches.Any(launch => launch.Bids.Count > 0) && world.Companies.Companies.Any(company => company.Boss == world.Player.Value));
-            Assert.True(world.HasEstate && world.Estate.Map.Cities.Count == 60 && world.PlayerPerson.City >= 0);
+            Assert.True(world.HasEstate && world.Estate.Map.HomeCities == 60 && world.PlayerPerson.City >= 0);
             if (file.Contains("format-8"))
             {
                 List<Holding> mine = world.Estate.Holdings.Where(lot => lot.Owner == world.Player).ToList();
@@ -330,8 +335,21 @@ public class SaveTests
             else Assert.True(week.Offers.Count == 3 && week.DoneEver == 0 && world.HasChoices && world.Choices.Count == 0);
             Assert.Equal(format >= 27 ? 2 : 0, world.Things.Count);
             if (format >= 27) Assert.Contains(world.Things, thing => thing.GivenTo.Length > 0);
+            Assert.True(world.HasCoins && world.Coins.Coins.Count >= 8 && world.Coins.Coins.All(coin => coin.Listing >= 0));
+            if (format >= 39)
+            {
+                WalletCoins wallet = Broker.WalletOf(world.PlayerBroker!, world.FindListing("vaporloom"))!;
+                Assert.True(wallet.Locked > 0 && wallet.Leaving > 0 && wallet.Free > 0 && wallet.Earned > Money.Zero);
+            }
+            else Assert.True(world.PlayerBroker == null || world.PlayerBroker.Wallet.Count == 0);
+            BrokerAccount? account = world.PlayerBroker;
+            if (format >= 40) Assert.True(account!.Options.Exists(item => item.Contracts > 0) && account.Options.Exists(item => item.Contracts < 0) && account.OptionOrders.Exists(order => order.Legs.Count == 2) && account.OptionHistory.Count >= 3);
+            else Assert.True(account == null || account.Options.Count + account.OptionOrders.Count + account.OptionHistory.Count == 0);
             Assert.Equal(50, world.RichList().Count);
-            Assert.Equal(44, world.Contracts.Contracts.Count);
+            Assert.Equal(53, world.Contracts.Contracts.Count);
+            Assert.Equal(format >= 38, world.Trade!.Loads.Any(load => load.IsExport) && world.Trade.Loads.Any(load => !load.IsExport && load.Firm == 0) && world.Trade.Loads.Any(load => load.Firm != 0));
+            Assert.Equal(format >= 38, world.Estate.Holdings.Any(lot => lot.Owner == world.Player && lot.Let > 0 && world.Estate.Map.IsAbroad(world.Estate.CityOf(lot.Lot))));
+            Assert.Equal(format >= 38, world.OfficeIn(world.PlayerPerson, world.Estate.Map.Cities[world.Estate.Map.FindCity("munich")].State) != null);
             Assert.True(world.Banks.Banks.Count >= 15);
             Assert.Equal(40, world.Goods.Goods.Count);
             Assert.True(world.Firms.Firms.Count >= 32);
@@ -504,6 +522,19 @@ public class SaveTests
                 if (c.LastNews != world.Today) Assert.InRange(c.Value, value * 3 / 4, value * 4 / 3);
             }
         }
+    }
+
+    /// <summary>One of the made-up currencies was called a crown, and so is a jewel.</summary>
+    [Fact]
+    public void A_crown_to_wear_does_not_become_money()
+    {
+        JObject body = JObject.Parse(Unpack(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "golden", "saves", "format-37.tycoonsave"))));
+        ((JArray)body["log"]!).Add(new JObject { ["kind"] = "buy_thing", ["data"] = new JObject { ["thing"] = "crown" } });
+        ((JArray)body["log"]!).Add(new JObject { ["kind"] = "place_order", ["data"] = new JObject { ["company"] = "crown" } });
+        SaveMigrations.Steps[36](new JObject(), body);
+        Assert.Contains(body["state"]!["things"]!["prices"]!, price => (string?)price["kind"] == "crown");
+        Assert.Equal("crown", (string?)body["log"]![((JArray)body["log"]!).Count - 2]!["data"]!["thing"]);
+        Assert.Equal("norwegian_krone", (string?)body["log"]!.Last!["data"]!["company"]);
     }
 
     private static string Unpack(byte[] save)

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Tycoon.Service;
 using Tycoon.Sim.Core;
 using Tycoon.Sim.Firms;
+using Tycoon.Sim.Goods;
 using Tycoon.Sim.World;
 
 namespace Tycoon.Screens
@@ -19,6 +20,7 @@ namespace Tycoon.Screens
         private string _about = "";
         private string _amount = "";
         private string _name = "";
+        private string _sort = "";
         private FirmPlan _plan;
         private int _hours = 20;
         private int _count = 1;
@@ -34,7 +36,7 @@ namespace Tycoon.Screens
             _groups = groups;
         }
 
-        public void Reset() => _about = "";
+        public void Reset() => _about = _sort = "";
 
         /// <summary>Finds the business a screen is about. Writes a sentence and returns null if the player no longer has it.</summary>
         private async Task<FirmView?> FindAsync(Page page, string number, bool own = true)
@@ -86,6 +88,7 @@ namespace Tycoon.Screens
             bool none = firms.Mine.Count == 0;
             if (none) page.Text("no-firms", "You do not run a business yet. Start one from nothing, or buy a small one. Then set its prices, pay and suppliers, and grow it from there.");
             page.Actions("find", _kit.Go("Start a business", "Start a business from nothing", "founding", none ? ButtonStyle.Main : ButtonStyle.Second), _kit.Go("Buy a business", "See businesses for sale", "firms"));
+            if (firms.WorksAbroad) page.Add("firmnations", new RowItem { Icon = "economy", Title = "Business in other countries", Detail = "Taxes, pay and customers in each, and what is for sale there", Tap = _kit.Go("Open", "Compare business in other countries", "firmnations") });
         }
 
         /// <summary>A business of the player, here and in the portfolio.</summary>
@@ -93,7 +96,7 @@ namespace Tycoon.Screens
         {
             page.Add("firm " + firm.Number, new RowItem
             {
-                Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : firm.Asks ? "help" : "", Title = firm.Name, Detail = firm.Kind + " \u00B7 " + Places(firm) + (firm.Holder.Length > 0 ? "\nBelongs to " + firm.Holder : "") + (firm.Bills > Money.Zero ? "\nUnpaid bills: " + Words.Money(firm.Bills) : firm.IsStopped ? "\nOn strike" : firm.Asks ? "\nWaits for your answer" : ""),
+                Icon = firm.Bills > Money.Zero || firm.IsStopped ? "alert" : firm.Asks ? "help" : "", Title = firm.Name, Detail = firm.Kind + (firm.IsAbroad ? " " + firm.Where : "") + " \u00B7 " + Places(firm) + (firm.Holder.Length > 0 ? "\nBelongs to " + firm.Holder : "") + (firm.Bills > Money.Zero ? "\nUnpaid bills: " + Words.Money(firm.Bills) : firm.IsStopped ? "\nOn strike" : firm.Asks ? "\nWaits for your answer" : ""),
                 Value = Words.Money(firm.Worth), Note = Words.Money(Words.Size(firm.LastProfit)) + (firm.LastProfit < Money.Zero ? " lost" : " profit") + " last quarter", NoteTone = Words.ToneOf(firm.LastProfit), Tap = kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
             });
         }
@@ -104,16 +107,77 @@ namespace Tycoon.Screens
             FirmsView firms = await _kit.Game.GetFirmsAsync();
             Money cash = (await _kit.Game.GetPlayerAsync()).Cash;
             page.Text("about", "Each comes with its sites, materials, bank balance and loans. Offers change every few weeks. You have " + Words.Money(cash) + " in the bank.");
-            foreach (FirmQuote firm in firms.ForSale)
-            {
-                page.Add("offer " + firm.Number, new RowItem
-                {
-                    Title = firm.Name, Detail = firm.Kind + " in the " + firm.Region + " \u00B7 " + Places(firm), Value = Words.Money(firm.Asking),
-                    Note = Words.Money(Words.Size(firm.Profit)) + (firm.Profit < Money.Zero ? " lost" : " profit") + " last year", NoteTone = Words.ToneOf(firm.Profit), Tap = _kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
-                });
-            }
+            List<FirmQuote> home = firms.ForSale.FindAll(firm => !firm.IsAbroad), abroad = firms.ForSale.FindAll(firm => firm.IsAbroad);
+            foreach (FirmQuote firm in home) AddOfferRow(page, _kit, firm);
+            if (abroad.Count > 0) page.Heading("In other countries", _kit.Go("Compare", "Compare business in other countries", "firmnations"));
+            foreach (FirmQuote firm in abroad) AddOfferRow(page, _kit, firm);
             if (firms.ForSale.Count == 0) page.Text("none", "Nothing is for sale right now. New offers come every few weeks.");
         }
+
+        private static void AddOfferRow(Page page, ScreenKit kit, FirmQuote firm) =>
+                page.Add("offer " + firm.Number, new RowItem
+                {
+                    Title = firm.Name, Detail = firm.Kind + " " + firm.Where + " \u00B7 " + Places(firm), Value = Words.Money(firm.Asking),
+                    Note = Words.Money(Words.Size(firm.Profit)) + (firm.Profit < Money.Zero ? " lost" : " profit") + " last year", NoteTone = Words.ToneOf(firm.Profit), Tap = kit.Go("Open", "Open " + firm.Name, "firm:" + firm.Number),
+                });
+
+        // ---- Other countries --------------------------------------------------------------------------------
+
+        /// <summary>What business is like in every other country, side by side.</summary>
+        public async Task AddNationsAsync(Page page)
+        {
+            page.Title = "Business in other countries";
+            List<FirmNationQuote> all = await _kit.Game.GetFirmNationsAsync();
+            if (all.Count == 0)
+            {
+                page.Text("none", "In this run you can only own businesses at home.");
+                return;
+            }
+            page.Text("about", "You can start or buy a business in each of them. A manager from there runs it, so you do not have to go. Where pay is low, prices and sales are low too. What differs most is the tax, the number of customers and how the country is doing.", Tone.Normal);
+            var chips = page.Add("sort", new ChipsItem { Title = "Sort by" });
+            foreach ((string id, string label) in new[] { ("", "Name"), ("size", "Most customers"), ("tax", "Lowest tax"), ("pay", "Lowest pay"), ("pace", "Doing best"), ("mine", "Yours") })
+            {
+                string target = id;
+                PageButton chip = PageButton.Do(label, "Sort by " + label.ToLowerInvariant(), () => { _sort = target; return ""; });
+                chip.Selected = _sort == id;
+                chips.Choices.Add(chip);
+            }
+            all.Sort((a, b) =>
+            {
+                int order = _sort == "size" ? b.Size.CompareTo(a.Size) : _sort == "tax" ? a.Tax.CompareTo(b.Tax) : _sort == "pay" ? a.Pay.CompareTo(b.Pay) : _sort == "pace" ? b.Gap.CompareTo(a.Gap) : _sort == "mine" ? b.Mine.CompareTo(a.Mine) : 0;
+                return order != 0 ? order : string.CompareOrdinal(a.Name, b.Name);
+            });
+            foreach (FirmNationQuote nation in all)
+                page.Add("nation " + nation.Id, new RowItem
+                {
+                    Title = nation.Name, Detail = "Pay " + Words.Percent(nation.Pay, "0") + " and customers " + Words.Percent(nation.Size, "0") + " of home" + (nation.Mine > 0 ? "\n" + Words.Count(nation.Mine, "business").Replace("businesss", "businesses") + " of yours" : ""),
+                    Value = Words.Percent(nation.Tax, "0"), Note = "tax on profit", NoteTone = Tone.Quiet, Tap = _kit.Go("Open", "Open business in " + nation.Called, "firmnation:" + nation.Id),
+                });
+        }
+
+        public async Task AddNationAsync(Page page, string country)
+        {
+            FirmNationView? found = await _kit.Game.GetFirmNationAsync(country);
+            page.Title = "Business in another country";
+            if (found == null)
+            {
+                page.Text("none", "You cannot own a business there.");
+                return;
+            }
+            FirmNationQuote nation = found.Quote;
+            page.Title = "Business in " + nation.Called;
+            page.Add("figures", new FiguresItem().Add("Tax on profit", Words.Percent(nation.Tax, "0"), _kit.Term("business_abroad")).Add("Pay against home", Words.Percent(nation.Pay, "0"))
+                .Add("Customers against home", Words.Percent(nation.Size, "0")).Add("The country now", PaceOf(nation.Gap), null, nation.Gap < Fix.Ratio(-2, 100) ? Tone.Warning : Tone.Normal));
+            if (found.Money != null) WorldScreens.AddMoney(page, _kit, found.Money);
+            if (found.Mine.Count > 0) page.Heading("Yours");
+            foreach (FirmQuote firm in found.Mine) AddOwnRow(page, _kit, firm);
+            page.Heading("For sale");
+            foreach (FirmQuote firm in found.ForSale) AddOfferRow(page, _kit, firm);
+            if (found.ForSale.Count == 0) page.Text("none", "Nobody sells a business there right now. Look again in a few weeks.");
+            page.Actions("start", _kit.Go("Start one there", "Start a business in " + nation.Called, "founding:" + nation.Id, ButtonStyle.Main), _kit.Go("See the country", "Open " + nation.Name, "state:" + nation.State));
+        }
+
+        private static string PaceOf(Fix gap) => gap < Fix.Ratio(-2, 100) ? "In a slump" : gap < Fix.Ratio(-1, 200) ? "A little slow" : gap > Fix.Ratio(2, 100) ? "Booming" : gap > Fix.Ratio(1, 200) ? "Doing well" : "As usual";
 
         // ---- One business -----------------------------------------------------------------------------------
 
@@ -121,7 +185,7 @@ namespace Tycoon.Screens
         {
             FirmView? firm = await FindAsync(page, number, false);
             if (firm == null) return;
-            page.Subtitle = firm.Quote.Kind + " in the " + firm.Quote.Region;
+            page.Subtitle = firm.Quote.Kind + " " + firm.Quote.Where;
             if (firm.Quote.Mine) AddOwned(page, firm);
             else await AddOfferedAsync(page, firm);
         }
@@ -155,6 +219,12 @@ namespace Tycoon.Screens
                 .Add("Busy last quarter", Words.Percent(busy, "0"), _kit.Term("busy")).Add("Quality", OfUsual(firm.Quality), _kit.Term("firm_quality"), ToneOfUsual(firm.Quality))
                 .Add("Reputation", OfUsual(firm.Reputation), _kit.Term("firm_reputation"), ToneOfUsual(firm.Reputation)).Add("Mood of the staff", OfUsual(firm.Morale), _kit.Term("morale"), ToneOfUsual(firm.Morale)));
 
+            if (firm.Abroad != null)
+            {
+                page.Heading("In " + quote.Region, _kit.Go("The country", "Open business in " + quote.Region, "firmnation:" + quote.CountryId));
+                page.Add("abroad", new FiguresItem().Add("Tax there", Words.Percent(firm.TaxAbroad, "0") + " of profit", _kit.Term("business_abroad")).Add("Pay against home", Words.Percent(firm.PayAbroad, "0")));
+                WorldScreens.AddMoney(page, _kit, firm.Abroad);
+            }
             AddCarrying(page, firm);
             page.Heading("Decide");
             Row(page, "firmplan", about, "Prices, pay and spending", firm.Control == PlanControl.Owner ? "Only you decide" : (firm.Manager.Length == 0 ? "Your staff " : firm.Manager + " ") + (firm.Control == PlanControl.Asks ? (firm.Manager.Length == 0 ? "ask" : "asks") + " before a change" : (firm.Manager.Length == 0 ? "adjust" : "adjusts") + " it every quarter"));
@@ -165,8 +235,8 @@ namespace Tycoon.Screens
             if (firm.Builds) Row(page, "firmjobs", about, "Building jobs", "Bid for work and see what is going up");
             Row(page, "firmgoods", about, "Materials", firm.Materials.Count == 0 ? "It needs none that are followed" : Words.Count(firm.Materials.Count, "material") + " and what they cost");
             Row(page, "firmsites", about, "Places of work", Places(quote) + (firm.Opening.Count > 0 ? ", " + firm.Opening.Count + " more on the way" : ""));
-            Row(page, "firmmoney", about, quote.Holder.Length > 0 ? "Money and loans" : "Money, loans and tax", "Put in, take out, borrow");
-            Row(page, "gopublic", about, "Go public", "Sell shares of it on the stock market");
+            Row(page, "firmmoney", about, quote.Holder.Length > 0 || quote.IsAbroad ? "Money and loans" : "Money, loans and tax", "Put in, take out, borrow");
+            if (!quote.IsAbroad) Row(page, "gopublic", about, "Go public", "Sell shares of it on the stock market");
             Row(page, "firmsell", about, "Sell, rename or close", "About " + Words.Money(quote.Worth));
             _groups.AddOwning(page, firm);
             AddReports(page, firm);
@@ -177,7 +247,7 @@ namespace Tycoon.Screens
         private void AddCarrying(Page page, FirmView firm)
         {
             if (firm.Carries.Length == 0) return;
-            page.Heading(firm.Carries + " in the " + firm.Quote.Region, _kit.Go("Routes", "Open freight and storage", "freight"));
+            page.Heading(firm.Carries + " " + firm.Quote.Where, _kit.Go("Routes", "Open freight and storage", "freight"));
             var figures = page.Add("carrying", new FiguresItem().Add("Going price", FreightScreens.Against(firm.CarryRate), _kit.Term("freight_price")));
             if (firm.CarryTraffic > Fix.Zero) figures.Add("To carry", OfUsual(firm.CarryTraffic));
             page.Text("carrying-means", firm.CarryTraffic > Fix.Zero ? "It earns the going price. When you send goods or order materials on its routes, it carries them for you." : "It earns the going price, which rises when stores in the region are full.");
@@ -214,6 +284,7 @@ namespace Tycoon.Screens
                 .Add("Places of work", Places(quote)).Add("Staff", Words.Number(firm.Staff))
                 .Add("Quality", OfUsual(firm.Quality), _kit.Term("firm_quality"), ToneOfUsual(firm.Quality)).Add("Reputation", OfUsual(firm.Reputation), _kit.Term("firm_reputation"), ToneOfUsual(firm.Reputation)));
             page.Text("boss", firm.Manager.Length > 0 ? firm.Manager + " runs it and stays."
+                : quote.IsAbroad ? "The owner runs it alone, without pay. When you buy it, a beginner from there takes over for " + Words.Money(firm.Managers[0].YearlyPay) + " a year. You can hire a better manager any time."
                 : "The owner runs it alone, without pay. You would have to pay a manager from " + Words.Money(firm.Managers[0].YearlyPay) + " a year, or run it yourself for about " + firm.HoursNeeded + " hours a week.", Tone.Normal);
             AddCarrying(page, firm);
             if (firm.Materials.Count > 0)
@@ -247,6 +318,8 @@ namespace Tycoon.Screens
             }
             bool good = Words.TryMoney(_amount, out Money amount);
             Money cash = (await _kit.Game.GetPlayerAsync()).Cash;
+            GivingScreens.AddWord(page, await _kit.Game.GetGivingAsync(), TrustGroup.Sellers);
+            if (good && amount < quote.Asking * GameWorld.FairOffer) page.Text("insult", "An offer this low insults the owner, and other owners hear about it.", Tone.Warning);
             page.Text("fee", "A lawyer and the paperwork cost 2% on top" + (good && amount <= quote.Asking ? ": " + Words.Money(amount + FirmEngine.FeeOn(amount)) + " in all" : "") + (payer == null ? ". You have " + Words.Money(cash) + " in the bank" : "") + ". If you offer too little, the owner stops talking for a few days.");
             page.Footer.Add(new PageButton("Make the offer", "Make the offer for " + quote.Name, async () =>
                 good ? await _kit.AskAsync("buy_firm", async () => (await _kit.SubmitAsync(new BuyFirm(quote.Number, amount, _payer))).Message) : Words.BadMoney, ButtonStyle.Main));
@@ -347,15 +420,9 @@ namespace Tycoon.Screens
             if (firm == null) return;
             page.Subtitle = "Who runs it";
             page.Add("now", new RowItem { Title = firm.Manager.Length > 0 ? firm.Manager : "You", Detail = firm.Manager.Length > 0 ? Words.Money(firm.ManagerPay) + " a year" : firm.OwnerHours + " of the " + firm.HoursNeeded + " hours a week it needs", Note = "Runs it now", NoteTone = Tone.Quiet, Meter = (double)firm.Skill.ToDecimal() });
-            page.Text("skill", "The bar shows how well it is run. Good management wastes less and makes better things. Your own skill grows as you do it, and faster with a course.");
-            page.Heading("Run it yourself");
-            if (IsNew("firmboss:" + number)) _hours = Math.Min(60, firm.OwnerHours > 0 ? firm.OwnerHours : firm.HoursNeeded);
-            page.Add("hours", new StepperItem
-            {
-                Title = "Your hours each week", Detail = "It needs about " + firm.HoursNeeded + ". You have " + firm.FreeHours + " free.", Value = Words.Count(_hours, "hour"),
-                Less = PageButton.Do("Less", "Fewer hours", () => { _hours = Math.Max(0, _hours - 1); return ""; }), More = PageButton.Do("More", "More hours", () => { _hours = Math.Min(60, _hours + 1); return ""; }),
-            });
-            page.Actions("self", _kit.Act("Run it myself", "Run it yourself for " + _hours + " hours a week", new SetFirmBoss(firm.Quote.Number, 0, _hours), ButtonStyle.Main));
+            page.Text("skill", "The bar shows how well it is run. Good management wastes less and makes better things." + (firm.Quote.IsAbroad ? "" : " Your own skill grows as you do it, and faster with a course."));
+            if (firm.Quote.IsAbroad) page.Text("there", "It is in another country, so somebody from there has to run it.", Tone.Normal);
+            else AddOwnHours(page, firm, number);
             page.Heading("Hire a manager");
             foreach (ManagerOffer offer in firm.Managers)
             {
@@ -367,6 +434,18 @@ namespace Tycoon.Screens
             page.Text("replace", "A new manager takes the place of whoever runs it now.");
         }
 
+        private void AddOwnHours(Page page, FirmView firm, string number)
+        {
+            page.Heading("Run it yourself");
+            if (IsNew("firmboss:" + number)) _hours = Math.Min(60, firm.OwnerHours > 0 ? firm.OwnerHours : firm.HoursNeeded);
+            page.Add("hours", new StepperItem
+            {
+                Title = "Your hours each week", Detail = "It needs about " + firm.HoursNeeded + ". You have " + firm.FreeHours + " free.", Value = Words.Count(_hours, "hour"),
+                Less = PageButton.Do("Less", "Fewer hours", () => { _hours = Math.Max(0, _hours - 1); return ""; }), More = PageButton.Do("More", "More hours", () => { _hours = Math.Min(60, _hours + 1); return ""; }),
+            });
+            page.Actions("self", _kit.Act("Run it myself", "Run it yourself for " + _hours + " hours a week", new SetFirmBoss(firm.Quote.Number, 0, _hours), ButtonStyle.Main));
+        }
+
         // ---- Money ------------------------------------------------------------------------------------------
 
         public async Task AddMoneyAsync(Page page, string number)
@@ -375,7 +454,7 @@ namespace Tycoon.Screens
             if (firm == null) return;
             int id = firm.Quote.Number;
             string holder = firm.Quote.Holder;
-            page.Subtitle = holder.Length > 0 ? "Money and loans" : "Money, loans and tax";
+            page.Subtitle = holder.Length > 0 || firm.Quote.IsAbroad ? "Money and loans" : "Money, loans and tax";
             page.Add("cash", new HeroItem { Label = "In its bank account", Value = Words.Money(firm.Cash), Note = firm.DailyCosts <= Money.Zero ? "" : "It spends about " + Words.Money(firm.DailyCosts * Fix.FromInt(30)) + " a month" });
             if (IsNew("firmmoney:" + number)) _amount = "1000";
             page.Add("amount", new FieldItem { Label = "Amount in dollars", Value = _amount, Hint = "0", Numeric = true, MostLetters = 14, Typed = text => _amount = text });
@@ -408,9 +487,14 @@ namespace Tycoon.Screens
                 }
             }
 
-            page.Add("reserve", new RowItem { Title = "Ask the Central Bank", Detail = "A last resort when no lender helps", Tap = _kit.Sheet("Ask", "Ask the Central Bank for a loan", "askreserve:firm:" + number) });
+            if (!firm.Quote.IsAbroad) page.Add("reserve", new RowItem { Title = "Ask the Central Bank", Detail = "A last resort when no lender helps", Tap = _kit.Sheet("Ask", "Ask the Central Bank for a loan", "askreserve:firm:" + number) });
 
-            page.Heading("Tax on its profit", _kit.Term("business_tax"));
+            page.Heading("Tax on its profit", _kit.Term(firm.Quote.IsAbroad ? "business_abroad" : "business_tax"));
+            if (firm.Quote.IsAbroad)
+            {
+                page.Text("tax-means", "It pays " + Words.Percent(firm.TaxAbroad, "0") + " of its profit to " + TradeCountry.NameIn(firm.Quote.Region) + ". " + (firm.Quote.Parent != 0 ? "What it pays out to " + holder + " is not taxed again on the way." : holder.Length > 0 ? "What it pays out goes to the trust." : "What it pays out to you is taxed at home as a dividend."));
+                return;
+            }
             if (holder.Length > 0)
             {
                 page.Text("tax-means", "It pays tax on its profit itself. " + (firm.Quote.Parent != 0 ? "What it pays out to " + holder + " is not taxed again on the way." : "What it pays out goes to the trust."));
@@ -440,7 +524,7 @@ namespace Tycoon.Screens
             if (firm == null) return;
             int id = firm.Quote.Number;
             page.Subtitle = "Materials";
-            page.Text("about", "The store is refilled at the day's price. You can buy ahead when something is cheap, order it from another region, or fix a price with a supplier. The business has room for 60 days of each. More than that costs rent.");
+            page.Text("about", (firm.Quote.IsAbroad ? "It buys where it is, at the day's price there. You can buy ahead when something is cheap, or fix a price with a supplier." : "The store is refilled at the day's price. You can buy ahead when something is cheap, order it from another region, or fix a price with a supplier.") + " The business has room for 60 days of each. More than that costs rent.");
             if (firm.ExtraRoom > Money.Zero) page.Row("extra-room", "Rent for large stores", "For what is above 60 days", Words.Money(firm.ExtraRoom) + " a month");
             if (firm.Loads.Count > 0)
             {
@@ -464,14 +548,14 @@ namespace Tycoon.Screens
                 page.Heading(material.Name, _kit.Go("Prices", "Open " + material.Name, "good:" + material.Good));
                 page.Add("material " + material.Good, new RowItem
                 {
-                    Title = "Today's price", Detail = "A " + material.Unit + " in the " + firm.Quote.Region, Value = Words.Money(material.Price), Note = Words.Move(material.MonthChange) + " in a month", NoteTone = Words.ToneOf(material.MonthChange),
+                    Title = "Today's price", Detail = "A " + material.Unit + " " + firm.Quote.Where, Value = Words.Money(material.Price), Note = Words.Move(material.MonthChange) + " in a month", NoteTone = Words.ToneOf(material.MonthChange),
                 });
                 page.Add("store " + material.Good, new RowItem
                 {
                     Title = "In store for " + Words.Count(material.Days, "day"), Detail = "Cost " + Words.Money(material.InStore) + (material.DaysComing > 0 ? "\n" + Words.Count(material.DaysComing, "more day") + " on the way" : ""),
                     Tap = _kit.Act("Buy 30 days for " + Words.Money(material.MonthCost), "Buy 30 more days of " + material.Name + " for " + Words.Money(material.MonthCost), new StockUp(id, material.Good, 30)),
                 });
-                if (material.CanOrder) page.Add("order " + material.Good, new RowItem { Icon = "freight", Title = "Order from another region", Detail = "Compare prices with the trip", Tap = _kit.Go("Compare", "Order " + material.Name + " from another region", "firmorder:" + number + ":" + material.Good) });
+                if (material.CanOrder) page.Add("order " + material.Good, new RowItem { Icon = "freight", Title = "Order from somewhere else", Detail = "Compare other regions and countries, with the trip", Tap = _kit.Go("Compare", "Order " + material.Name + " from somewhere else", "firmorder:" + number + ":" + material.Good) });
                 if (material.HasContract)
                 {
                     page.Row("contract " + material.Good, "Fixed price", "Until " + material.ContractUntil.Words, Words.Money(material.ContractPrice));

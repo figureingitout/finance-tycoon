@@ -36,6 +36,9 @@ namespace Tycoon.Sim.Firms
 
         private readonly FirmsSettings _settings;
         private readonly GoodsEngine _goods;
+
+        /// <summary>Null in a world without other countries.</summary>
+        public TradeEngine? Trade { get; set; }
         private readonly MacroEngine _macro;
         private readonly LedgerBook _ledger;
         private readonly AccountId _outside, _government;
@@ -49,11 +52,18 @@ namespace Tycoon.Sim.Firms
         /// <summary>How many more or fewer customers events bring to a line of business, as a part.</summary>
         public Func<Companies.Sector, Fix>? CustomersIn;
 
-        public FirmEngine(FirmsSettings settings, Rng rng, GoodsEngine goods, MacroEngine macro, LedgerBook ledger, AccountId outside, AccountId government,
+        /// <summary>What the staff think of an owner, as something to add to how content they are.</summary>
+        public Func<ActorId, Fix> StaffFeels = owner => Fix.Zero;
+
+        /// <summary>What outside builders ask a client, compared with others.</summary>
+        public Func<ActorId, Fix> BuildersAsk = client => Fix.One;
+
+        public FirmEngine(FirmsSettings settings, Rng rng, Rng abroad, GoodsEngine goods, MacroEngine macro, LedgerBook ledger, AccountId outside, AccountId government,
             Func<Fix> profitTax, Func<string, ActorId> register, GameDate today)
         {
             _settings = settings;
             _rng = rng;
+            _abroad = abroad;
             _goods = goods;
             _macro = macro;
             _ledger = ledger;
@@ -88,8 +98,9 @@ namespace Tycoon.Sim.Firms
         // ---- Prices and amounts ----------------------------------------------------------------------------
 
         /// <summary>What others in the region charge, against the normal price at the start of the era.</summary>
-        public Fix UsualPrice(FirmKind kind, int region)
+        public Fix UsualPrice(FirmKind kind, int region, int country = -1)
         {
+            if (country >= 0) return PriceAbroad(kind, country);
             if (kind.Good >= 0) return _goods.PriceIndex(kind.Good, region);
             if (kind.Way >= 0) return _goods.RateOf(kind.Way, region) * _macro.PriceLevel;
             if (kind.Stores) return _goods.StorageRate(region) * _macro.PriceLevel;
@@ -114,17 +125,23 @@ namespace Tycoon.Sim.Firms
         private static long Thousandths(long millionths) => (millionths + 999) / 1_000;
 
         /// <summary>The usual rent of all its places of work in a month.</summary>
-        public Money MonthlyRent(Firm firm) => firm.Kind.SiteSales * _macro.PriceLevel * Fix.FromInt(firm.Sites) * (firm.Kind.Rent * Waste(firm) * Fix.Ratio(1, 12));
+        public Money MonthlyRent(Firm firm) => firm.Kind.SiteSales * WorkLevel(firm.Kind, firm.Country) * Fix.FromInt(firm.Sites) * (firm.Kind.Rent * Waste(firm) * Fix.Ratio(1, 12));
 
         /// <summary>What opening one more site costs today.</summary>
-        public Money SiteCostNow(FirmKind kind) => kind.SiteCost * _macro.PriceLevel;
+        public Money SiteCostNow(FirmKind kind, int country = -1) => kind.SiteCost * WorkLevel(kind, country);
+        public Money SiteCostNow(Firm firm) => SiteCostNow(firm.Kind, firm.Country);
+
+        /// <summary>How long a new place of work takes to open.</summary>
+        public static int DaysToOpen(FirmKind kind, bool abroad) => kind.DaysToOpen + (abroad ? MoreDaysAbroad : 0);
 
         /// <summary>What a hired manager of this skill asks for in a year.</summary>
-        public Money ManagerPay(Firm firm, Fix skill)
+        public Money ManagerPay(Firm firm, Fix skill) => ManagerPay(firm.Kind, firm.Country, firm.Sites, skill);
+
+        public Money ManagerPay(FirmKind kind, int country, int sites, Fix skill)
         {
             // A shop asks less of a manager than a factory does.
-            Fix size = Fix.Ratio(4, 10) + Fix.Min(Fix.Ratio(6, 10), Fix.Ratio(firm.Kind.SiteSales.Cents, BigSite.Cents) * Fix.Ratio(6, 10));
-            return _settings.ManagerPay * (_macro.PriceLevel * (Fix.Ratio(4, 10) + skill * Fix.Ratio(12, 10)) * Fix.Ratio(9 + Math.Min(firm.Sites, 200), 10) * size);
+            Fix size = Fix.Ratio(4, 10) + Fix.Min(Fix.Ratio(6, 10), Fix.Ratio(kind.SiteSales.Cents, BigSite.Cents) * Fix.Ratio(6, 10));
+            return _settings.ManagerPay * (PayLevel(country) * (Fix.Ratio(4, 10) + skill * Fix.Ratio(12, 10)) * Fix.Ratio(9 + Math.Min(sites, 200), 10) * size);
         }
 
         /// <summary>Hours a week that running it well takes, up to 60.</summary>
@@ -160,7 +177,7 @@ namespace Tycoon.Sim.Firms
             {
                 Firm firm = _firms[i];
                 if (today.Day == 1 && (today.Month - 1) % 3 == 0 && firm.CouldMake > 0) CloseQuarter(firm, today.AddDays(-1));
-                Work(firm, today, _macro.PublicGap);
+                Work(firm, today, firm.IsAbroad ? Around!(firm.Country).Gap : _macro.PublicGap);
                 if (today.Day == 1)
                 {
                     PayEmergency(firm, today);
@@ -182,6 +199,7 @@ namespace Tycoon.Sim.Firms
             FirmKind kind = firm.Kind;
             FirmPlan plan = firm.Plan;
             FirmReport q = firm.Current;
+            Rng dice = DiceOf(firm.Country);
             for (int i = firm.Opening.Count - 1; i >= 0; i--)
             {
                 if (today < firm.Opening[i]) continue;
@@ -196,7 +214,7 @@ namespace Tycoon.Sim.Firms
             // Customers.
             Fix crew = plan.Staff * (Half + firm.Morale * Half);
             long couldMake = WideMath.MulDiv(SiteMakes(kind) * firm.Sites, Fix.Min(crew, Fix.Ratio(125, 100)).Raw, Fix.Scale);
-            firm.Luck += _rng.NextNormal() * LuckSwing / RootDays - firm.Luck * LuckSpeed;
+            firm.Luck += dice.NextNormal() * LuckSwing / RootDays - firm.Luck * LuckSpeed;
             long orders = OrdersFor(firm, gap), jobs = 0;
             var needs = kind.Builds ? new long[kind.Inputs.Count] : null;
             if (kind.Builds && firm.Owner != null)
@@ -209,9 +227,13 @@ namespace Tycoon.Sim.Firms
             firm.Booked -= Math.Min(firm.Booked, made);
             firm.Made += made;
             firm.CouldMake += couldMake;
-            Fix usual = UsualPrice(kind, firm.Region), level = _macro.PriceLevel, waste = Waste(firm);
+            Fix usual = UsualPrice(kind, firm.Region, firm.Country), level = WorkLevel(kind, firm.Country), waste = Waste(firm);
             Money sales = Money.FromCents(WideMath.MulDiv(WideMath.MulDiv(made - jobs, kind.Price.Cents, 1_000), (usual * plan.Price).Raw, Fix.Scale));
-            if (kind.Good >= 0 && !firm.Rehearsing) _goods.Deliver(kind.Good, firm.Region, made);
+            if (kind.Good >= 0 && !firm.Rehearsing)
+            {
+                if (firm.IsAbroad) Trade!.Sold(firm.Country, kind.Good, made);
+                else _goods.Deliver(kind.Good, firm.Region, made);
+            }
 
             // Materials come out of the store at their average cost, and new ones come in.
             Money bought = Money.Zero;
@@ -252,7 +274,7 @@ namespace Tycoon.Sim.Firms
             Money marketing = sales * plan.Marketing, research = sales * plan.Research;
             Money interest = PerDay(firm.Debt * firm.DebtRate + firm.Emergency * firm.EmergencyRate);
             Money wear = PerDay(firm.Property) * Fix.Ratio(1, kind.EquipmentYears);
-            Money repairs = PerDay(SiteCostNow(kind) * Fix.FromInt(firm.Sites)) * Fix.Ratio(1, kind.EquipmentYears);
+            Money repairs = PerDay(SiteCostNow(firm) * Fix.FromInt(firm.Sites)) * Fix.Ratio(1, kind.EquipmentYears);
             q.Sales += sales;
             q.OtherMaterials += other;
             q.Wages += wages;
@@ -280,16 +302,16 @@ namespace Tycoon.Sim.Firms
                 firm.MarketingRoot = FixMath.Sqrt(plan.Marketing * Fix.FromInt(50));
             }
             Fix run = Fix.Ratio(made, Math.Max(1, couldMake)), skill = SkillNow(firm);
-            Fix happy = Fix.One + (plan.Pay - Fix.One) * Fix.Ratio(9, 10) - Fix.Max(Fix.Zero, run - Fix.Ratio(93, 100)) * Fix.FromInt(2) - (firm.Bills > Money.Zero ? Fix.Ratio(3, 10) : Fix.Zero);
+            Fix happy = Fix.One + (plan.Pay - Fix.One) * Fix.Ratio(9, 10) - Fix.Max(Fix.Zero, run - Fix.Ratio(93, 100)) * Fix.FromInt(2) - (firm.Bills > Money.Zero ? Fix.Ratio(3, 10) : Fix.Zero) + (firm.Owner is ActorId owner ? StaffFeels(owner) : Fix.Zero);
             firm.Morale += (Fix.Clamp(happy, Fix.Ratio(3, 10), Fix.Ratio(125, 100)) - firm.Morale) * MoraleSpeed;
             Fix good = Fix.Ratio(75, 100) + firm.ResearchRoot * Fix.Ratio(25, 100) + (skill - Half) * Fix.Ratio(3, 10) + (firm.Morale - Fix.One) * Fix.Ratio(3, 10);
             firm.Quality += (Fix.Clamp(good, Fix.Ratio(4, 10), Fix.Ratio(2, 1)) - firm.Quality) * QualitySpeed;
             Fix known = Fix.Ratio(70, 100) + firm.MarketingRoot * Fix.Ratio(30, 100) + (firm.Quality - Fix.One) * Half
                 - (orders > couldMake ? Fix.Ratio(5, 100) : Fix.Zero);
             firm.Reputation += (Fix.Clamp(known, Fix.Ratio(4, 10), Fix.Ratio(2, 1)) - firm.Reputation) * (today < firm.NewUntil ? CuriousSpeed : ReputationSpeed);
-            if (firm.Morale < Fix.Ratio(75, 100) && today >= firm.StoppedUntil && _rng.Chance((Fix.Ratio(75, 100) - firm.Morale) * Fix.Ratio(2, 100)))
+            if (firm.Morale < Fix.Ratio(75, 100) && today >= firm.StoppedUntil && dice.Chance((Fix.Ratio(75, 100) - firm.Morale) * Fix.Ratio(2, 100)))
             {
-                firm.StoppedUntil = today.AddDays(5 + _rng.NextBelow(16));
+                firm.StoppedUntil = today.AddDays(5 + dice.NextBelow(16));
                 Events.Add(new FirmEvent(firm, FirmEventKind.Strike));
             }
         }
@@ -309,10 +331,12 @@ namespace Tycoon.Sim.Firms
             {
                 FirmStock stock = firm.Stocks[i];
                 long extra = stock.Amount / 1_000 - DailyNeed(firm, i) * OwnStoreDays;
-                if (extra > 0) rent += Money.FromCents(WideMath.MulDiv(_goods.Kilograms(stock.Good, extra), (_goods.StoragePrice(firm.Region) * Fix.FromInt(100)).Cents, 100_000));
+                if (extra > 0) rent += Money.FromCents(WideMath.MulDiv(_goods.Kilograms(stock.Good, extra), (StoragePriceFor(firm) * Fix.FromInt(100)).Cents, 100_000));
             }
             return rent;
         }
+
+        private Money StoragePriceFor(Firm firm) => firm.IsAbroad ? _goods.Settings.Freight.StoragePrice * PayLevel(firm.Country) : _goods.StoragePrice(firm.Region);
 
         private static Money PerDay(Money yearly) => Money.FromCents(yearly.Cents / DaysInYear);
 
@@ -320,8 +344,8 @@ namespace Tycoon.Sim.Firms
         private long OrdersFor(Firm firm, Fix gap)
         {
             FirmKind kind = firm.Kind;
-            Fix here = _goods.Settings.Regions[firm.Region].Buyers;
-            Fix size = _macro.Size / _macro.PriceLevel * Fix.Max(Fix.Ratio(3, 10), Fix.One + gap * kind.Cyclicality);
+            Fix here = firm.IsAbroad ? Trade!.Settings.Countries[firm.Country].Size : _goods.Settings.Regions[firm.Region].Buyers;
+            Fix size = (firm.IsAbroad ? Around!(firm.Country).Size : _macro.Size / _macro.PriceLevel) * Fix.Max(Fix.Ratio(3, 10), Fix.One + gap * kind.Cyclicality);
             Money market = kind.Market * (here * size);
             if (firm.PullPrice != firm.Plan.Price)
             {
@@ -331,7 +355,7 @@ namespace Tycoon.Sim.Firms
             Fix pull = firm.Quality * firm.Reputation * firm.PullOfPrice * (Fix.One + firm.Luck) * Fix.Max(Half, Fix.One - Doublings(firm.Sites) * Fix.Ratio(3, 100));
             long usual = WideMath.MulDiv(SiteMakes(kind) * firm.Sites, UsualRun.Raw, Fix.Scale);
             if (kind.Way >= 0) pull *= Half + _goods.TrafficOf(kind.Way, firm.Region) * Half;
-            if (CustomersIn != null) pull *= Fix.One + CustomersIn(kind.Sector);
+            if (CustomersIn != null && !firm.IsAbroad) pull *= Fix.One + CustomersIn(kind.Sector);
             long wanted = WideMath.MulDiv(usual, (pull * Fix.Max(Fix.Ratio(3, 10), Fix.One + gap * kind.Cyclicality)).Raw, Fix.Scale);
 
             // A small business takes customers from many others. A giant one runs out of others to take them from.
@@ -381,14 +405,18 @@ namespace Tycoon.Sim.Firms
         /// <summary>Adds goods to the store. Returns what they cost.</summary>
         private Money TakeIn(Firm firm, FirmStock stock, long thousandths, Money cost)
         {
-            if (!firm.Rehearsing) _goods.Buy(stock.Good, firm.Region, thousandths);
+            if (!firm.Rehearsing)
+            {
+                if (firm.IsAbroad) Trade!.Bought(firm.Country, stock.Good, thousandths);
+                else _goods.Buy(stock.Good, firm.Region, thousandths);
+            }
             stock.Amount += thousandths * 1_000;
             stock.Value += cost;
             return cost;
         }
 
         private Money BuyNow(Firm firm, FirmStock stock, long thousandths) =>
-            TakeIn(firm, stock, thousandths, _goods.CostOf(stock.Good, firm.Region, thousandths));
+            TakeIn(firm, stock, thousandths, MaterialCost(firm, stock.Good, thousandths));
 
         private void PayLoan(Firm firm, GameDate today)
         {
@@ -455,11 +483,12 @@ namespace Tycoon.Sim.Firms
                 return;
             }
             Money paid = Money.Min(tax, _ledger.Get(firm.Account).Balance);
-            if (paid > Money.Zero) _ledger.Transfer(firm.Account, _government, paid);
+            AccountId taker = firm.IsAbroad ? _outside : _government;
+            if (paid > Money.Zero) _ledger.Transfer(firm.Account, taker, paid);
 
             // What is missing is owed like any other bill. The government gets its money from a lender at once.
             if (paid == tax) return;
-            _ledger.Transfer(_outside, _government, tax - paid);
+            if (!firm.IsAbroad) _ledger.Transfer(_outside, _government, tax - paid);
             if (firm.Bills == Money.Zero) firm.BillsSince = today;
             firm.Bills += tax - paid;
             firm.Current.AddedBills += tax - paid;
@@ -535,7 +564,7 @@ namespace Tycoon.Sim.Firms
 
         private bool WantsSite(Firm firm, FirmReport q)
         {
-            Money cash = CashOf(firm), reserve = DailyCosts(firm) * Fix.FromInt(45), site = SiteCostNow(firm.Kind);
+            Money cash = CashOf(firm), reserve = DailyCosts(firm) * Fix.FromInt(45), site = SiteCostNow(firm);
             return q.Busy > Fix.Ratio(84, 100) && q.OwnProfit > Money.Zero && firm.Opening.Count == 0 && firm.Sites < MostSites && cash > site + reserve;
         }
 
@@ -552,7 +581,7 @@ namespace Tycoon.Sim.Firms
             plan.Pay = firm.Morale < Fix.Ratio(92, 100) ? Fix.Ratio(105, 100) : Fix.One;
             plan.Marketing = Fix.Ratio(q.Busy < Fix.Ratio(78, 100) ? 3 : 2, 100);
             plan.Research = Fix.Ratio(firm.Quality < Fix.One ? 15 : 10, 1_000);
-            Money cash = CashOf(firm), reserve = DailyCosts(firm) * Fix.FromInt(45), site = SiteCostNow(firm.Kind);
+            Money cash = CashOf(firm), reserve = DailyCosts(firm) * Fix.FromInt(45), site = SiteCostNow(firm);
             plan.Payout = cash < reserve ? Fix.Ratio(2, 10) : cash > reserve * Fix.FromInt(3) + site ? Fix.One : Half;
             if (q.OwnProfit < Money.Zero)
             {
@@ -566,11 +595,11 @@ namespace Tycoon.Sim.Firms
 
         private void OrderSite(Firm firm, GameDate today)
         {
-            Money cost = SiteCostNow(firm.Kind);
+            Money cost = SiteCostNow(firm);
             _ledger.Transfer(firm.Account, _outside, cost);
             firm.Property += cost;
             firm.Current.Invested += cost;
-            firm.Opening.Add(today.AddDays(firm.Kind.DaysToOpen));
+            firm.Opening.Add(today.AddDays(DaysToOpen(firm.Kind, firm.IsAbroad)));
         }
 
         /// <summary>Sells what is left at a loss and pays everyone in turn. A guaranteed loan becomes the debt of whoever stands behind it.</summary>
@@ -606,7 +635,7 @@ namespace Tycoon.Sim.Firms
                 }
             }
             Events.Add(new FirmEvent(firm, why, left - owed, left - Basis(firm)));
-            _laidOff += Math.Max(0, firm.StaffCounted);
+            if (!firm.IsAbroad) _laidOff += Math.Max(0, firm.StaffCounted);
             LeaveJobs(firm, true, today);
             Remove(firm);
         }
@@ -617,6 +646,10 @@ namespace Tycoon.Sim.Firms
             for (int i = _goods.Sent.Count - 1; i >= 0; i--)
             {
                 if (_goods.Sent[i].Firm == firm.Number) _goods.TakeOff(_goods.Sent[i]);
+            }
+            for (int i = (Trade?.Loads.Count ?? 0) - 1; i >= 0; i--)
+            {
+                if (Trade!.Loads[i].Firm == firm.Number) Trade.TakeOff(Trade.Loads[i]);
             }
             LeaveJobs(firm, false, default);
             _firms.Remove(firm);
@@ -631,6 +664,7 @@ namespace Tycoon.Sim.Firms
         public void Sync(StateSync s)
         {
             s.Group("random", _rng.Sync);
+            s.Group("random_abroad", _abroad.Sync);
             _lastNumber = s.Value("last_number", _lastNumber);
             _laidOff = s.Value("laid_off", _laidOff);
             s.List("firms", _firms, (x, firm) =>
@@ -638,6 +672,11 @@ namespace Tycoon.Sim.Firms
                 string id = x.Value("kind", firm == null ? "" : firm.Kind.Id);
                 firm ??= new Firm { Kind = _settings.Find(id) ?? throw new ArgumentException("This save has a business of the kind \"" + id + "\", which this version of the game does not have.") };
                 firm.Sync(x);
+                string country = x.Value("country", firm.IsAbroad ? Trade!.Settings.Countries[firm.Country].Id : "");
+                if (!s.Loading) return firm;
+                firm.Country = country.Length == 0 ? -1 : Trade?.Settings.Find(country) ?? -1;
+                if (country.Length > 0 && (!firm.IsAbroad || !CanGoAbroad(firm.Kind))) throw new ArgumentException("This save has a business in a country that this version of the game does not know.");
+                if (firm.IsAbroad) firm.Hands = HandsIn(firm.Kind, firm.Country);
                 return firm;
             });
             SyncJobs(s);

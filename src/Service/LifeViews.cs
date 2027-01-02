@@ -124,6 +124,9 @@ namespace Tycoon.Service
         /// <summary>What boats, cars and other fancy things are worth.</summary>
         public Money Things;
 
+        /// <summary>What giant projects are worth, finished or not.</summary>
+        public Money Giants;
+
         /// <summary>The player's own part of the hedge fund they run.</summary>
         public Money HedgeFund;
 
@@ -190,6 +193,9 @@ namespace Tycoon.Service
         public Money RefundComing;
         public GameDate NextDeadline;
         public Money RetirementRoom;
+
+        /// <summary>Given to good causes this year, and gifts of earlier years that still wait to lower the tax.</summary>
+        public Money Gifts, GiftsWaiting;
         public List<TaxBillView> Bills { get; } = new List<TaxBillView>();
 
         /// <summary>Newest first.</summary>
