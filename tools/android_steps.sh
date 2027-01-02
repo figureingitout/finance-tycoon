@@ -98,6 +98,7 @@ adb shell am force-stop "$id"
 open_app 40
 press_below "Open" 15
 shot opened
+press_if "Done" 3 # What happened in the two days.
 press "Profile"
 press_if "Settings"
 press_below "Check this" 1
